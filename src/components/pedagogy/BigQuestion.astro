@@ -1,0 +1,14 @@
+---
+interface Props {
+  label?: string;
+}
+const { label = 'La grande question' } = Astro.props;
+---
+<section class="my-12 first:mt-0">
+  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--color-berry)] mb-4">
+    {label}
+  </p>
+  <h2 class="font-serif text-[clamp(1.7rem,3vw,2.3rem)] leading-tight text-[color:var(--color-ink)]">
+    <slot />
+  </h2>
+</section>

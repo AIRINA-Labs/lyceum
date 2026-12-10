@@ -1,0 +1,147 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import type { Lang } from '~/i18n/strings';
+
+interface Props {
+  lang: Lang;
+  parcoursTitle: string;
+  parcoursSlug: string;
+  moduleOrder: number;
+  moduleTitle: string;
+  moduleSummary: string;
+  durationMin: number;
+  prevHref?: string;
+  prevTitle?: string;
+  nextHref?: string;
+  nextTitle?: string;
+  altLangHref?: string;
+}
+
+const {
+  lang,
+  parcoursTitle,
+  parcoursSlug,
+  moduleOrder,
+  moduleTitle,
+  moduleSummary,
+  durationMin,
+  prevHref,
+  prevTitle,
+  nextHref,
+  nextTitle,
+  altLangHref,
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const parcoursHref = `${base}${lang}/parcours/${parcoursSlug}/`;
+---
+
+<BaseLayout
+  lang={lang}
+  title={moduleTitle}
+  description={moduleSummary}
+  altLangHref={altLangHref}
+>
+  <article class="mx-auto max-w-[720px] px-6 py-10 sm:py-14">
+    <!-- Breadcrumb -->
+    <nav class="text-sm mb-8 flex items-center gap-2 text-[color:var(--color-ash)]">
+      <a href={parcoursHref} class="no-underline hover:text-[color:var(--color-berry)]">
+        ← {parcoursTitle}
+      </a>
+    </nav>
+
+    <!-- Module header -->
+    <header class="mb-10 pb-8 border-b border-[color:var(--color-mist)]">
+      <div class="flex items-baseline justify-between gap-4 mb-4">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--color-amber)]">
+          Micro-module {String(moduleOrder).padStart(2, '0')}
+        </p>
+        <span class="text-xs font-medium text-[color:var(--color-ash)]">
+          ~{durationMin} min
+        </span>
+      </div>
+      <h1 class="font-serif text-[clamp(2rem,4.5vw,3rem)] leading-[1.1] mb-4">
+        {moduleTitle}
+      </h1>
+      <p class="text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed">
+        {moduleSummary}
+      </p>
+    </header>
+
+    <!-- Module content -->
+    <div class="module-body">
+      <slot />
+    </div>
+
+    <!-- Prev / Next nav -->
+    <nav class="mt-16 pt-8 border-t border-[color:var(--color-mist)] flex items-stretch gap-4">
+      {prevHref ? (
+        <a
+          href={prevHref}
+          class="flex-1 block rounded-lg border border-[color:var(--color-mist)] p-5 no-underline hover:border-[color:var(--color-berry)] transition-colors"
+        >
+          <span class="block text-xs text-[color:var(--color-ash)] uppercase tracking-wider mb-1">
+            ← Précédent
+          </span>
+          <span class="block font-serif text-[color:var(--color-ink)]">{prevTitle}</span>
+        </a>
+      ) : (
+        <div class="flex-1"></div>
+      )}
+      {nextHref ? (
+        <a
+          href={nextHref}
+          class="flex-1 block rounded-lg border border-[color:var(--color-mist)] p-5 no-underline hover:border-[color:var(--color-berry)] transition-colors text-right"
+        >
+          <span class="block text-xs text-[color:var(--color-ash)] uppercase tracking-wider mb-1">
+            Suivant →
+          </span>
+          <span class="block font-serif text-[color:var(--color-ink)]">{nextTitle}</span>
+        </a>
+      ) : (
+        <div class="flex-1"></div>
+      )}
+    </nav>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .module-body p {
+    font-size: var(--text-step-0);
+    line-height: 1.75;
+    color: var(--color-ink);
+    margin: 1rem 0;
+  }
+  .module-body p + p {
+    margin-top: 1rem;
+  }
+  .module-body strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .module-body em {
+    color: var(--color-berry);
+    font-style: italic;
+  }
+  .module-body code {
+    background: var(--color-mist);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    font-size: 0.92em;
+  }
+  .module-body ul,
+  .module-body ol {
+    margin: 1rem 0;
+    padding-left: 1.5rem;
+  }
+  .module-body li {
+    margin: 0.4rem 0;
+    line-height: 1.6;
+  }
+  .module-body ul li {
+    list-style: disc;
+  }
+  .module-body ol li {
+    list-style: decimal;
+  }
+</style>

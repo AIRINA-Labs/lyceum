@@ -1,0 +1,53 @@
+import type { Lang } from './parcours';
+
+export interface MicroModule {
+  order: number;
+  slug: string;
+  title: Partial<Record<Lang, string>>;
+  summary: Partial<Record<Lang, string>>;
+  durationMin: number;
+}
+
+/**
+ * Micro-modules indexed by the canonical (FR) parcours slug.
+ * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
+ */
+export const modulesByParcours: Record<string, MicroModule[]> = {
+  ml: [
+    {
+      order: 1,
+      slug: 'meilleure-droite',
+      title: { fr: 'La meilleure droite' },
+      summary: {
+        fr: 'Parmi toutes les droites qui traversent un nuage de 5 points, laquelle est la meilleure ? On la cherche à la main, et on découvre ce qui fait d’une droite une « bonne » droite.',
+      },
+      durationMin: 10,
+    },
+    {
+      order: 2,
+      slug: 'ordinateur-cherche',
+      title: { fr: 'Laisser l’ordinateur chercher' },
+      summary: {
+        fr: 'La chasse à la main, c’est long. On va apprendre à l’ordinateur à descendre vers la meilleure droite tout seul. C’est le cœur de l’entraînement des IA modernes.',
+      },
+      durationMin: 12,
+    },
+  ],
+};
+
+export function modulesFor(parcoursSlugFr: string): MicroModule[] {
+  return modulesByParcours[parcoursSlugFr] ?? [];
+}
+
+export function moduleAt(parcoursSlugFr: string, moduleSlug: string): MicroModule | undefined {
+  return modulesByParcours[parcoursSlugFr]?.find((m) => m.slug === moduleSlug);
+}
+
+export function neighboringModules(parcoursSlugFr: string, moduleSlug: string) {
+  const list = modulesFor(parcoursSlugFr);
+  const idx = list.findIndex((m) => m.slug === moduleSlug);
+  return {
+    prev: idx > 0 ? list[idx - 1] : undefined,
+    next: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : undefined,
+  };
+}

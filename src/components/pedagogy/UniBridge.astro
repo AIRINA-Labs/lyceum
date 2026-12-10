@@ -1,0 +1,25 @@
+---
+interface Props {
+  href?: string;
+  linkLabel?: string;
+}
+const { href, linkLabel = 'Voir le cours universitaire' } = Astro.props;
+---
+<aside class="my-12 pt-8 border-t border-[color:var(--color-mist)]">
+  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--color-ink)]/60 mb-3">
+    Pont vers la fac
+  </p>
+  <div class="text-[color:var(--color-ash)] leading-relaxed">
+    <slot />
+  </div>
+  {href && (
+    <p class="mt-4">
+      <a
+        href={href}
+        class="inline-flex items-center gap-1 text-[color:var(--color-berry)] text-sm font-medium"
+      >
+        {linkLabel} →
+      </a>
+    </p>
+  )}
+</aside>

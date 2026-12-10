@@ -1,0 +1,322 @@
+---
+/**
+ * Interactive linear-regression widget.
+ *
+ * Shows 5 fixed data points. The user drags two handles (left + right edge
+ * of the line) to find the best-fitting line. Residuals are drawn in amber.
+ * SSE recomputes live.
+ *
+ * Mode "descent" adds a button that animates gradient descent from the
+ * current line toward the OLS optimum.
+ */
+interface Props {
+  mode?: 'basic' | 'descent';
+  id?: string;
+}
+
+const { mode = 'basic', id = 'reg-widget' } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-widget-id={id}
+  data-widget-mode={mode}
+>
+  <svg
+    viewBox="0 0 500 320"
+    xmlns="http://www.w3.org/2000/svg"
+    class="w-full h-auto select-none touch-none"
+    data-reg-svg
+    aria-label="Nuage de 5 points avec une droite ajustable"
+  >
+    <!-- Grid lines, subtle -->
+    <g stroke="var(--color-mist)" stroke-width="1">
+      <line x1="40" y1="40" x2="40" y2="290" />
+      <line x1="40" y1="290" x2="460" y2="290" />
+    </g>
+
+    <!-- Axis ticks + labels -->
+    <g font-family="var(--font-mono)" font-size="11" fill="var(--color-ash)">
+      <!-- x ticks at 1..5 -->
+      <text x="110" y="305" text-anchor="middle">1</text>
+      <text x="180" y="305" text-anchor="middle">2</text>
+      <text x="250" y="305" text-anchor="middle">3</text>
+      <text x="320" y="305" text-anchor="middle">4</text>
+      <text x="390" y="305" text-anchor="middle">5</text>
+      <!-- y ticks at 2, 4, 6 -->
+      <text x="32" y="233" text-anchor="end" dominant-baseline="middle">2</text>
+      <text x="32" y="165" text-anchor="end" dominant-baseline="middle">4</text>
+      <text x="32" y="98" text-anchor="end" dominant-baseline="middle">6</text>
+    </g>
+
+    <!-- Residuals (dashed amber segments), filled by script -->
+    <g data-residuals stroke="var(--color-amber)" stroke-width="2" stroke-dasharray="4 4" opacity="0.8"></g>
+
+    <!-- Best-fit line (initially hidden) -->
+    <line data-best-line stroke="var(--color-teal)" stroke-width="2.5" stroke-dasharray="6 4" opacity="0" />
+
+    <!-- Fitted line (the one the user drags) -->
+    <line data-fit-line stroke="var(--color-ink)" stroke-width="2.5" />
+
+    <!-- Data points -->
+    <g data-points fill="var(--color-berry)" stroke="var(--color-paper)" stroke-width="2"></g>
+
+    <!-- Drag handles (overlaid, grabbable) -->
+    <circle data-handle="left"  r="11" fill="var(--color-berry)" stroke="var(--color-paper)" stroke-width="3" class="cursor-ns-resize" />
+    <circle data-handle="right" r="11" fill="var(--color-berry)" stroke="var(--color-paper)" stroke-width="3" class="cursor-ns-resize" />
+  </svg>
+
+  <!-- Readouts and controls -->
+  <div class="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm">
+    <div class="flex items-baseline gap-5 font-mono">
+      <span class="text-[color:var(--color-ash)]">a = <strong class="text-[color:var(--color-ink)]" data-a>0.80</strong></span>
+      <span class="text-[color:var(--color-ash)]">b = <strong class="text-[color:var(--color-ink)]" data-b>1.00</strong></span>
+      <span class="text-[color:var(--color-ash)]">SSE = <strong class="text-[color:var(--color-amber)] text-base" data-sse>—</strong></span>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {mode === 'descent' && (
+        <button
+          type="button"
+          data-action="descent"
+          class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-medium hover:bg-[color:var(--color-berry)] transition-colors"
+        >
+          Laisser l'ordinateur chercher
+        </button>
+      )}
+      <button
+        type="button"
+        data-action="best"
+        class="rounded-md border border-[color:var(--color-teal)] text-[color:var(--color-teal)] px-4 py-2 text-xs font-medium hover:bg-[color:var(--color-teal-soft)] transition-colors"
+      >
+        Voir la meilleure droite
+      </button>
+      <button
+        type="button"
+        data-action="reset"
+        class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-4 py-2 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <figcaption class="mt-3 text-xs text-[color:var(--color-ash)]">
+    Fais glisser les deux poignées roses pour ajuster la droite. Les tirets oranges montrent l'erreur à chaque point.
+  </figcaption>
+</figure>
+
+<script>
+  // ---- Widget runtime ------------------------------------------------------
+  // One widget per page is fine; if we ever need multiple, wrap in a loop
+  // over [data-widget-id] and scope each instance.
+
+  const POINTS: Array<[number, number]> = [
+    [1, 2.0],
+    [2, 3.2],
+    [3, 4.5],
+    [4, 5.8],
+    [5, 6.5],
+  ];
+
+  // OLS solution, precomputed. x̄ = 3, ȳ = 4.4.
+  //   Σ(x-x̄)(y-ȳ) = 11.6,  Σ(x-x̄)² = 10
+  //   a* = 1.16,  b* = 4.4 - 1.16·3 = 0.92
+  const BEST_A = 1.16;
+  const BEST_B = 0.92;
+
+  // SVG coordinate system
+  const VIEW = { w: 500, h: 320 };
+  const PLOT = { xMin: 40, xMax: 460, yMin: 40, yMax: 290 };
+  const DOMAIN = { xLo: 0, xHi: 6, yLo: 0, yHi: 8 };
+
+  const xPx = (x: number) =>
+    PLOT.xMin + ((x - DOMAIN.xLo) / (DOMAIN.xHi - DOMAIN.xLo)) * (PLOT.xMax - PLOT.xMin);
+  const yPx = (y: number) =>
+    PLOT.yMax - ((y - DOMAIN.yLo) / (DOMAIN.yHi - DOMAIN.yLo)) * (PLOT.yMax - PLOT.yMin);
+  const pxToY = (px: number) =>
+    DOMAIN.yLo + ((PLOT.yMax - px) / (PLOT.yMax - PLOT.yMin)) * (DOMAIN.yHi - DOMAIN.yLo);
+
+  const clampY = (y: number) => Math.max(DOMAIN.yLo, Math.min(DOMAIN.yHi, y));
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-widget-id]');
+  widgets.forEach((root) => {
+    const mode = root.getAttribute('data-widget-mode') as 'basic' | 'descent';
+    const svg = root.querySelector<SVGSVGElement>('[data-reg-svg]')!;
+    const fitLine = root.querySelector<SVGLineElement>('[data-fit-line]')!;
+    const bestLine = root.querySelector<SVGLineElement>('[data-best-line]')!;
+    const residualsG = root.querySelector<SVGGElement>('[data-residuals]')!;
+    const pointsG = root.querySelector<SVGGElement>('[data-points]')!;
+    const handleL = root.querySelector<SVGCircleElement>('[data-handle="left"]')!;
+    const handleR = root.querySelector<SVGCircleElement>('[data-handle="right"]')!;
+
+    const aOut = root.querySelector<HTMLElement>('[data-a]')!;
+    const bOut = root.querySelector<HTMLElement>('[data-b]')!;
+    const sseOut = root.querySelector<HTMLElement>('[data-sse]')!;
+
+    const btnBest = root.querySelector<HTMLButtonElement>('[data-action="best"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+    const btnDescent = root.querySelector<HTMLButtonElement>('[data-action="descent"]');
+
+    const INITIAL_A = 0.8;
+    const INITIAL_B = 1.0;
+
+    let a = INITIAL_A;
+    let b = INITIAL_B;
+
+    // Render data points once
+    for (const [x, y] of POINTS) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', String(xPx(x)));
+      c.setAttribute('cy', String(yPx(y)));
+      c.setAttribute('r', '6');
+      pointsG.appendChild(c);
+    }
+
+    function sse(aa: number, bb: number) {
+      let s = 0;
+      for (const [x, y] of POINTS) {
+        const dy = y - (aa * x + bb);
+        s += dy * dy;
+      }
+      return s;
+    }
+
+    function redraw() {
+      // Line endpoints at x = xLo, xHi (but drawn across xMin..xMax)
+      const y0 = a * DOMAIN.xLo + b;
+      const y1 = a * DOMAIN.xHi + b;
+      fitLine.setAttribute('x1', String(xPx(DOMAIN.xLo)));
+      fitLine.setAttribute('y1', String(yPx(y0)));
+      fitLine.setAttribute('x2', String(xPx(DOMAIN.xHi)));
+      fitLine.setAttribute('y2', String(yPx(y1)));
+
+      // Handles at x = 0 (left) and x = 6 (right), on the line
+      handleL.setAttribute('cx', String(xPx(DOMAIN.xLo)));
+      handleL.setAttribute('cy', String(yPx(y0)));
+      handleR.setAttribute('cx', String(xPx(DOMAIN.xHi)));
+      handleR.setAttribute('cy', String(yPx(y1)));
+
+      // Residuals
+      residualsG.innerHTML = '';
+      for (const [x, y] of POINTS) {
+        const yhat = a * x + b;
+        const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        ln.setAttribute('x1', String(xPx(x)));
+        ln.setAttribute('y1', String(yPx(y)));
+        ln.setAttribute('x2', String(xPx(x)));
+        ln.setAttribute('y2', String(yPx(yhat)));
+        residualsG.appendChild(ln);
+      }
+
+      // Readouts
+      aOut.textContent = a.toFixed(2);
+      bOut.textContent = b.toFixed(2);
+      sseOut.textContent = sse(a, b).toFixed(2);
+    }
+
+    // Compute new a,b from a target handle position in data-space
+    function setFromHandles(yLeft: number, yRight: number) {
+      // yLeft = a*0 + b = b
+      // yRight = a*6 + b  →  a = (yRight - yLeft) / 6
+      b = clampY(yLeft);
+      a = (clampY(yRight) - b) / (DOMAIN.xHi - DOMAIN.xLo);
+      redraw();
+    }
+
+    // ---- Dragging --------------------------------------------------------
+    function screenYToDataY(evtClientY: number): number {
+      const rect = svg.getBoundingClientRect();
+      const scale = VIEW.h / rect.height;
+      const svgY = (evtClientY - rect.top) * scale;
+      return pxToY(svgY);
+    }
+
+    function wireHandle(handle: SVGCircleElement, side: 'left' | 'right') {
+      let dragging = false;
+      handle.addEventListener('pointerdown', (e) => {
+        handle.setPointerCapture(e.pointerId);
+        dragging = true;
+        e.preventDefault();
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const yData = screenYToDataY(e.clientY);
+        const yLeft = side === 'left' ? yData : a * DOMAIN.xLo + b;
+        const yRight = side === 'right' ? yData : a * DOMAIN.xHi + b;
+        setFromHandles(yLeft, yRight);
+      });
+      const end = (e: PointerEvent) => {
+        dragging = false;
+        try {
+          handle.releasePointerCapture(e.pointerId);
+        } catch {}
+      };
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+    }
+
+    wireHandle(handleL, 'left');
+    wireHandle(handleR, 'right');
+
+    // ---- "Best line" reveal ---------------------------------------------
+    btnBest.addEventListener('click', () => {
+      bestLine.setAttribute('x1', String(xPx(DOMAIN.xLo)));
+      bestLine.setAttribute('y1', String(yPx(BEST_A * DOMAIN.xLo + BEST_B)));
+      bestLine.setAttribute('x2', String(xPx(DOMAIN.xHi)));
+      bestLine.setAttribute('y2', String(yPx(BEST_A * DOMAIN.xHi + BEST_B)));
+      bestLine.setAttribute('opacity', '1');
+    });
+
+    // ---- Reset ----------------------------------------------------------
+    btnReset.addEventListener('click', () => {
+      a = INITIAL_A;
+      b = INITIAL_B;
+      bestLine.setAttribute('opacity', '0');
+      redraw();
+    });
+
+    // ---- Gradient descent (mode='descent' only) -------------------------
+    if (btnDescent && mode === 'descent') {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      btnDescent.addEventListener('click', () => {
+        // ∂SSE/∂a = -2 Σ x (y - (a x + b))
+        // ∂SSE/∂b = -2 Σ    (y - (a x + b))
+        // Normalized step so convergence is smooth across typical starts.
+        const lr = 0.03;
+        const steps = 60;
+
+        if (reduced) {
+          a = BEST_A;
+          b = BEST_B;
+          redraw();
+          return;
+        }
+
+        btnDescent.disabled = true;
+        let i = 0;
+        const tick = () => {
+          let gA = 0;
+          let gB = 0;
+          for (const [x, y] of POINTS) {
+            const r = y - (a * x + b);
+            gA += -2 * x * r;
+            gB += -2 * r;
+          }
+          a -= lr * gA / POINTS.length;
+          b -= lr * gB / POINTS.length;
+          redraw();
+          i++;
+          if (i < steps) requestAnimationFrame(tick);
+          else btnDescent.disabled = false;
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    // Initial render
+    redraw();
+  });
+</script>

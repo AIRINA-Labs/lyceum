@@ -1,0 +1,152 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import RegressionWidget from '~/components/widgets/RegressionWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'ordinateur-cherche';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+>
+
+  <BigQuestion>
+    Chercher la meilleure droite à l'œil, c'est fatigant pour 5 points. Pour 5 millions ?
+    <br />
+    Il faut un algorithme qui descend tout seul vers la bonne réponse.
+  </BigQuestion>
+
+  <p>
+    Reprenons où on en était. La SSE est un chiffre qui dépend de deux inconnues : la pente <code>a</code>
+    et l'ordonnée <code>b</code>. En notation math, on écrit <Math tex={String.raw`\text{SSE}(a, b)`} /> —
+    SSE est une <strong>fonction</strong> de deux nombres.
+  </p>
+
+  <p>
+    Tu peux imaginer la SSE comme un paysage. L'altitude en un endroit, c'est la valeur de la SSE pour
+    le couple <code>(a, b)</code> correspondant à cet endroit. On veut trouver le point le plus bas de
+    ce paysage.
+  </p>
+
+  <BabyExample label="La boule qui dévale la colline">
+    <p>
+      Lâche une boule n'importe où sur une colline. Qu'est-ce qu'elle fait ? Elle glisse vers le bas,
+      dans la direction de la plus forte pente descendante. Elle finit au point le plus bas qu'elle peut
+      atteindre.
+    </p>
+    <p>
+      C'est <strong>exactement</strong> ce qu'on va faire pour <code>a</code> et <code>b</code> : partir
+      d'une valeur quelconque, calculer dans quelle direction la SSE descend le plus vite, et faire un
+      petit pas dans cette direction. Puis recommencer. Et encore. Et encore.
+    </p>
+  </BabyExample>
+
+  <p>
+    Appuie sur <em>« Laisser l'ordinateur chercher »</em> dans le widget ci-dessous. Observe comme la
+    droite se déplace automatiquement vers la meilleure position, pas à pas. La SSE dégringole en même
+    temps.
+  </p>
+
+  <RegressionWidget mode="descent" id="w-mod2" />
+
+  <p>Chaque pas suit la même recette :</p>
+  <ul>
+    <li>
+      Calculer de combien la SSE changerait si on augmentait <code>a</code> d'un chouïa. C'est la
+      <strong>dérivée</strong> de la SSE par rapport à <code>a</code>.
+    </li>
+    <li>Pareil pour <code>b</code>.</li>
+    <li>Bouger <code>a</code> et <code>b</code> dans la direction opposée (vers le bas), d'un petit pas.</li>
+    <li>Recommencer.</li>
+  </ul>
+
+  <FormalBox label="Concept formel — Descente de gradient">
+    <p>Les deux dérivées partielles de la SSE :</p>
+    <Math display tex={String.raw`\frac{\partial\, \text{SSE}}{\partial a} \;=\; -2 \sum_{i} x_i \bigl( y_i - (a x_i + b) \bigr)`} />
+    <Math display tex={String.raw`\frac{\partial\, \text{SSE}}{\partial b} \;=\; -2 \sum_{i} \bigl( y_i - (a x_i + b) \bigr)`} />
+    <p>
+      La règle de mise à jour, à chaque pas, avec un <strong>taux d'apprentissage</strong>
+      <Math tex={String.raw`\eta`} /> (eta, un petit nombre, du genre 0,01) :
+    </p>
+    <Math display tex={String.raw`a \;\leftarrow\; a - \eta \cdot \frac{\partial\, \text{SSE}}{\partial a}, \qquad b \;\leftarrow\; b - \eta \cdot \frac{\partial\, \text{SSE}}{\partial b}`} />
+    <p>
+      C'est tout. Cet algorithme, répété des milliers de fois sur des millions de paramètres au lieu de
+      deux, c'est la base de l'entraînement de GPT, de Midjourney, et de la quasi-totalité des IA
+      modernes.
+    </p>
+  </FormalBox>
+
+  <QuickCheck prompt="Si le taux d'apprentissage η est trop grand, qu'est-ce qui risque de se passer ?">
+    <p>
+      La boule <strong>saute par-dessus</strong> le point le plus bas, et peut même s'éloigner. Avec
+      <Math tex={String.raw`\eta`} /> trop grand, les pas sont trop longs et la descente devient
+      instable — la SSE peut monter au lieu de baisser.
+    </p>
+    <p>
+      À l'inverse, si <Math tex={String.raw`\eta`} /> est trop petit, on avance vraiment lentement. On
+      arrive au bon endroit, mais il faut beaucoup de pas pour y arriver.
+    </p>
+    <p>
+      Choisir <Math tex={String.raw`\eta`} /> est un art. En pratique, on essaie plusieurs valeurs sur
+      un bout de données et on garde celle qui converge le mieux.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dans le widget, mets volontairement une droite <strong>très mauvaise</strong> (loin des points).
+        Clique sur <em>« Laisser l'ordinateur chercher »</em>. Compte mentalement combien de pas elle
+        met pour arriver.
+      </li>
+      <li>
+        Reset, puis mets une droite déjà raisonnable, assez proche de la meilleure. Même question :
+        combien de pas cette fois ?
+      </li>
+      <li>
+        Pourquoi le nombre de pas pour converger dépend de l'endroit où tu pars ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Que se passerait-il si on choisissait <Math tex={String.raw`\eta = 1`} /> ?
+        Imagine le mouvement de la droite entre deux pas.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/calcul/`} linkLabel="Voir le parcours Calcul">
+    <p>
+      Les dérivées partielles, le gradient comme vecteur, les conditions pour qu'une descente de
+      gradient converge vraiment — tout ça se voit en analyse de L1 / L2 et en optimisation convexe
+      en L3. Si l'idée que « calculer une dérivée, c'est entraîner un modèle d'IA » te travaille,
+      c'est l'entrée par la plus belle porte.
+    </p>
+    <p>
+      Prochaine étape dans ce parcours ML (à venir) : les limites de la régression linéaire — pourquoi
+      elle échoue parfois, et comment on étend l'idée aux réseaux de neurones.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

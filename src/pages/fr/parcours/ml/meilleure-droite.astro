@@ -1,0 +1,126 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import RegressionWidget from '~/components/widgets/RegressionWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'meilleure-droite';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    On te donne 5 points sur un graphique. Dessine-moi la « meilleure » droite qui les résume.
+    <br />
+    Attends — « la meilleure » ? Selon quoi ?
+  </BigQuestion>
+
+  <p>
+    Regarde le graphique ci-dessous. Cinq points, c'est tout. Ta mission : trouver une droite qui passe
+    « au plus près » de ces cinq points. Pas forcément <em>par</em> eux — à côté, mais pas trop loin.
+    Essaie. Les deux poignées roses se glissent de haut en bas.
+  </p>
+
+  <RegressionWidget mode="basic" id="w-mod1" />
+
+  <p>
+    Tu l'as remarqué : il n'y a pas <em>une</em> réponse évidente à l'œil. Chaque droite laisse des
+    <strong>erreurs</strong> — les petits segments oranges verticaux. Plus les erreurs sont grandes,
+    plus la droite est mauvaise.
+  </p>
+
+  <BabyExample label="Zoom sur un point">
+    <p>
+      Regarde le point à <strong>x = 3</strong>. Sa vraie valeur est <strong>y = 4,5</strong>. Si ta droite
+      dit que pour x = 3, y devrait être 4,0 — alors tu rates ce point de <strong>0,5</strong>. C'est l'erreur
+      sur ce point.
+    </p>
+    <p>
+      Pour chacun des 5 points, il y a une erreur. La question devient : <em>quel chiffre unique résume
+      toutes ces erreurs ?</em>
+    </p>
+  </BabyExample>
+
+  <p>
+    L'idée simple : prendre chaque erreur, la mettre au carré (pour que les erreurs positives et négatives
+    ne s'annulent pas entre elles), puis additionner tout. Ce total s'appelle la <strong>somme des erreurs
+    au carré</strong> — <em>SSE</em> pour les intimes.
+  </p>
+
+  <p>
+    Le widget affiche la SSE en temps réel, en orange. Essaie de descendre le plus bas possible en
+    bougeant les poignées.
+  </p>
+
+  <QuickCheck prompt="Une droite A a SSE = 2. Une droite B a SSE = 0,5. Laquelle est la meilleure pour résumer ces 5 points ?">
+    <p>
+      La droite <strong>B</strong>. Plus le SSE est petit, plus la droite passe près des points en
+      moyenne. Une SSE de 0 signifierait que la droite passe exactement par les 5 points — rare,
+      et souvent louche (soit c'est de la chance, soit tu as surajusté — on en reparlera).
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Régression linéaire">
+    <p>
+      On cherche les deux nombres <code>a</code> (la pente) et <code>b</code> (l'ordonnée à l'origine)
+      qui minimisent la somme des erreurs au carré :
+    </p>
+    <Math display tex={String.raw`\text{SSE}(a, b) \;=\; \sum_{i=1}^{n} \bigl( y_i - (a x_i + b) \bigr)^2`} />
+    <p>
+      La droite <code>y = a x + b</code> qui réalise ce minimum s'appelle la <strong>droite de régression
+      linéaire</strong> (ou droite des moindres carrés). Elle est unique quand les <code>x_i</code> ne
+      sont pas tous égaux.
+    </p>
+  </FormalBox>
+
+  <p>
+    Pour les 5 points précis du graphique, la droite optimale a pour pente <code>a ≈ 1,16</code> et
+    ordonnée à l'origine <code>b ≈ 0,92</code>. Clique sur <em>« Voir la meilleure droite »</em> dans
+    le widget — elle apparaît en vert, en pointillés.
+  </p>
+
+  <Challenge title="À toi" minutes={5}>
+    <ol>
+      <li>Essaie de trouver, à l'œil, une droite qui donne un SSE <strong>inférieur à 1</strong>. C'est faisable sans aide.</li>
+      <li>Compare avec la droite optimale affichée. De combien en es-tu éloigné sur la pente et sur l'ordonnée ?</li>
+      <li><strong>Bonus.</strong> Qu'est-ce qui changerait dans la droite optimale si on ajoutait un 6ᵉ point à (3, 10), très au-dessus des autres ? Réfléchis à la direction du mouvement, puis vérifie en l'imaginant sur le graphique.</li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/ordinateur-cherche/`} linkLabel="Passer au module 2 →">
+    <p>
+      À la fac, cette droite optimale n'est pas trouvée à l'œil. On la calcule, soit par une formule
+      fermée (deux équations à deux inconnues, dérivées de la SSE), soit par un algorithme itératif qu'on
+      appelle la <strong>descente de gradient</strong>. C'est la méthode qui alimente l'entraînement de
+      tous les modèles d'IA modernes — de la classification d'images aux chatbots.
+    </p>
+    <p>
+      C'est précisément ce qu'on voit dans le module suivant.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

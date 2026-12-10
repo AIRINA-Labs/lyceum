@@ -1,0 +1,22 @@
+---
+interface Props {
+  title?: string;
+  minutes?: number;
+}
+const { title = 'Exo challenge', minutes } = Astro.props;
+---
+<section class="my-10 rounded-lg border-2 border-dashed border-[color:var(--color-berry)]/40 bg-[color:var(--color-berry-soft)]/30 p-6">
+  <div class="flex items-baseline justify-between gap-4 mb-4">
+    <h3 class="font-serif text-xl text-[color:var(--color-ink)]">
+      <span class="text-[color:var(--color-berry)] mr-2">◆</span>{title}
+    </h3>
+    {minutes && (
+      <span class="text-xs font-medium text-[color:var(--color-ash)]">
+        ~{minutes} min
+      </span>
+    )}
+  </div>
+  <div class="text-[color:var(--color-ink)] leading-relaxed">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,26 @@
+---
+/**
+ * Server-rendered KaTeX. No client JS, no FOUT.
+ * Use for both inline ($...$) and display ($$...$$) math in .astro pages.
+ */
+import katex from 'katex';
+
+interface Props {
+  tex: string;
+  display?: boolean;
+}
+
+const { tex, display = false } = Astro.props;
+
+const html = katex.renderToString(tex, {
+  displayMode: display,
+  throwOnError: false,
+  output: 'html',
+  trust: false,
+});
+---
+{display ? (
+  <div class="my-5 overflow-x-auto"><Fragment set:html={html} /></div>
+) : (
+  <span><Fragment set:html={html} /></span>
+)}
