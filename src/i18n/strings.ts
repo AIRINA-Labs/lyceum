@@ -8,7 +8,7 @@ export const strings = {
       about: 'À propos',
     },
     home: {
-      heroKicker: 'Pour les lycéen·ne·s d’Afrique francophone',
+      heroKicker: 'Pour les lycéen·ne·s d’Afrique',
       heroTitle: 'L’université, expliquée au lycée.',
       heroTitleStart: 'L’université,',
       heroTitleAccent: 'expliquée au lycée.',
@@ -19,8 +19,22 @@ export const strings = {
       statParcours: 'parcours ouverts',
       statModules: 'micro-modules en ligne',
       statLanguages: 'langues (FR + EN)',
-      catalogueTitle: 'Les 10 parcours',
+      catalogueTitle: 'Trois univers, dix parcours.',
       catalogueSub: 'Chaque parcours tient dans 12 à 15 micro-modules de 10 min.',
+      groups: {
+        math: {
+          title: 'Mathématiques',
+          tagline: 'La discipline qui apprend à raisonner, à démontrer, à voir juste.',
+        },
+        prog: {
+          title: 'Programmation',
+          tagline: 'Donner des ordres à la machine, et comprendre comment elle garde nos secrets.',
+        },
+        ai: {
+          title: 'IA & physique quantique',
+          tagline: 'Les machines qui apprennent, celles qui hésitent, et celles qui dessinent.',
+        },
+      },
       philosophyTitle: 'Comment ça marche',
       philosophyItems: [
         {
@@ -80,8 +94,22 @@ export const strings = {
       statParcours: 'open tracks',
       statModules: 'micro-modules live',
       statLanguages: 'languages (FR + EN)',
-      catalogueTitle: 'The 10 tracks',
+      catalogueTitle: 'Three worlds, ten tracks.',
       catalogueSub: 'Each track is 12 to 15 micro-modules of ~10 min.',
+      groups: {
+        math: {
+          title: 'Mathematics',
+          tagline: 'The discipline that teaches how to reason, prove, and see clearly.',
+        },
+        prog: {
+          title: 'Programming',
+          tagline: 'Give the machine orders, and learn how it keeps our secrets.',
+        },
+        ai: {
+          title: 'AI & Quantum',
+          tagline: 'Machines that learn, machines that hesitate, and machines that draw.',
+        },
+      },
       philosophyTitle: 'How it works',
       philosophyItems: [
         {

@@ -4,6 +4,7 @@
  */
 
 export type Lang = 'fr' | 'en';
+export type ParcoursGroup = 'math' | 'prog' | 'ai';
 
 export interface Parcours {
   order: number;
@@ -12,6 +13,7 @@ export interface Parcours {
   tagline: Record<Lang, string>;
   domain: Record<Lang, string>;
   accent: 'berry' | 'amber' | 'teal' | 'ink';
+  group: ParcoursGroup;
 }
 
 export const parcours: Parcours[] = [
@@ -28,6 +30,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Programmation', en: 'Programming' },
     accent: 'teal',
+    group: 'prog',
   },
   {
     order: 2,
@@ -42,6 +45,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Physique & information', en: 'Physics & information' },
     accent: 'berry',
+    group: 'ai',
   },
   {
     order: 3,
@@ -56,6 +60,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Intelligence artificielle', en: 'Artificial intelligence' },
     accent: 'amber',
+    group: 'ai',
   },
   {
     order: 4,
@@ -70,6 +75,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Intelligence artificielle', en: 'Artificial intelligence' },
     accent: 'berry',
+    group: 'ai',
   },
   {
     order: 5,
@@ -84,6 +90,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Mathématiques appliquées', en: 'Applied mathematics' },
     accent: 'teal',
+    group: 'math',
   },
   {
     order: 6,
@@ -98,6 +105,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Théorie des graphes', en: 'Graph theory' },
     accent: 'ink',
+    group: 'math',
   },
   {
     order: 7,
@@ -112,6 +120,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Mathématiques', en: 'Mathematics' },
     accent: 'amber',
+    group: 'math',
   },
   {
     order: 8,
@@ -126,6 +135,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Mathématiques', en: 'Mathematics' },
     accent: 'teal',
+    group: 'math',
   },
   {
     order: 9,
@@ -140,6 +150,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Informatique théorique', en: 'Theoretical CS' },
     accent: 'berry',
+    group: 'prog',
   },
   {
     order: 10,
@@ -154,6 +165,7 @@ export const parcours: Parcours[] = [
     },
     domain: { fr: 'Intelligence artificielle', en: 'Artificial intelligence' },
     accent: 'amber',
+    group: 'ai',
   },
 ];
 
@@ -165,6 +177,19 @@ export function getParcoursForLang(lang: Lang) {
     tagline: p.tagline[lang],
     domain: p.domain[lang],
     accent: p.accent,
+    group: p.group,
     allSlugs: p.slug,
   }));
 }
+
+export type ParcoursForLang = ReturnType<typeof getParcoursForLang>[number];
+
+export function groupParcours(list: ParcoursForLang[]) {
+  return {
+    math: list.filter((p) => p.group === 'math'),
+    prog: list.filter((p) => p.group === 'prog'),
+    ai:   list.filter((p) => p.group === 'ai'),
+  };
+}
+
+export const GROUP_ORDER: ReadonlyArray<ParcoursGroup> = ['math', 'prog', 'ai'];
