@@ -1,41 +1,72 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import ParcoursCard from '~/components/ParcoursCard.astro';
+import HeroStack from '~/components/HeroStack.astro';
 import { getParcoursForLang } from '~/data/parcours';
+import { modulesFor } from '~/data/modules';
 import { strings } from '~/i18n/strings';
 
 const lang = 'en' as const;
 const t = strings[lang];
 const list = getParcoursForLang(lang);
 const base = import.meta.env.BASE_URL;
+
+const openParcours = list.filter((p) => modulesFor(p.allSlugs.fr).length > 0).length;
+const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length, 0);
 ---
 
 <BaseLayout lang={lang} altLangHref={`${base}fr/`}>
   <!-- Hero -->
-  <section class="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
-    <p class="text-xs uppercase tracking-[0.2em] text-[color:var(--color-berry)] mb-5">
-      {t.home.heroKicker}
-    </p>
-    <h1 class="font-serif text-[clamp(2.2rem,5vw,4.2rem)] leading-[1.05] max-w-4xl mb-6">
-      {t.home.heroTitle}
-    </h1>
-    <p class="max-w-3xl text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed mb-10">
-      {t.home.heroSub}
-    </p>
-    <div class="flex flex-wrap gap-4">
-      <a
-        href="#tracks"
-        class="inline-flex items-center rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-6 py-3 font-medium no-underline hover:bg-[color:var(--color-berry)] transition-colors"
-      >
-        {t.home.ctaExplore} →
-      </a>
-      <a
-        href="#approach"
-        class="inline-flex items-center rounded-md border border-[color:var(--color-mist)] px-6 py-3 font-medium text-[color:var(--color-ink)] no-underline hover:border-[color:var(--color-ink)] transition-colors"
-      >
-        {t.home.ctaPhilosophy}
-      </a>
+  <section class="mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
+    <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+      <!-- Left: pitch -->
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[color:var(--color-berry)] mb-5">
+          {t.home.heroKicker}
+        </p>
+        <h1 class="font-serif text-[clamp(2.2rem,5vw,4rem)] leading-[1.05] max-w-xl mb-6">
+          {t.home.heroTitle}
+        </h1>
+        <p class="max-w-xl text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed mb-10">
+          {t.home.heroSub}
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a
+            href="#tracks"
+            class="inline-flex items-center rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-6 py-3 font-medium no-underline hover:bg-[color:var(--color-berry)] transition-colors"
+          >
+            {t.home.ctaExplore} →
+          </a>
+          <a
+            href="#approach"
+            class="inline-flex items-center rounded-md border border-[color:var(--color-mist)] px-6 py-3 font-medium text-[color:var(--color-ink)] no-underline hover:border-[color:var(--color-ink)] transition-colors"
+          >
+            {t.home.ctaPhilosophy}
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: content preview stack -->
+      <HeroStack lang={lang} />
     </div>
+
+    <!-- Stats -->
+    <dl class="mt-16 flex flex-wrap gap-x-12 gap-y-5 border-t border-[color:var(--color-mist)] pt-8">
+      <div>
+        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">
+          {openParcours}<span class="text-[color:var(--color-ash)] text-2xl">/{list.length}</span>
+        </dd>
+        <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statParcours}</dt>
+      </div>
+      <div>
+        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">{totalModules}</dd>
+        <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statModules}</dt>
+      </div>
+      <div>
+        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">2</dd>
+        <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statLanguages}</dt>
+      </div>
+    </dl>
   </section>
 
   <!-- Catalogue -->
@@ -57,6 +88,8 @@ const base = import.meta.env.BASE_URL;
           domain={p.domain}
           accent={p.accent}
           href={`${base}${lang}/parcours/${p.slug}/`}
+          moduleCount={modulesFor(p.allSlugs.fr).length}
+          lang={lang}
         />
       ))}
     </div>

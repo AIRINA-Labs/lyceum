@@ -7,9 +7,13 @@ interface Props {
   domain: string;
   accent: 'berry' | 'amber' | 'teal' | 'ink';
   href: string;
+  /** Number of micro-modules currently published. 0 = still "coming soon". */
+  moduleCount?: number;
+  /** Language label (for "X module(s)" wording). */
+  lang?: 'fr' | 'en';
 }
 
-const { order, title, tagline, domain, accent, href } = Astro.props;
+const { order, title, tagline, domain, accent, href, moduleCount = 0, lang = 'fr' } = Astro.props;
 
 const accentColor: Record<Props['accent'], string> = {
   berry: 'var(--color-berry)',
@@ -24,14 +28,36 @@ const accentBg: Record<Props['accent'], string> = {
   teal: 'var(--color-teal-soft)',
   ink: 'var(--color-mist)',
 };
+
+const hasModules = moduleCount > 0;
+const moduleLabel = hasModules
+  ? lang === 'fr'
+    ? `${moduleCount} module${moduleCount > 1 ? 's' : ''} dispo`
+    : `${moduleCount} module${moduleCount > 1 ? 's' : ''} live`
+  : lang === 'fr'
+    ? 'Bientôt'
+    : 'Soon';
 ---
 
 <a
   href={href}
-  class="group block rounded-lg bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
+  class="group relative block rounded-lg bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
   style={`--accent: ${accentColor[accent]}; --accent-bg: ${accentBg[accent]};`}
 >
-  <div class="flex items-baseline justify-between gap-4 mb-3">
+  <!-- Status badge (top-right corner) -->
+  <span
+    class:list={[
+      'absolute top-3 right-3 rounded-full px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider',
+      hasModules
+        ? 'bg-[color:var(--color-teal-soft)] text-[color:var(--color-teal)]'
+        : 'border border-[color:var(--color-mist)] text-[color:var(--color-ash)]',
+    ]}
+  >
+    {hasModules && <span class="inline-block w-1 h-1 rounded-full bg-[color:var(--color-teal)] mr-1 align-middle"></span>}
+    {moduleLabel}
+  </span>
+
+  <div class="flex items-baseline justify-between gap-4 mb-3 pr-16">
     <span
       class="inline-flex items-center justify-center w-9 h-9 rounded-md font-serif text-sm"
       style="background: var(--accent-bg); color: var(--accent);"

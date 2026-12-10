@@ -1,0 +1,99 @@
+---
+/**
+ * Hero-right stacked content cards.
+ * Three lightly rotated cards showing what the student will actually do:
+ * a Python snippet, an ML visual, a qubit state. One card per populated parcours.
+ */
+import type { Lang } from '~/i18n/strings';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const labels = {
+  fr: {
+    runnable: 'tourne dans ton navigateur',
+    bestLine: 'Trouve la meilleure droite',
+    sse: 'erreur totale',
+    qubit: 'État d’un qubit',
+    measure: 'mesure',
+  },
+  en: {
+    runnable: 'runs in your browser',
+    bestLine: 'Find the best line',
+    sse: 'total error',
+    qubit: 'Qubit state',
+    measure: 'measure',
+  },
+}[lang];
+---
+
+<div
+  aria-hidden="true"
+  class="relative mx-auto w-full max-w-md lg:mx-0 lg:justify-self-end"
+>
+  <!-- Card 1 — Python snippet (teal) -->
+  <div class="relative rotate-[-2.5deg] rounded-2xl bg-[color:var(--color-ink)] p-5 shadow-[0_8px_24px_rgb(15_23_42/0.15)] font-mono text-sm leading-[1.7]">
+    <div class="mb-3 flex items-center justify-between">
+      <div class="flex gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-[color:var(--color-berry)]"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[color:var(--color-amber)]"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-[color:var(--color-teal)]"></span>
+      </div>
+      <span class="text-[0.65rem] text-[color:var(--color-cream)]/50 uppercase tracking-wider">
+        {labels.runnable}
+      </span>
+    </div>
+    <pre class="text-[color:var(--color-cream)] overflow-hidden whitespace-pre-wrap"><span class="text-[color:var(--color-berry)]">for</span> i <span class="text-[color:var(--color-berry)]">in</span> <span class="text-[color:var(--color-amber)]">range</span>(5):
+    <span class="text-[color:var(--color-amber)]">print</span>(i <span class="text-[color:var(--color-cream)]/70">**</span> 2)
+<span class="text-[color:var(--color-cream)]/40"># 0 1 4 9 16</span></pre>
+  </div>
+
+  <!-- Card 2 — ML "best line" visual (amber) -->
+  <div class="relative -mt-6 ml-auto w-4/5 rotate-[1.8deg] rounded-2xl border border-[color:var(--color-amber)]/30 bg-[color:var(--color-paper)] p-5 shadow-[0_8px_24px_rgb(15_23_42/0.1)]">
+    <p class="font-serif text-xs uppercase tracking-wider text-[color:var(--color-amber)] mb-3">
+      {labels.bestLine}
+    </p>
+    <svg viewBox="0 0 200 110" class="w-full h-auto" aria-hidden="true">
+      <!-- axes -->
+      <line x1="20" y1="90" x2="190" y2="90" stroke="var(--color-mist)" stroke-width="1" />
+      <line x1="20" y1="10" x2="20" y2="90" stroke="var(--color-mist)" stroke-width="1" />
+      <!-- fitted line (with slight tilt, suggesting an attempt) -->
+      <line x1="20" y1="78" x2="190" y2="25" stroke="var(--color-ink)" stroke-width="2" />
+      <!-- residuals -->
+      <line x1="55" y1="72" x2="55" y2="60" stroke="var(--color-amber)" stroke-width="1.5" stroke-dasharray="3 2" />
+      <line x1="90" y1="55" x2="90" y2="48" stroke="var(--color-amber)" stroke-width="1.5" stroke-dasharray="3 2" />
+      <line x1="125" y1="42" x2="125" y2="36" stroke="var(--color-amber)" stroke-width="1.5" stroke-dasharray="3 2" />
+      <line x1="160" y1="30" x2="160" y2="24" stroke="var(--color-amber)" stroke-width="1.5" stroke-dasharray="3 2" />
+      <!-- 5 points -->
+      <circle cx="55" cy="72" r="4" fill="var(--color-berry)" />
+      <circle cx="90" cy="55" r="4" fill="var(--color-berry)" />
+      <circle cx="125" cy="42" r="4" fill="var(--color-berry)" />
+      <circle cx="160" cy="30" r="4" fill="var(--color-berry)" />
+      <circle cx="30" cy="85" r="4" fill="var(--color-berry)" />
+    </svg>
+    <p class="mt-2 text-xs font-mono text-[color:var(--color-ash)]">
+      {labels.sse}: <span class="text-[color:var(--color-amber)] font-semibold">1.24</span>
+    </p>
+  </div>
+
+  <!-- Card 3 — Qubit state (berry) -->
+  <div class="relative -mt-6 w-3/5 rotate-[-1.2deg] rounded-2xl bg-[color:var(--color-berry)] p-4 text-[color:var(--color-cream)] shadow-[0_8px_24px_rgb(15_23_42/0.15)]">
+    <p class="font-serif text-xs uppercase tracking-wider text-[color:var(--color-cream)]/80 mb-2">
+      {labels.qubit}
+    </p>
+    <p class="font-mono text-base leading-tight">
+      |ψ⟩ = <strong>0.95</strong> |0⟩
+      <br class="sm:hidden" />
+      &nbsp;&nbsp;&nbsp;&nbsp;+ <strong>0.31</strong> |1⟩
+    </p>
+    <div class="mt-3 flex items-end gap-2 h-10">
+      <div class="flex-1 rounded-sm bg-[color:var(--color-cream)]/90" style="height: 90%" title="P(0) = 0.90"></div>
+      <div class="flex-1 rounded-sm bg-[color:var(--color-cream)]/30" style="height: 10%" title="P(1) = 0.10"></div>
+    </div>
+    <p class="mt-2 text-xs font-mono text-[color:var(--color-cream)]/70 text-right">
+      ⚡ {labels.measure} → <strong class="text-[color:var(--color-cream)]">0</strong>
+    </p>
+  </div>
+</div>
