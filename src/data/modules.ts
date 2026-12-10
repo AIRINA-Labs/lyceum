@@ -13,6 +13,17 @@ export interface MicroModule {
  * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
  */
 export const modulesByParcours: Record<string, MicroModule[]> = {
+  probas: [
+    {
+      order: 1,
+      slug: 'piege-intuitions',
+      title: { fr: 'Le piège des intuitions (Monty Hall)' },
+      summary: {
+        fr: 'Trois portes, une voiture derrière une seule, et un jeu télé qui devient le paradoxe le plus célèbre des probabilités. Spoiler : ton instinct a tort — et on va le prouver en jouant.',
+      },
+      durationMin: 12,
+    },
+  ],
   renforcement: [
     {
       order: 1,

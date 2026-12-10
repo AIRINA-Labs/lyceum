@@ -1,0 +1,297 @@
+---
+/**
+ * Monty Hall interactive game.
+ *
+ * Phases:
+ *  1. pick  → 3 closed doors, player picks one
+ *  2. reveal → host opens a losing door, player chooses stay or switch
+ *  3. result → all doors open, outcome displayed, counters updated
+ *
+ * Stats tracked separately for "stay" vs "switch" so the student can see
+ * the 1/3 vs 2/3 asymmetry emerge empirically.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `mh-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-mh-id={id}
+>
+  <!-- Doors -->
+  <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-5" data-mh-doors>
+    {[1, 2, 3].map((n) => (
+      <button
+        type="button"
+        data-mh-door={n}
+        class="group flex flex-col items-center justify-center aspect-[3/4] rounded-xl border-2 border-[color:var(--color-mist)] bg-[color:var(--color-cream)] transition-all hover:border-[color:var(--color-berry)] disabled:opacity-80"
+      >
+        <span class="text-6xl sm:text-7xl leading-none" data-mh-door-content>🚪</span>
+        <span class="mt-2 font-serif text-sm text-[color:var(--color-ash)]">Porte {n}</span>
+      </button>
+    ))}
+  </div>
+
+  <!-- Status + actions -->
+  <div class="rounded-md bg-[color:var(--color-mist)]/40 p-4 mb-5" data-mh-status>
+    <p class="text-sm text-[color:var(--color-ink)] mb-3" data-mh-prompt>
+      Choisis une porte. Une seule cache la voiture. 🚗
+    </p>
+    <div class="flex flex-wrap gap-2" data-mh-choices>
+      <button
+        type="button"
+        data-action="switch"
+        class="hidden rounded-md bg-[color:var(--color-berry)] text-[color:var(--color-cream)] px-4 py-2 text-sm font-medium hover:bg-[color:var(--color-ink)] transition-colors"
+      >
+        Changer de porte
+      </button>
+      <button
+        type="button"
+        data-action="stay"
+        class="hidden rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ink)] px-4 py-2 text-sm font-medium hover:border-[color:var(--color-ink)] transition-colors"
+      >
+        Garder ma porte
+      </button>
+      <button
+        type="button"
+        data-action="next"
+        class="hidden rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-sm font-medium hover:bg-[color:var(--color-berry)] transition-colors"
+      >
+        Rejouer
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-2 gap-3 mb-3">
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-1">
+        <span class="inline-block w-2 h-2 rounded-full bg-[color:var(--color-teal)] mr-1 align-middle"></span>
+        Si on garde
+      </div>
+      <div class="font-mono text-base text-[color:var(--color-ink)]">
+        <strong data-mh-stay-wins>0</strong> / <span data-mh-stay-total>0</span>
+        <span class="text-[color:var(--color-ash)] text-sm ml-2" data-mh-stay-pct>—</span>
+      </div>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-1">
+        <span class="inline-block w-2 h-2 rounded-full bg-[color:var(--color-berry)] mr-1 align-middle"></span>
+        Si on change
+      </div>
+      <div class="font-mono text-base text-[color:var(--color-ink)]">
+        <strong data-mh-switch-wins>0</strong> / <span data-mh-switch-total>0</span>
+        <span class="text-[color:var(--color-ash)] text-sm ml-2" data-mh-switch-pct>—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-play buttons -->
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      data-action="auto-stay"
+      class="rounded-md border border-[color:var(--color-teal)] text-[color:var(--color-teal)] px-3 py-1.5 text-xs font-medium hover:bg-[color:var(--color-teal-soft)] transition-colors"
+    >
+      100 parties (toujours garder)
+    </button>
+    <button
+      type="button"
+      data-action="auto-switch"
+      class="rounded-md border border-[color:var(--color-berry)] text-[color:var(--color-berry)] px-3 py-1.5 text-xs font-medium hover:bg-[color:var(--color-berry-soft)] transition-colors"
+    >
+      100 parties (toujours changer)
+    </button>
+    <button
+      type="button"
+      data-action="reset"
+      class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-3 py-1.5 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+    >
+      Reset
+    </button>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Joue à la main pour sentir le résultat. Puis lance 100 parties automatiques en « toujours changer » — compare avec « toujours garder ». Le vrai 2/3 se révèle.
+  </figcaption>
+</figure>
+
+<script>
+  type Phase = 'pick' | 'reveal' | 'result';
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-mh-id]');
+
+  widgets.forEach((root) => {
+    const doors = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mh-door]'));
+    const prompt = root.querySelector<HTMLElement>('[data-mh-prompt]')!;
+    const btnStay = root.querySelector<HTMLButtonElement>('[data-action="stay"]')!;
+    const btnSwitch = root.querySelector<HTMLButtonElement>('[data-action="switch"]')!;
+    const btnNext = root.querySelector<HTMLButtonElement>('[data-action="next"]')!;
+    const btnAutoStay = root.querySelector<HTMLButtonElement>('[data-action="auto-stay"]')!;
+    const btnAutoSwitch = root.querySelector<HTMLButtonElement>('[data-action="auto-switch"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+
+    const stayWinsOut = root.querySelector<HTMLElement>('[data-mh-stay-wins]')!;
+    const stayTotalOut = root.querySelector<HTMLElement>('[data-mh-stay-total]')!;
+    const stayPctOut = root.querySelector<HTMLElement>('[data-mh-stay-pct]')!;
+    const switchWinsOut = root.querySelector<HTMLElement>('[data-mh-switch-wins]')!;
+    const switchTotalOut = root.querySelector<HTMLElement>('[data-mh-switch-total]')!;
+    const switchPctOut = root.querySelector<HTMLElement>('[data-mh-switch-pct]')!;
+
+    let phase: Phase = 'pick';
+    let car = 0;      // 1..3
+    let picked = 0;   // 1..3
+    let revealed = 0; // 1..3 (host-opened loser)
+    let stayWins = 0, stayTotal = 0;
+    let switchWins = 0, switchTotal = 0;
+
+    function pctStr(w: number, t: number) {
+      return t === 0 ? '—' : `${Math.round((100 * w) / t)}%`;
+    }
+
+    function refreshStats() {
+      stayWinsOut.textContent = String(stayWins);
+      stayTotalOut.textContent = String(stayTotal);
+      stayPctOut.textContent = pctStr(stayWins, stayTotal);
+      switchWinsOut.textContent = String(switchWins);
+      switchTotalOut.textContent = String(switchTotal);
+      switchPctOut.textContent = pctStr(switchWins, switchTotal);
+    }
+
+    function setDoor(n: number, emoji: string) {
+      const el = doors[n - 1].querySelector<HTMLElement>('[data-mh-door-content]')!;
+      el.textContent = emoji;
+    }
+
+    function resetDoorStyles() {
+      for (const d of doors) {
+        d.disabled = false;
+        d.classList.remove(
+          'border-[color:var(--color-berry)]',
+          'ring-2',
+          'ring-[color:var(--color-berry)]',
+          'bg-[color:var(--color-berry-soft)]',
+          'bg-[color:var(--color-teal-soft)]',
+          'opacity-60',
+        );
+        setDoor(Number(d.getAttribute('data-mh-door')), '🚪');
+      }
+    }
+
+    function newRound() {
+      phase = 'pick';
+      car = 1 + Math.floor(Math.random() * 3);
+      picked = 0;
+      revealed = 0;
+      resetDoorStyles();
+      prompt.textContent = 'Choisis une porte. Une seule cache la voiture. 🚗';
+      btnStay.classList.add('hidden');
+      btnSwitch.classList.add('hidden');
+      btnNext.classList.add('hidden');
+    }
+
+    function hostReveals() {
+      // Pick a door that is NOT the picked one AND NOT the car
+      const candidates = [1, 2, 3].filter((n) => n !== picked && n !== car);
+      revealed = candidates[Math.floor(Math.random() * candidates.length)];
+      doors[revealed - 1].disabled = true;
+      doors[revealed - 1].classList.add('opacity-60');
+      setDoor(revealed, '🐐');
+    }
+
+    function handlePick(n: number) {
+      if (phase !== 'pick') return;
+      picked = n;
+      doors.forEach((d, i) => {
+        d.disabled = true;
+        if (i + 1 === n) {
+          d.classList.add('ring-2', 'ring-[color:var(--color-berry)]');
+        }
+      });
+      hostReveals();
+      phase = 'reveal';
+      prompt.innerHTML = `Le présentateur ouvre la <strong>porte ${revealed}</strong> — une chèvre 🐐. Tu peux <strong>garder</strong> ta porte, ou <strong>changer</strong>. Que fais-tu ?`;
+      btnStay.classList.remove('hidden');
+      btnSwitch.classList.remove('hidden');
+    }
+
+    function concludeRound(strategy: 'stay' | 'switch') {
+      const finalPick = strategy === 'stay' ? picked : [1, 2, 3].find((n) => n !== picked && n !== revealed)!;
+      const won = finalPick === car;
+
+      if (strategy === 'stay') {
+        stayTotal++;
+        if (won) stayWins++;
+      } else {
+        switchTotal++;
+        if (won) switchWins++;
+      }
+      refreshStats();
+
+      // Open all doors
+      for (let n = 1; n <= 3; n++) {
+        setDoor(n, n === car ? '🚗' : '🐐');
+        doors[n - 1].classList.remove('ring-2', 'ring-[color:var(--color-berry)]');
+        if (n === finalPick) {
+          doors[n - 1].classList.add(won ? 'bg-[color:var(--color-teal-soft)]' : 'bg-[color:var(--color-berry-soft)]');
+        }
+      }
+
+      prompt.innerHTML = won
+        ? `Tu as <strong class="text-[color:var(--color-teal)]">gagné</strong> en ${strategy === 'stay' ? 'gardant' : 'changeant'}. 🚗`
+        : `Tu as <strong class="text-[color:var(--color-berry)]">perdu</strong> en ${strategy === 'stay' ? 'gardant' : 'changeant'}. 🐐`;
+
+      btnStay.classList.add('hidden');
+      btnSwitch.classList.add('hidden');
+      btnNext.classList.remove('hidden');
+      phase = 'result';
+    }
+
+    // Auto-play 100 games using a fixed strategy, without touching the DOM
+    function autoPlay(strategy: 'stay' | 'switch', n: number) {
+      for (let i = 0; i < n; i++) {
+        const c = 1 + Math.floor(Math.random() * 3);
+        const p = 1 + Math.floor(Math.random() * 3);
+        // Host opens a losing door; which exactly doesn't affect the outcome
+        const final = strategy === 'stay' ? p : (p === c
+          ? (c % 3) + 1       // if picked car, any switch loses — doesn't matter which
+          : c);               // if picked goat, switch always lands on the car
+        const won = final === c;
+        if (strategy === 'stay') {
+          stayTotal++;
+          if (won) stayWins++;
+        } else {
+          switchTotal++;
+          if (won) switchWins++;
+        }
+      }
+      refreshStats();
+    }
+
+    // ---- Wiring ---------------------------------------------------------
+    for (const d of doors) {
+      d.addEventListener('click', () => {
+        const n = Number(d.getAttribute('data-mh-door'));
+        handlePick(n);
+      });
+    }
+
+    btnStay.addEventListener('click', () => concludeRound('stay'));
+    btnSwitch.addEventListener('click', () => concludeRound('switch'));
+    btnNext.addEventListener('click', newRound);
+
+    btnAutoStay.addEventListener('click', () => autoPlay('stay', 100));
+    btnAutoSwitch.addEventListener('click', () => autoPlay('switch', 100));
+    btnReset.addEventListener('click', () => {
+      stayWins = stayTotal = switchWins = switchTotal = 0;
+      refreshStats();
+      newRound();
+    });
+
+    // Init
+    newRound();
+  });
+</script>

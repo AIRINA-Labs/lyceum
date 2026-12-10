@@ -1,0 +1,164 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import MontyHallWidget from '~/components/widgets/MontyHallWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'probas';
+const moduleSlug = 'piege-intuitions';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un jeu télé. Trois portes. Derrière une seule : une voiture. Derrière les deux autres : des chèvres.
+    <br />
+    Tu choisis une porte. Puis le présentateur en ouvre une autre, qui contient une chèvre, et te
+    propose de changer de choix. <em>Doit-on changer ?</em>
+  </BigQuestion>
+
+  <p>
+    Ton intuition te dit probablement « ça ne change rien, c'est 50-50 maintenant ». C'est faux, et le
+    plus beau, c'est qu'il n'est pas 50-50 — c'est <strong>1/3</strong> si tu gardes, <strong>2/3</strong>
+    si tu changes. Oui, tu doubles tes chances en changeant.
+  </p>
+
+  <p>
+    Pas convaincu·e ? Joue d'abord. Choisis une porte, le présentateur ouvrira une porte perdante,
+    et tu décides de garder ou de changer. Les compteurs en bas suivent tes résultats.
+  </p>
+
+  <MontyHallWidget id="mh-module1" />
+
+  <BabyExample label="Pourquoi 2/3 et pas 1/2 ?">
+    <p>
+      Astuce pour sentir le résultat : <strong>décompose en deux cas</strong>, au moment où tu choisis.
+    </p>
+    <ol>
+      <li>
+        <strong>Cas 1 (probabilité 1/3)</strong> : ton premier choix est la voiture. Le présentateur
+        ouvre une des deux chèvres. Si tu <em>gardes</em>, tu gagnes. Si tu <em>changes</em>, tu perds.
+      </li>
+      <li>
+        <strong>Cas 2 (probabilité 2/3)</strong> : ton premier choix est une chèvre. Il reste une
+        chèvre et la voiture. Le présentateur est <strong>forcé</strong> d'ouvrir la chèvre restante
+        (il connaît les portes). La porte qui reste fermée est forcément <strong>la voiture</strong>.
+        Si tu <em>changes</em>, tu gagnes. Si tu <em>gardes</em>, tu perds.
+      </li>
+    </ol>
+    <p>
+      La stratégie « toujours changer » gagne dans le cas 2 : <strong>2/3 du temps</strong>. La
+      stratégie « toujours garder » gagne dans le cas 1 : <strong>1/3 du temps</strong>.
+    </p>
+  </BabyExample>
+
+  <p>
+    Teste empiriquement. Lance <em>100 parties en toujours changer</em>, puis <em>100 parties en
+    toujours garder</em>. Regarde les pourcentages se stabiliser autour de 67 % et 33 %. Plus tu joues
+    de parties, plus les chiffres convergent vers les valeurs théoriques — c'est la <strong>loi des
+    grands nombres</strong> en action.
+  </p>
+
+  <QuickCheck prompt="Et si le présentateur ne savait pas où est la voiture, et ouvrait une porte au hasard parmi les deux qui restent ?">
+    <p>
+      Dans ce cas-là, deux changements importants :
+    </p>
+    <ol>
+      <li>Parfois il ouvre la voiture — la partie se termine différemment, et pour les parties « valides » (où il tombe sur une chèvre), la probabilité est <strong>vraiment 1/2</strong>.</li>
+      <li>L'intuition classique « 50-50 » devient correcte, mais seulement sous cette hypothèse.</li>
+    </ol>
+    <p>
+      La clé du paradoxe de Monty Hall : le présentateur <strong>sait</strong> où est la voiture, et
+      n'ouvre <strong>jamais</strong> celle-ci. Cette information biaise les probabilités en faveur du
+      changement. Monty Hall n'est pas un problème sur les trois portes — c'est un problème sur
+      <em>l'information</em> que porte l'action du présentateur.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Probabilité conditionnelle et Bayes">
+    <p>
+      On note <Math tex={String.raw`V`} /> l'événement « la voiture est derrière la porte que j'ai choisie
+      au départ ». Avant que le présentateur ouvre quoi que ce soit :
+    </p>
+    <Math display tex={String.raw`P(V) = \tfrac{1}{3}, \qquad P(\overline{V}) = \tfrac{2}{3}`} />
+    <p>
+      Quand le présentateur ouvre une porte, il donne une <strong>information conditionnelle</strong>.
+      Mais parce que son action est <em>déterministe</em> (il ouvre toujours une chèvre, jamais la
+      voiture), cette information ne modifie pas la probabilité initiale :
+    </p>
+    <Math display tex={String.raw`P(V \mid \text{le présentateur a ouvert une chèvre}) = P(V) = \tfrac{1}{3}`} />
+    <p>
+      Les deux portes restantes se partagent la probabilité totale (qui vaut 1). Celle que tu as choisie
+      vaut 1/3, donc l'autre vaut <strong>2/3</strong>.
+    </p>
+    <p>
+      La formule générale de Bayes :
+    </p>
+    <Math display tex={String.raw`P(A \mid B) \;=\; \frac{P(B \mid A) \cdot P(A)}{P(B)}`} />
+    <p>
+      Avec <Math tex={String.raw`A = V`} /> et <Math tex={String.raw`B`} /> = « le présentateur ouvre une
+      chèvre », on retombe exactement sur 1/3. La subtilité tient dans
+      <Math tex={String.raw`P(B \mid A) = 1`} /> (si tu as déjà la voiture, il peut ouvrir n'importe
+      quelle chèvre) et <Math tex={String.raw`P(B) = 1`} /> (il ouvre toujours une chèvre).
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        <strong>Joue 10 parties à la main</strong> en changeant à chaque fois. Compte tes victoires.
+        Est-ce proche de 7/10 ?
+      </li>
+      <li>
+        <strong>Généralise.</strong> Et si on avait <strong>100 portes</strong> ? Tu en choisis une, le
+        présentateur ouvre <strong>98 portes perdantes</strong>, puis te demande si tu changes. Quelle
+        est la probabilité de gagner en changeant ?
+      </li>
+      <li>
+        <strong>Bonus programmatique.</strong> Comment écrirais-tu, en Python, une simulation de 100 000
+        parties de Monty Hall ? (Réponse : un boucle, un random, deux compteurs. Prends 5 min pour la
+        coder mentalement, ou dans le parcours Python si tu veux l'essayer.)
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/probas/`} linkLabel="Voir le parcours Probas">
+    <p>
+      Monty Hall est l'<strong>exemple d'introduction</strong> le plus célèbre à la
+      <strong>probabilité conditionnelle</strong> et au <strong>théorème de Bayes</strong>. Dès qu'on
+      formalise, il devient un simple calcul en deux lignes — mais son pouvoir de contredire
+      l'intuition lui a valu une page Wikipédia très lue et une tribune dans
+      <em>The New York Times</em> en 1990, où le résultat a déclenché un tollé y compris chez des
+      mathématiciens professionnels.
+    </p>
+    <p>
+      À la fac, tu verras le théorème de Bayes systématisé en L1 (stats-probas), puis étendu aux
+      réseaux bayésiens et à l'inférence bayésienne en L3-M1. C'est la base mathématique de la
+      plupart des méthodes modernes d'inférence statistique et d'une partie de l'IA.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
