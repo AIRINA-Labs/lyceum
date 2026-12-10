@@ -26,22 +26,22 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
         <p class="inline-flex rounded-full bg-[color:var(--color-berry-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-berry)] mb-5">
           {t.home.heroKicker}
         </p>
-        <h1 class="font-serif text-[clamp(2.2rem,5vw,4rem)] leading-[1.05] max-w-xl mb-6">
+        <h1 class="font-serif text-[clamp(2.4rem,5.5vw,4.5rem)] max-w-xl mb-6">
           {t.home.heroTitleStart} <span class="hero-accent">{t.home.heroTitleAccent}</span>
         </h1>
         <p class="max-w-xl text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed mb-10">
           {t.home.heroSub}
         </p>
-        <div class="flex flex-wrap gap-4">
+        <div class="flex flex-wrap gap-3">
           <a
             href="#parcours"
-            class="inline-flex items-center rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-6 py-3 font-medium no-underline hover:bg-[color:var(--color-berry)] transition-colors"
+            class="inline-flex items-center gap-2 rounded-full bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-7 py-3.5 font-semibold text-base no-underline hover:bg-[color:var(--color-berry)] hover:-translate-y-0.5 transition-all shadow-sm"
           >
-            {t.home.ctaExplore} →
+            {t.home.ctaExplore} <span aria-hidden="true">→</span>
           </a>
           <a
             href="#philosophie"
-            class="inline-flex items-center rounded-md border border-[color:var(--color-mist)] px-6 py-3 font-medium text-[color:var(--color-ink)] no-underline hover:border-[color:var(--color-ink)] transition-colors"
+            class="inline-flex items-center rounded-full border-2 border-[color:var(--color-mist)] px-7 py-3.5 font-semibold text-base text-[color:var(--color-ink)] no-underline hover:border-[color:var(--color-ink)] hover:-translate-y-0.5 transition-all"
           >
             {t.home.ctaPhilosophy}
           </a>
@@ -55,17 +55,17 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
     <!-- Stats -->
     <dl class="mt-16 flex flex-wrap gap-x-12 gap-y-5 border-t border-[color:var(--color-mist)] pt-8">
       <div>
-        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">
+        <dd class="font-serif text-5xl font-extrabold text-[color:var(--color-ink)]">
           {openParcours}<span class="text-[color:var(--color-ash)] text-2xl">/{list.length}</span>
         </dd>
         <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statParcours}</dt>
       </div>
       <div>
-        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">{totalModules}</dd>
+        <dd class="font-serif text-5xl font-extrabold text-[color:var(--color-ink)]">{totalModules}</dd>
         <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statModules}</dt>
       </div>
       <div>
-        <dd class="font-serif text-4xl font-semibold text-[color:var(--color-ink)]">2</dd>
+        <dd class="font-serif text-5xl font-extrabold text-[color:var(--color-ink)]">2</dd>
         <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statLanguages}</dt>
       </div>
     </dl>
@@ -106,9 +106,9 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
     </h2>
     <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
       {t.home.philosophyItems.map((item, i) => (
-        <li class="rounded-xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6">
+        <li class="rounded-2xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 hover:border-[color:var(--color-ink)] transition-colors">
           <div class="flex items-baseline gap-3 mb-3">
-            <span class="font-serif text-[3rem] leading-none font-semibold text-[color:var(--color-ink)]/15">
+            <span class="font-serif text-[3.5rem] leading-none font-extrabold text-[color:var(--color-ink)]/15">
               {String(i + 1).padStart(2, '0')}
             </span>
           </div>
