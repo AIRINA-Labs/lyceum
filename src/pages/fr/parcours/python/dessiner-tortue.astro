@@ -1,0 +1,198 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import TurtleCell from '~/components/widgets/TurtleCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'dessiner-tortue';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu as déjà fait Python <em>calculer</em>. Maintenant, fais-le <em>dessiner</em>.
+    <br />
+    Une petite tortue avec un stylo : chaque ordre que tu lui donnes trace un trait sur la page.
+  </BigQuestion>
+
+  <p>
+    L'idée est simple. Imagine une tortue qui se promène sur une feuille blanche. Elle tient un
+    stylo. Quand tu lui dis <code>forward(100)</code>, elle avance de 100 pas dans la direction où
+    elle regarde, en laissant une trace. Quand tu lui dis <code>left(90)</code>, elle tourne de 90°
+    sur elle-même, sans se déplacer.
+  </p>
+
+  <p>
+    Avec juste ces deux ordres, on peut déjà dessiner énormément de choses. Teste ci-dessous.
+  </p>
+
+  <TurtleCell code={`# un carré
+forward(100)
+left(90)
+forward(100)
+left(90)
+forward(100)
+left(90)
+forward(100)`} rows={9} caption="Appuie sur Dessiner. Modifie la longueur. Puis change left(90) en left(60) pour voir." />
+
+  <BabyExample label="Lis le code à voix haute">
+    <p>
+      « Avance de 100. Tourne à gauche de 90°. Avance de 100. Tourne à gauche de 90°. Avance de 100.
+      Tourne à gauche de 90°. Avance de 100. »
+    </p>
+    <p>
+      Résultat : un carré. Pourquoi ? Parce que pour fermer un carré, il faut quatre côtés égaux
+      séparés par des angles droits. Et c'est exactement ce que la tortue vient de tracer.
+    </p>
+    <p>
+      Mais regarde bien : on a écrit <strong>la même chose 4 fois</strong>. En programmation, c'est
+      le signal clair qu'on peut utiliser une <strong>boucle</strong>.
+    </p>
+  </BabyExample>
+
+  <p>
+    Dans le module précédent, on a vu <code>for</code>. Ici, elle est parfaite :
+  </p>
+
+  <TurtleCell code={`# le même carré, en 3 lignes
+for i in range(4):
+    forward(100)
+    left(90)`} rows={5} caption="Même dessin, moins de lignes. Change 4 en 6 et 90 en 60 — qu'obtient-on ?" />
+
+  <QuickCheck prompt='Pour dessiner un hexagone régulier (6 côtés égaux), quelles valeurs faut-il mettre dans la boucle ?'>
+    <p>
+      Un hexagone a 6 côtés et chaque angle « extérieur » (celui dont la tortue doit tourner) vaut
+      <strong>360° ÷ 6 = 60°</strong>. Donc :
+    </p>
+    <pre><code>for i in range(6):
+    forward(60)
+    left(60)</code></pre>
+    <p>
+      Règle générale : pour un polygone régulier à <strong>n</strong> côtés, la tortue doit tourner
+      de <strong>360° / n</strong> à chaque sommet. Avec <strong>n = 100</strong> on obtient un
+      cercle presque parfait — essaie !
+    </p>
+  </QuickCheck>
+
+  <p>
+    Et maintenant, tout le fun. Qu'est-ce qui se passe si, à chaque étape, on augmente un peu la
+    longueur du trait ?
+  </p>
+
+  <TurtleCell code={`# spirale
+for i in range(60):
+    forward(i * 2)
+    left(89)`} rows={5} caption="Angle de 89° au lieu de 90° : la figure se décale à chaque tour. Change-le." />
+
+  <FormalBox label="Concept formel — Fonctions avec paramètres">
+    <p>
+      Une étoile, un hexagone, un cercle — c'est toujours la même idée (répéter un couple
+      avance / tourne). On peut <strong>encapsuler</strong> ça dans une fonction :
+    </p>
+    <pre><code>def polygone(n, cote):
+    """Dessine un polygone regulier a n cotes de longueur cote."""
+    for i in range(n):
+        forward(cote)
+        left(360 / n)
+
+polygone(3, 150)   # triangle equilateral
+polygone(5, 100)   # pentagone
+polygone(100, 10)  # presque un cercle</code></pre>
+    <p>
+      <strong>Trois choses à retenir</strong> sur les fonctions :
+    </p>
+    <ul>
+      <li><code>def polygone(n, cote):</code> déclare la fonction et nomme ses <em>paramètres</em>.</li>
+      <li>Le bloc indenté qui suit est le <em>corps</em> de la fonction.</li>
+      <li>Appeler <code>polygone(5, 100)</code> exécute le corps avec <code>n = 5</code> et <code>cote = 100</code>.</li>
+    </ul>
+    <p>
+      Une fonction bien nommée, c'est un bout de code qu'on peut <strong>oublier</strong> comment il
+      marche et juste l'utiliser. C'est l'idée centrale de la programmation moderne — construire des
+      abstractions utilisables.
+    </p>
+  </FormalBox>
+
+  <TurtleCell code={`# Essaie plusieurs polygones avec une seule fonction
+def polygone(n, cote):
+    for i in range(n):
+        forward(cote)
+        left(360 / n)
+
+polygone(4, 80)
+left(45)
+polygone(3, 80)
+left(45)
+polygone(5, 80)`} rows={10} caption="Deux polygones superposés, avec rotation entre les deux. À toi d'essayer d'autres combinaisons." />
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        <strong>Étoile à 5 branches.</strong> La tortue trace 5 segments, avec un angle de 144° à
+        chaque sommet. Trouve le code.
+      </li>
+      <li>
+        <strong>Fleur.</strong> Dessine un carré, tourne de 20°, redessine un carré, re-tourne, etc.
+        — 18 fois. Résultat : une rosace.
+      </li>
+      <li>
+        <strong>Bonus : L-système simple.</strong> Écris une fonction <code>arbre(longueur)</code>
+        qui dessine un petit trait de la longueur donnée, puis tourne à gauche de 20° et appelle
+        <code>arbre(longueur - 10)</code> (si longueur &gt; 0), et pareil à droite. Tu viens d'écrire
+        une fonction récursive — et de dessiner un fractal.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Voir le parcours ML">
+    <p>
+      La tortue est le pont le plus simple entre la programmation et la géométrie. Elle vient du
+      langage <strong>Logo</strong>, créé en 1967 par Seymour Papert et Wally Feurzeig au MIT,
+      précisément pour enseigner la programmation aux enfants. L'idée centrale — « learning by
+      making », apprendre en construisant quelque chose de visible — a inspiré toute la pédagogie
+      moderne de l'informatique, de Scratch à ce site même.
+    </p>
+    <p>
+      À la fac, les concepts d'ici se généralisent :
+    </p>
+    <ul>
+      <li><strong>Fonctions avec paramètres</strong> → un semestre d'algorithmique en L1.</li>
+      <li><strong>Récursivité</strong> → L1 également, puis au cœur des L2-L3.</li>
+      <li><strong>L-systèmes et fractales</strong> → graphique procédural, biologie du développement, art génératif.</li>
+      <li><strong>Transformations géométriques</strong> → graphique informatique, animation 3D, jeux vidéo.</li>
+    </ul>
+    <p class="text-xs mt-6 text-[color:var(--color-ash)]">
+      <strong>Inspiration :</strong> le chapitre « Turtle (Scratch with Python) » du livre
+      <a href="https://exo7math.github.io/python1-en-exo7/" rel="noopener">Python in high school</a>
+      d'Arnaud Bodin (Exo7, CC BY-NC-SA 4.0). Nos exemples et exercices sont écrits de zéro, mais
+      l'approche pédagogique « tortue → polygone → fonction » lui doit beaucoup. Si ce module t'a
+      plu, leur livre complet est gratuit en PDF.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

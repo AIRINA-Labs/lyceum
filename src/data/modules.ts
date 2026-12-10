@@ -129,6 +129,15 @@ export const modulesByParcours: Record<string, MicroModule[]> = {
       },
       durationMin: 12,
     },
+    {
+      order: 3,
+      slug: 'dessiner-tortue',
+      title: { fr: 'Dessiner avec la tortue' },
+      summary: {
+        fr: 'Un carré. Une étoile. Une spirale. En 10 lignes de Python, tu fais dessiner l’ordinateur. Et au passage, on utilise pour la première fois une boucle qui fait vraiment travailler la machine.',
+      },
+      durationMin: 12,
+    },
   ],
   ml: [
     {

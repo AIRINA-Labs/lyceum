@@ -1,0 +1,275 @@
+---
+/**
+ * TurtleCell — Python code cell with an in-page turtle canvas.
+ *
+ * Pre-injects module-level functions (forward, left, right, penup, pendown,
+ * goto, home, color) into the Pyodide namespace. These record moves to a
+ * list; after exec, we read the list and render the SVG canvas.
+ *
+ * Reuses the loadPyodideOnce cache from PyCell — if that cache is warm
+ * from a previous cell, this runs instantly.
+ */
+interface Props {
+  code: string;
+  rows?: number;
+  caption?: string;
+  id?: string;
+}
+
+const {
+  code,
+  rows = 8,
+  caption,
+  id = `turtle-${Math.random().toString(36).slice(2, 10)}`,
+} = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] overflow-hidden"
+  data-turtle-id={id}
+>
+  <!-- Toolbar -->
+  <div class="flex items-center justify-between gap-3 px-4 py-2 bg-[color:var(--color-mist)]/40 border-b border-[color:var(--color-mist)]">
+    <span class="flex items-center gap-2 text-xs font-medium text-[color:var(--color-ash)]">
+      <span class="w-2 h-2 rounded-full bg-[color:var(--color-teal)]"></span>
+      Python · Tortue
+    </span>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-action="run"
+        class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-3 py-1 text-xs font-medium hover:bg-[color:var(--color-berry)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        ▶ Dessiner
+      </button>
+      <button
+        type="button"
+        data-action="reset"
+        class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-3 py-1 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+      >
+        ↺
+      </button>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-[1fr_320px] items-stretch">
+    <!-- Code -->
+    <textarea
+      data-turtle-editor
+      data-initial={code}
+      rows={rows}
+      spellcheck="false"
+      autocapitalize="off"
+      autocorrect="off"
+      class="block w-full font-mono text-sm leading-[1.55] p-4 bg-[color:var(--color-paper)] text-[color:var(--color-ink)] outline-none resize-y border-b md:border-b-0 md:border-r border-[color:var(--color-mist)]"
+      style="tab-size: 4;"
+    >{code}</textarea>
+
+    <!-- Canvas -->
+    <div class="bg-[color:var(--color-cream)] p-4 flex items-center justify-center">
+      <svg
+        viewBox="0 0 400 400"
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-full max-w-[280px] h-auto"
+        data-turtle-svg
+        aria-label="Canvas de dessin de la tortue"
+      >
+        <rect width="400" height="400" fill="var(--color-paper)" stroke="var(--color-mist)" stroke-width="1"/>
+        <!-- content injected -->
+      </svg>
+    </div>
+  </div>
+
+  <!-- Status strip -->
+  <div
+    data-turtle-status
+    class="hidden px-4 py-2 border-t border-[color:var(--color-mist)] bg-[color:var(--color-amber-soft)]/50 text-xs text-[color:var(--color-amber)] font-medium"
+  ></div>
+
+  {caption && (
+    <figcaption class="px-4 py-2 border-t border-[color:var(--color-mist)] text-xs text-[color:var(--color-ash)] italic">
+      {caption}
+    </figcaption>
+  )}
+</figure>
+
+<script>
+  // The turtle shim we inject into Pyodide. The moves are returned as a
+  // Python list; JS reads it after exec. Coordinate system has origin
+  // at (0, 0), x right, y up. The widget centers (0, 0) at the canvas middle.
+  const TURTLE_SHIM = `
+import math as _math
+_moves = []
+_x = 0.0
+_y = 0.0
+_angle = 0.0  # 0 = pointing right, +90 = pointing up
+_pen = True
+_color = "#0f172a"  # ink
+
+def _rec(kind, *args):
+    _moves.append((kind, *args))
+
+def forward(d):
+    global _x, _y
+    nx = _x + d * _math.cos(_math.radians(_angle))
+    ny = _y + d * _math.sin(_math.radians(_angle))
+    if _pen:
+        _rec("line", _x, _y, nx, ny, _color)
+    _x, _y = nx, ny
+
+def backward(d):
+    forward(-d)
+
+def left(a):
+    global _angle
+    _angle += a
+
+def right(a):
+    global _angle
+    _angle -= a
+
+def penup():
+    global _pen
+    _pen = False
+
+def pendown():
+    global _pen
+    _pen = True
+
+def goto(x, y):
+    global _x, _y
+    if _pen:
+        _rec("line", _x, _y, x, y, _color)
+    _x, _y = x, y
+
+def home():
+    global _x, _y, _angle
+    goto(0.0, 0.0)
+    _angle = 0.0
+
+def color(name):
+    global _color
+    palette = {
+        "ink": "#0f172a", "noir": "#0f172a", "black": "#0f172a",
+        "berry": "#be185d", "rose": "#be185d", "pink": "#be185d",
+        "amber": "#d97706", "orange": "#d97706",
+        "teal": "#0d9488", "vert": "#0d9488", "green": "#0d9488",
+    }
+    _color = palette.get(name.lower(), name)
+
+def _result():
+    return [list(m) for m in _moves]
+`;
+
+  declare global {
+    interface Window { loadPyodide?: (opts: any) => Promise<any>; __lyceumPyodide?: Promise<any> }
+  }
+
+  function loadPyodideOnce(): Promise<any> {
+    if (window.__lyceumPyodide) return window.__lyceumPyodide;
+    const V = 'v0.27.0';
+    const CDN = `https://cdn.jsdelivr.net/pyodide/${V}/full`;
+    window.__lyceumPyodide = (async () => {
+      if (!window.loadPyodide) {
+        await new Promise<void>((res, rej) => {
+          const s = document.createElement('script');
+          s.src = `${CDN}/pyodide.js`;
+          s.onload = () => res();
+          s.onerror = () => rej(new Error('pyodide script failed'));
+          document.head.appendChild(s);
+        });
+      }
+      return window.loadPyodide!({ indexURL: `${CDN}/` });
+    })();
+    return window.__lyceumPyodide;
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-turtle-id]');
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-turtle-svg]')!;
+    const editor = root.querySelector<HTMLTextAreaElement>('[data-turtle-editor]')!;
+    const initial = editor.getAttribute('data-initial') ?? '';
+    const runBtn = root.querySelector<HTMLButtonElement>('[data-action="run"]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+    const statusEl = root.querySelector<HTMLDivElement>('[data-turtle-status]')!;
+
+    function setStatus(msg: string | null, err = false) {
+      if (!msg) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+        return;
+      }
+      statusEl.textContent = msg;
+      statusEl.classList.remove('hidden');
+      if (err) {
+        statusEl.classList.remove('bg-[color:var(--color-amber-soft)]/50', 'text-[color:var(--color-amber)]');
+        statusEl.classList.add('bg-[color:var(--color-berry-soft)]/60', 'text-[color:var(--color-berry)]');
+      }
+    }
+
+    function clearCanvas() {
+      svg.innerHTML = `<rect width="400" height="400" fill="var(--color-paper)" stroke="var(--color-mist)" stroke-width="1"/>`;
+    }
+
+    function renderMoves(moves: any[]) {
+      // Compute bounds to auto-fit
+      let xs: number[] = [0], ys: number[] = [0];
+      for (const m of moves) {
+        if (m[0] === 'line') { xs.push(m[1], m[3]); ys.push(m[2], m[4]); }
+      }
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const dx = Math.max(10, maxX - minX);
+      const dy = Math.max(10, maxY - minY);
+      const scale = Math.min(360 / dx, 360 / dy);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const toPx = (x: number, y: number) => [
+        200 + (x - cx) * scale,
+        200 - (y - cy) * scale,  // flip y
+      ];
+
+      let html = `<rect width="400" height="400" fill="var(--color-paper)" stroke="var(--color-mist)" stroke-width="1"/>`;
+      for (const m of moves) {
+        if (m[0] === 'line') {
+          const [x1, y1, x2, y2, color] = [m[1], m[2], m[3], m[4], m[5]];
+          const [px1, py1] = toPx(x1, y1);
+          const [px2, py2] = toPx(x2, y2);
+          html += `<line x1="${px1}" y1="${py1}" x2="${px2}" y2="${py2}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
+        }
+      }
+      svg.innerHTML = html;
+    }
+
+    resetBtn.addEventListener('click', () => {
+      editor.value = initial;
+      clearCanvas();
+      setStatus(null);
+    });
+
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      setStatus('Python s’initialise…');
+      try {
+        const pyodide = await loadPyodideOnce();
+        setStatus(null);
+
+        // Fresh execution: reset the shim state, run user code, extract moves
+        await pyodide.runPythonAsync(TURTLE_SHIM);
+        try {
+          await pyodide.runPythonAsync(editor.value);
+          const moves = pyodide.globals.get('_result')().toJs();
+          renderMoves(moves);
+        } catch (err: any) {
+          setStatus(err?.message ?? String(err), true);
+        }
+      } catch (e: any) {
+        setStatus(`Impossible de charger Python : ${e?.message ?? e}`, true);
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    clearCanvas();
+  });
+</script>
