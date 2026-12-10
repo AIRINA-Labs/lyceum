@@ -1,0 +1,198 @@
+---
+/**
+ * RSAWidget — tiny RSA with p = 11, q = 13.
+ *
+ *   n = 143, phi = 120, e = 7, d = 103   (7 · 103 = 721 ≡ 1 mod 120)
+ *
+ * The user picks a message m in [0, 142], encrypts it to c = m^e mod n,
+ * then decrypts it to recover m. All modular exponentiation is done with
+ * Number arithmetic (BigInt-safe since n is small).
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `rsa-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-rsa-id={id}
+>
+  <!-- Key pair summary -->
+  <div class="grid grid-cols-2 gap-3 mb-5">
+    <div class="rounded-md border border-[color:var(--color-teal)]/40 bg-[color:var(--color-teal-soft)]/40 p-3">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-teal)] font-semibold mb-1">
+        Clé publique (Bob la donne à tout le monde)
+      </div>
+      <div class="font-mono text-sm text-[color:var(--color-ink)]">
+        n = <strong>143</strong> · e = <strong>7</strong>
+      </div>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-berry)]/40 bg-[color:var(--color-berry-soft)]/40 p-3">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-berry)] font-semibold mb-1">
+        Clé privée (Bob la garde)
+      </div>
+      <div class="font-mono text-sm text-[color:var(--color-ink)]">
+        n = <strong>143</strong> · d = <strong>103</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message input -->
+  <label class="block mb-4">
+    <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] font-medium mb-1">
+      Message secret <code>m</code> (un nombre entre 0 et 142)
+    </div>
+    <input
+      type="number"
+      min="0"
+      max="142"
+      value="42"
+      step="1"
+      class="w-full font-mono text-base border border-[color:var(--color-mist)] bg-[color:var(--color-cream)] rounded-md px-3 py-2 focus:border-[color:var(--color-berry)] focus:outline-none"
+      data-rsa-m
+    />
+  </label>
+
+  <!-- Chiffrement animated chain -->
+  <div class="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-2 mb-4 text-center">
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+      <div class="text-[0.6rem] uppercase tracking-wider text-[color:var(--color-ash)]">m</div>
+      <div class="font-mono text-xl font-semibold text-[color:var(--color-ink)]" data-rsa-mout>42</div>
+    </div>
+    <div class="flex items-center text-[color:var(--color-teal)]">
+      <span class="text-xs font-mono px-1">^e&nbsp;mod&nbsp;n</span>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-teal)] bg-[color:var(--color-teal-soft)]/40 p-3">
+      <div class="text-[0.6rem] uppercase tracking-wider text-[color:var(--color-teal)] font-semibold">c (chiffré)</div>
+      <div class="font-mono text-xl font-semibold text-[color:var(--color-teal)]" data-rsa-c>—</div>
+    </div>
+    <div class="flex items-center text-[color:var(--color-berry)]">
+      <span class="text-xs font-mono px-1">^d&nbsp;mod&nbsp;n</span>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+      <div class="text-[0.6rem] uppercase tracking-wider text-[color:var(--color-ash)]">m retrouvé</div>
+      <div class="font-mono text-xl font-semibold text-[color:var(--color-ink)]" data-rsa-mback>—</div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2 mb-3">
+    <button
+      type="button"
+      data-action="encrypt"
+      class="rounded-full bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-berry)] transition-colors"
+    >
+      Chiffrer puis déchiffrer
+    </button>
+    <button
+      type="button"
+      data-action="show-steps"
+      class="rounded-full border border-[color:var(--color-amber)] text-[color:var(--color-amber)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-amber-soft)] transition-colors"
+    >
+      Voir les étapes du calcul
+    </button>
+  </div>
+
+  <!-- Steps (hidden by default) -->
+  <div class="hidden rounded-md bg-[color:var(--color-mist)]/40 p-4 text-xs font-mono leading-relaxed" data-rsa-steps>
+    (calcul ici)
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Alice chiffre avec la clé <em>publique</em> de Bob. Seul Bob, qui a sa clé <em>privée</em>, peut
+    déchiffrer. Même toi avec <code>n</code> et <code>e</code>, tu ne peux pas retrouver <code>d</code>
+    — sauf à factoriser <code>n = p·q</code>, ce qui pour un vrai <code>n</code> à 600 chiffres est
+    infaisable aujourd'hui.
+  </figcaption>
+</figure>
+
+<script>
+  const N = 143;
+  const E = 7;
+  const D = 103;
+
+  // (base^exp) mod m, fast enough for small m
+  function modpow(base: number, exp: number, m: number): number {
+    let r = 1;
+    base = base % m;
+    while (exp > 0) {
+      if (exp & 1) r = (r * base) % m;
+      exp = exp >> 1;
+      base = (base * base) % m;
+    }
+    return r;
+  }
+
+  // Build a step-by-step string with repeated squaring
+  function stepsString(m: number, label: 'c = m^e mod n' | 'm = c^d mod n'): string {
+    const [base, exp, isEnc] = label.startsWith('c')
+      ? [m, E, true]
+      : [m, D, false];
+    const n = N;
+    const out: string[] = [];
+    out.push(`${label}`);
+    out.push(`  = ${base}^${exp} mod ${n}`);
+    // Decompose exp in binary for visibility
+    const bin = exp.toString(2);
+    out.push(`  ${exp} en binaire : ${bin}`);
+    // Repeated squaring trace
+    let r = 1;
+    let b = base % n;
+    let e = exp;
+    let line = `  Carrés successifs de ${base} mod ${n} :`;
+    out.push(line);
+    const squares: number[] = [];
+    let cur = b;
+    while (squares.length < bin.length) {
+      squares.push(cur);
+      cur = (cur * cur) % n;
+    }
+    out.push('  ' + squares.map((s, i) => `${base}^(2^${i}) = ${s}`).join(',  '));
+    out.push(`  Produit des carrés dont le bit est 1 : ${modpow(base, exp, n)}`);
+    out.push(`  Résultat : ${isEnc ? 'c' : 'm'} = ${modpow(base, exp, n)}`);
+    return out.join('\n');
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-rsa-id]');
+  widgets.forEach((root) => {
+    const mIn = root.querySelector<HTMLInputElement>('[data-rsa-m]')!;
+    const mOut = root.querySelector<HTMLElement>('[data-rsa-mout]')!;
+    const cOut = root.querySelector<HTMLElement>('[data-rsa-c]')!;
+    const mBack = root.querySelector<HTMLElement>('[data-rsa-mback]')!;
+    const btnEnc = root.querySelector<HTMLButtonElement>('[data-action="encrypt"]')!;
+    const btnSteps = root.querySelector<HTMLButtonElement>('[data-action="show-steps"]')!;
+    const stepsOut = root.querySelector<HTMLElement>('[data-rsa-steps]')!;
+
+    function reflectInput() {
+      const m = Math.max(0, Math.min(142, Math.floor(Number(mIn.value) || 0)));
+      mIn.value = String(m);
+      mOut.textContent = String(m);
+      cOut.textContent = '—';
+      mBack.textContent = '—';
+      stepsOut.classList.add('hidden');
+    }
+
+    btnEnc.addEventListener('click', () => {
+      const m = Math.max(0, Math.min(142, Math.floor(Number(mIn.value) || 0)));
+      mIn.value = String(m);
+      const c = modpow(m, E, N);
+      const back = modpow(c, D, N);
+      mOut.textContent = String(m);
+      cOut.textContent = String(c);
+      mBack.textContent = String(back);
+    });
+
+    btnSteps.addEventListener('click', () => {
+      const m = Math.max(0, Math.min(142, Math.floor(Number(mIn.value) || 0)));
+      const c = modpow(m, E, N);
+      const enc = stepsString(m, 'c = m^e mod n');
+      const dec = stepsString(c, 'm = c^d mod n');
+      stepsOut.textContent = enc + '\n\n' + dec;
+      stepsOut.classList.remove('hidden');
+    });
+
+    mIn.addEventListener('input', reflectInput);
+    reflectInput();
+  });
+</script>

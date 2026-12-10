@@ -1,0 +1,181 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import RSAWidget from '~/components/widgets/RSAWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'crypto';
+const moduleSlug = 'rsa-bout-de-papier';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Avec César, pour envoyer un secret, il faut d'abord se retrouver pour partager la clé.
+    <br />
+    Comment envoyer un secret à <em>quelqu'un que tu n'as jamais rencontré</em> ?
+  </BigQuestion>
+
+  <p>
+    Le chiffre de César souffre d'un défaut majeur : la même clé sert à chiffrer et à déchiffrer.
+    Si Alice veut envoyer un message secret à Bob, il faut qu'ils se soient d'abord mis d'accord
+    en privé sur la clé. Impossible pour deux personnes qui ne se sont jamais rencontrées — et
+    pourtant, c'est exactement ce que fait ton navigateur quand il se connecte à une banque pour
+    la première fois.
+  </p>
+
+  <p>
+    En 1977, Ron <strong>R</strong>ivest, Adi <strong>S</strong>hamir et Leonard
+    <strong>A</strong>dleman inventent la solution. Deux clés, pas une : une
+    <strong>publique</strong>, qui chiffre, que Bob annonce à qui veut l'entendre, et une
+    <strong>privée</strong>, qui déchiffre, que Bob garde pour lui. L'astuce mathématique : il est
+    impossible, en pratique, de retrouver la clé privée à partir de la clé publique.
+  </p>
+
+  <BabyExample label="La boîte à cadenas de Bob">
+    <p>
+      Imagine que Bob fabrique des cadenas ouverts. Il en distribue à tout le monde — à la poste,
+      dans la rue, à Alice. Mais lui seul garde la <strong>clé</strong> qui ouvre les cadenas.
+    </p>
+    <p>
+      Alice veut envoyer un bijou à Bob sans que personne ne puisse l'ouvrir en chemin. Elle met
+      le bijou dans une boite, prend un cadenas de Bob, ferme la boite avec. Même elle ne peut
+      plus l'ouvrir — le cadenas a besoin de la clé que seul Bob a.
+    </p>
+    <p>
+      Elle poste la boite. Bob la reçoit, utilise sa clé, ouvre, récupère le bijou. <strong>Ils
+      ne se sont jamais rencontrés</strong>, et pourtant le bijou est arrivé en secret.
+    </p>
+  </BabyExample>
+
+  <p>
+    RSA fait exactement ça, mais avec des nombres. Ci-dessous, une version jouet avec
+    <Math tex={String.raw`p = 11`} /> et <Math tex={String.raw`q = 13`} />. Trop petite pour être
+    sûre en vrai, mais suffisante pour comprendre toute la mécanique.
+  </p>
+
+  <RSAWidget id="rsa-module2" />
+
+  <p>
+    Entre un nombre <code>m</code> entre 0 et 142. Clique sur <em>Chiffrer puis déchiffrer</em>.
+    Le chiffré <code>c</code> apparait — c'est ce qu'Alice enverrait à Bob. Puis le processus
+    inverse donne <code>m</code> à nouveau — ce que Bob lit. Clique sur <em>Voir les étapes du
+    calcul</em> pour inspecter l'arithmétique.
+  </p>
+
+  <QuickCheck prompt="Un attaquant intercepte n = 143 et e = 7. Pourquoi ne peut-il pas déchiffrer c en pratique ?">
+    <p>
+      Pour trouver <code>d</code> à partir de <code>n</code> et <code>e</code>, il faut connaitre
+      <Math tex={String.raw`\varphi(n) = (p-1)(q-1)`} />. Pour connaitre
+      <Math tex={String.raw`\varphi(n)`} />, il faut connaitre <code>p</code> et <code>q</code>. Pour
+      les connaitre, il faut <strong>factoriser</strong> <code>n</code>.
+    </p>
+    <p>
+      Pour <Math tex={String.raw`n = 143`} />, 5 essais suffisent (c'est <Math tex={String.raw`11 \times 13`} />).
+      Pour un <code>n</code> à <strong>600 chiffres décimaux</strong> — utilisé en vrai dans HTTPS,
+      SSH, PGP — les meilleurs algorithmes connus mettraient <em>plus que l'âge de l'univers</em>
+      même sur un supercalculateur. C'est l'<strong>asymétrie</strong> entre « multiplier deux
+      premiers » (facile) et « retrouver les deux premiers d'un produit » (difficile) qui rend RSA
+      sûr.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — RSA">
+    <p>
+      La construction de la paire de clés :
+    </p>
+    <ol>
+      <li>Choisir deux grands premiers distincts <Math tex={String.raw`p, q`} />.</li>
+      <li>Calculer <Math tex={String.raw`n = p \cdot q`} /> et <Math tex={String.raw`\varphi(n) = (p-1)(q-1)`} />.</li>
+      <li>Choisir un entier <Math tex={String.raw`e`} /> tel que <Math tex={String.raw`\gcd(e, \varphi(n)) = 1`} />. Souvent <Math tex={String.raw`e = 65537`} />.</li>
+      <li>Calculer <Math tex={String.raw`d \equiv e^{-1} \pmod{\varphi(n)}`} /> (l'inverse modulaire, calculable par l'algorithme d'Euclide étendu).</li>
+    </ol>
+    <p>
+      <strong>Clé publique :</strong> <Math tex={String.raw`(n, e)`} />. <strong>Clé privée :</strong> <Math tex={String.raw`(n, d)`} /> — ou plus précisément <Math tex={String.raw`(p, q, d)`} /> pour l'efficacité.
+    </p>
+    <p>Chiffrement et déchiffrement :</p>
+    <Math display tex={String.raw`c \;=\; m^e \bmod n, \qquad m \;=\; c^d \bmod n`} />
+    <p>
+      La correction — pourquoi on retrouve bien <Math tex={String.raw`m`} /> — repose sur le
+      <strong>petit théorème de Fermat</strong> généralisé par Euler :
+      <Math tex={String.raw`m^{\varphi(n)} \equiv 1 \pmod n`} /> pour tout
+      <Math tex={String.raw`m`} /> premier avec <Math tex={String.raw`n`} />. Comme
+      <Math tex={String.raw`ed \equiv 1 \pmod{\varphi(n)}`} />, on a
+      <Math tex={String.raw`ed = k\varphi(n) + 1`} /> pour un entier <Math tex={String.raw`k`} />,
+      donc <Math tex={String.raw`m^{ed} = m^{k\varphi(n) + 1} \equiv m \pmod n`} />.
+    </p>
+    <p>
+      Avec <Math tex={String.raw`p = 11, q = 13`} /> : <Math tex={String.raw`n = 143`} />,
+      <Math tex={String.raw`\varphi(n) = 120`} />, <Math tex={String.raw`e = 7`} />,
+      <Math tex={String.raw`d = 103`} /> (car <Math tex={String.raw`7 \times 103 = 721 = 6 \times 120 + 1`} />).
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Chiffre le jour de ton anniversaire (1 à 31). Note le <code>c</code> obtenu. Imagine que tu
+        l'envoies à un·e ami·e par SMS. Elle reçoit <code>c</code>, applique sa clé privée, et
+        retrouve ta date. Vérifie dans le widget.
+      </li>
+      <li>
+        <strong>Factorise à la main.</strong> Si tu étais l'attaquant, combien d'essais te
+        faudrait-il pour retrouver <Math tex={String.raw`p`} /> et <Math tex={String.raw`q`} /> à
+        partir de <Math tex={String.raw`n = 143`} /> ? Et pour <Math tex={String.raw`n = 2537`} /> ?
+        (Indice : il faut essayer les premiers jusqu'à <Math tex={String.raw`\sqrt{n}`} />.)
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi <Math tex={String.raw`e = 2`} /> serait-il une mauvaise
+        idée ? Que dire de <Math tex={String.raw`e = 1`} /> ou <Math tex={String.raw`e = 0`} /> ?
+      </li>
+      <li>
+        <strong>Super bonus.</strong> L'ordinateur quantique de Peter Shor (1994) peut factoriser
+        des nombres <em>exponentiellement plus vite</em> qu'un ordinateur classique. Si un vrai
+        ordinateur quantique à grande échelle existait demain, qu'est-ce que ça impliquerait pour
+        RSA ? Quelles alternatives existent ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/quantum/piece-qui-hesite/`} linkLabel="Voir le parcours Quantum">
+    <p>
+      RSA est fondamentalement menacé par les ordinateurs quantiques via l'algorithme de Shor. La
+      recherche actuelle en <strong>cryptographie post-quantique</strong> cherche des problèmes
+      mathématiques alternatifs qui résistent aussi bien aux ordinateurs classiques qu'aux
+      quantiques — basés sur les réseaux euclidiens (lattice-based), les codes correcteurs,
+      les isogénies de courbes elliptiques. Le NIST a standardisé en 2024 quatre algorithmes
+      post-quantiques, qui vont remplacer RSA d'ici la fin des années 2030.
+    </p>
+    <p>
+      À la fac, la crypto moderne s'étudie en L3-M1. Le socle mathématique : arithmétique
+      modulaire (L1), algorithme d'Euclide étendu (L1), théorème des restes chinois (L2),
+      courbes elliptiques (M1), théorie des réseaux (M1-M2), complexité algorithmique (L3).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -56,6 +56,15 @@ export const modulesByParcours: Record<string, MicroModule[]> = {
       },
       durationMin: 10,
     },
+    {
+      order: 2,
+      slug: 'rsa-bout-de-papier',
+      title: { fr: 'RSA sur un bout de papier' },
+      summary: {
+        fr: 'Comment envoyer un secret à quelqu’un qu’on n’a jamais rencontré ? Impossible avec César. Possible avec RSA — et on va le vérifier avec deux nombres premiers de 2 chiffres et une calculatrice.',
+      },
+      durationMin: 14,
+    },
   ],
   'ia-generative': [
     {
