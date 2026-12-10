@@ -45,6 +45,20 @@
   --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.08);
 }
 
+/* Native view transitions — smooth cross-page animations in Chromium + Safari.
+   Degrades silently on unsupported browsers; no JS overhead. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.001ms !important;
+  }
+}
+
 /* base */
 html {
   color-scheme: light;
