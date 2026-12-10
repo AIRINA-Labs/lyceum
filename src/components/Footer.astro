@@ -1,5 +1,6 @@
 ---
 import { strings, type Lang } from '~/i18n/strings';
+import LyceumMark from '~/components/LyceumMark.astro';
 
 interface Props {
   lang: Lang;
@@ -12,9 +13,10 @@ const year = new Date().getFullYear();
 
 <footer class="mt-24 border-t border-[color:var(--color-mist)] bg-[color:var(--color-paper)]">
   <div class="mx-auto max-w-6xl px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-[color:var(--color-ash)]">
-    <div class="flex items-baseline gap-3">
+    <div class="flex items-center gap-2.5">
+      <LyceumMark class="size-6" />
       <span class="font-serif text-[color:var(--color-ink)] text-base">Lyceum</span>
-      <span>· {t.footer.madeBy}</span>
+      <span class="hidden sm:inline">· {t.footer.madeBy}</span>
     </div>
     <div class="text-xs">
       <span>{t.footer.license}</span>

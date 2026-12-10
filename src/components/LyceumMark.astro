@@ -1,0 +1,31 @@
+---
+/**
+ * Lyceum signature mark.
+ * Rounded square in ink with a serif "L" in cream and a berry accent dot.
+ * Scales cleanly from favicon size up to display size.
+ */
+interface Props {
+  /** Tailwind size class, e.g. "size-8" */
+  class?: string;
+}
+
+const { class: className = 'size-8' } = Astro.props;
+---
+
+<svg
+  viewBox="0 0 32 32"
+  xmlns="http://www.w3.org/2000/svg"
+  class={className}
+  aria-hidden="true"
+>
+  <rect width="32" height="32" rx="7" fill="var(--color-ink)" />
+  <text
+    x="11.5"
+    y="24"
+    font-family="var(--font-serif)"
+    font-size="22"
+    font-weight="400"
+    fill="var(--color-cream)"
+  >L</text>
+  <circle cx="23" cy="23" r="2.4" fill="var(--color-berry)" />
+</svg>

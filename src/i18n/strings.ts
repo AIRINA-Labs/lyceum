@@ -8,8 +8,10 @@ export const strings = {
       about: 'À propos',
     },
     home: {
-      heroKicker: 'AIRINA Labs · Pré-université',
+      heroKicker: 'Pour les lycéen·ne·s d’Afrique francophone',
       heroTitle: 'L’université, expliquée au lycée.',
+      heroTitleStart: 'L’université,',
+      heroTitleAccent: 'expliquée au lycée.',
       heroSub:
         'Dix parcours pour découvrir des idées de niveau universitaire — Python, quantique, apprentissage automatique, renforcement, topologie des données, réseaux, probabilités, calcul, cryptographie, IA générative — avec des exemples bébé, des visuels, et une interactivité directe dans le navigateur.',
       ctaExplore: 'Explorer les parcours',
@@ -67,8 +69,10 @@ export const strings = {
       about: 'About',
     },
     home: {
-      heroKicker: 'AIRINA Labs · Pre-university',
+      heroKicker: 'For high-schoolers across Africa',
       heroTitle: 'University, told at high-school level.',
+      heroTitleStart: 'University,',
+      heroTitleAccent: 'told at high-school level.',
       heroSub:
         'Ten tracks to meet university-grade ideas — Python, quantum, machine learning, reinforcement, topology of data, networks, probability, calculus, cryptography, generative AI — with baby examples, visuals, and in-browser interactivity.',
       ctaExplore: 'Explore the tracks',

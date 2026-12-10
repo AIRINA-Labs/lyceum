@@ -18,7 +18,8 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
 
 <BaseLayout lang={lang} altLangHref={`${base}en/`}>
   <!-- Hero -->
-  <section class="mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
+  <section class="bg-weave border-b border-[color:var(--color-mist)]">
+    <div class="mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
     <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
       <!-- Left: pitch -->
       <div>
@@ -26,7 +27,7 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
           {t.home.heroKicker}
         </p>
         <h1 class="font-serif text-[clamp(2.2rem,5vw,4rem)] leading-[1.05] max-w-xl mb-6">
-          {t.home.heroTitle}
+          {t.home.heroTitleStart} <span class="hero-accent">{t.home.heroTitleAccent}</span>
         </h1>
         <p class="max-w-xl text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed mb-10">
           {t.home.heroSub}
@@ -68,6 +69,7 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
         <dt class="text-sm text-[color:var(--color-ash)] mt-1">{t.home.statLanguages}</dt>
       </div>
     </dl>
+    </div>
   </section>
 
   <!-- Catalogue -->
