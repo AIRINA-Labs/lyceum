@@ -1,0 +1,180 @@
+---
+/**
+ * TDAWidget — Vietoris–Rips filtration on a point cloud that forms a ring.
+ *
+ * Slider controls radius r. Disks grow around each point. When two disks
+ * meet, their points become "connected" (edges drawn). When they fully
+ * tile the interior, the hole dies. We track #components and #holes live.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `tda-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-tda-id={id}
+>
+  <div class="flex flex-col sm:flex-row gap-6 items-start">
+    <svg
+      viewBox="0 0 320 320"
+      xmlns="http://www.w3.org/2000/svg"
+      class="w-[260px] sm:w-[300px] h-auto mx-auto"
+      data-tda-svg
+      aria-label="Vietoris–Rips filtration sur un nuage de 8 points"
+    ></svg>
+
+    <div class="flex-1 min-w-0 w-full">
+      <!-- Radius slider -->
+      <label class="block mb-4">
+        <div class="flex items-baseline justify-between mb-2">
+          <span class="text-xs uppercase tracking-wider text-[color:var(--color-ash)] font-medium">
+            Rayon r
+          </span>
+          <span class="font-mono text-sm text-[color:var(--color-ink)]" data-tda-r>0</span>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          class="w-full accent-[color:var(--color-berry)]"
+          data-tda-slider
+        />
+      </label>
+
+      <!-- Counters -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+          <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-1">Composantes</div>
+          <div class="font-serif text-2xl font-extrabold text-[color:var(--color-teal)]" data-tda-components>8</div>
+        </div>
+        <div class="rounded-md border border-[color:var(--color-mist)] p-3">
+          <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-1">Trous (anneaux)</div>
+          <div class="font-serif text-2xl font-extrabold text-[color:var(--color-berry)]" data-tda-holes>0</div>
+        </div>
+      </div>
+
+      <p class="text-xs text-[color:var(--color-ash)] leading-relaxed">
+        Pousse le curseur vers la droite. À <strong>r = 0</strong>, 8 points séparés. En augmentant,
+        les disques se touchent et forment un <strong>anneau</strong> — un trou nait. Puis quand
+        <em>r</em> devient trop grand, l'anneau se bouche : le trou meurt.
+      </p>
+    </div>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Le rayon auquel le trou apparait et disparait — on dit <em>sa persistance</em> — est l'invariant
+    topologique recherché. Un vrai anneau persiste longtemps ; un faux anneau dû au bruit disparait vite.
+  </figcaption>
+</figure>
+
+<script>
+  // 8 points in a ring, roughly at the positions of a regular octagon
+  const CENTER = { x: 160, y: 160 };
+  const RING_R = 90;
+  const POINTS: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < 8; i++) {
+    const t = (i / 8) * 2 * Math.PI;
+    POINTS.push({ x: CENTER.x + RING_R * Math.cos(t), y: CENTER.y + RING_R * Math.sin(t) });
+  }
+
+  function dist(a: {x:number;y:number}, b: {x:number;y:number}) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  // Union-find for component counting
+  class UF {
+    parent: number[];
+    constructor(n: number) { this.parent = Array.from({ length: n }, (_, i) => i); }
+    find(x: number): number {
+      while (this.parent[x] !== x) { this.parent[x] = this.parent[this.parent[x]]; x = this.parent[x]; }
+      return x;
+    }
+    union(a: number, b: number) {
+      const pa = this.find(a), pb = this.find(b);
+      if (pa !== pb) this.parent[pa] = pb;
+    }
+    count() {
+      const roots = new Set<number>();
+      for (let i = 0; i < this.parent.length; i++) roots.add(this.find(i));
+      return roots.size;
+    }
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-tda-id]');
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-tda-svg]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-tda-slider]')!;
+    const rOut = root.querySelector<HTMLElement>('[data-tda-r]')!;
+    const compOut = root.querySelector<HTMLElement>('[data-tda-components]')!;
+    const holesOut = root.querySelector<HTMLElement>('[data-tda-holes]')!;
+
+    function redraw() {
+      // Slider 0..100 maps to r = 0..110 pixels (enough to close the ring and beyond)
+      const r = (Number(slider.value) / 100) * 110;
+      rOut.textContent = r.toFixed(0);
+
+      // Edges: pairs of points within distance 2r
+      const uf = new UF(POINTS.length);
+      let edgeCount = 0;
+      const edges: Array<[number, number]> = [];
+      for (let i = 0; i < POINTS.length; i++) {
+        for (let j = i + 1; j < POINTS.length; j++) {
+          if (dist(POINTS[i], POINTS[j]) <= 2 * r) {
+            uf.union(i, j);
+            edges.push([i, j]);
+            edgeCount++;
+          }
+        }
+      }
+      const components = uf.count();
+
+      // Euler-ish hole counting for 1D complex:
+      //   #holes b1 = #edges - #vertices + #components
+      // For the ring of 8 vertices: at r small enough that only consecutive edges
+      // connect, b1 = 8 - 8 + 1 = 1 (the ring). Once the center fills we start
+      // adding triangles and b1 decreases back to 0.
+      //
+      // To approximate "hole dies when center is tiled", we check whether disks
+      // reach the center. If any pair of opposite points' disks overlap through
+      // the center (i.e., 2r >= RING_R * 2 ≈ when r >= RING_R), the hole is gone.
+      let holes = Math.max(0, edgeCount - POINTS.length + components);
+      // Clamp: when disks fill the center, no hole left
+      if (r >= RING_R * 0.98) holes = 0;
+
+      compOut.textContent = String(components);
+      holesOut.textContent = String(holes);
+
+      // Draw
+      let html = '';
+
+      // Hole indicator: if we have a hole, light up the interior
+      if (holes >= 1) {
+        html += `<circle cx="${CENTER.x}" cy="${CENTER.y}" r="${RING_R - r}" fill="var(--color-berry-soft)" opacity="0.5"/>`;
+      }
+
+      // Disks
+      for (const p of POINTS) {
+        html += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--color-amber)" opacity="0.18"/>`;
+      }
+
+      // Edges (Rips 1-skeleton)
+      for (const [i, j] of edges) {
+        html += `<line x1="${POINTS[i].x}" y1="${POINTS[i].y}" x2="${POINTS[j].x}" y2="${POINTS[j].y}" stroke="var(--color-teal)" stroke-width="2" opacity="0.5"/>`;
+      }
+
+      // Points
+      for (const p of POINTS) {
+        html += `<circle cx="${p.x}" cy="${p.y}" r="5" fill="var(--color-berry)" stroke="var(--color-paper)" stroke-width="2"/>`;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    slider.addEventListener('input', redraw);
+    redraw();
+  });
+</script>

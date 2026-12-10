@@ -1,0 +1,143 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import NetworkWidget from '~/components/widgets/NetworkWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'reseaux';
+const moduleSlug = 'qui-est-central';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Dix ami·e·s. Chacun·e connait certain·e·s des autres.
+    <br />
+    Qui est la personne clé — celle par qui l'info circule ?
+  </BigQuestion>
+
+  <p>
+    Ci-dessous, un petit <strong>graphe social</strong> de 10 personnes. Les traits représentent les
+    amitiés. Clique sur un nom pour voir qui lui est connecté.
+  </p>
+
+  <NetworkWidget id="net-module1" />
+
+  <p>
+    Première intuition — la personne la plus « importante » est celle qui a <strong>le plus
+    d'amis</strong>. C'est ce qu'on appelle en théorie des graphes le <strong>degré</strong>. Il
+    s'affiche à droite quand tu cliques sur quelqu'un.
+  </p>
+
+  <BabyExample label="Le degré, et pourquoi c'est pas suffisant">
+    <p>
+      Clique sur Chidi. Compte ses connexions. Clique sur Amina. Compare.
+    </p>
+    <p>
+      Chidi a plus de connexions, oui — mais ce n'est pas la seule chose qui compte. Imagine deux
+      personnes ayant <em>exactement</em> le même nombre d'amis : l'une a pour amis des gens très
+      populaires, l'autre a pour amis des gens isolés. Laquelle est « plus importante » ?
+    </p>
+    <p>
+      Intuitivement, la première. <strong>Être connu·e par des gens connus pèse plus que d'être
+      connu·e par des inconnu·e·s.</strong> C'est l'idée qui mène à PageRank.
+    </p>
+  </BabyExample>
+
+  <p>
+    Clique maintenant sur <em>« Calculer PageRank »</em>. La taille de chaque cercle s'ajuste en
+    fonction de son score PageRank. Les cinq personnes les mieux classées apparaissent à droite.
+  </p>
+
+  <QuickCheck prompt="PageRank est l'algorithme que Larry Page et Sergey Brin ont inventé en 1998 pour classer les pages web. Comment ça peut marcher sur le web ?">
+    <p>
+      Pareil, mais à plus grande échelle. Au lieu de <em>« tu es ami avec quelqu'un »</em>, on a
+      <em>« ta page a un lien vers une autre page »</em>. Au lieu de 10 personnes, 10 milliards de
+      pages. Chaque page distribue sa « réputation » à ses voisins, et on itère.
+    </p>
+    <p>
+      La page la plus recommandée par des pages déjà bien recommandées remonte en haut. C'est pour
+      ça que Google a écrasé AltaVista en 2000 — leur méthode n'était pas <em>compter les occurrences
+      du mot-clé</em> mais <em>compter les votes de confiance pondérés par la confiance des votants</em>.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — PageRank">
+    <p>
+      Soit un graphe à <code>n</code> nœuds. On cherche un vecteur
+      <Math tex={String.raw`r \in \mathbb{R}^n`} /> (les scores) qui satisfait :
+    </p>
+    <Math display tex={String.raw`r_i \;=\; \frac{1-d}{n} \;+\; d \sum_{j \to i} \frac{r_j}{\deg_{\mathrm{out}}(j)}`} />
+    <p>
+      où <Math tex={String.raw`d \approx 0{,}85`} /> est le facteur d'amortissement et
+      <Math tex={String.raw`\deg_{\mathrm{out}}(j)`} /> est le nombre de liens sortants de
+      <code>j</code>. En clair, le score de <code>i</code> est :
+    </p>
+    <ul>
+      <li>Un petit score constant pour que même les nœuds isolés aient quelque chose.</li>
+      <li>Plus la somme des scores de ses voisins entrants, chacun divisé par leur nombre de liens sortants (on « partage » son influence entre ses voisins).</li>
+    </ul>
+    <p>
+      En matriciel : <Math tex={String.raw`r = M r + \tfrac{1-d}{n} \mathbf{1}`} />, où <code>M</code>
+      est une matrice stochastique. On itère 30 à 100 fois — la méthode de la
+      <strong>puissance</strong> — et <code>r</code> converge vers le vecteur propre principal.
+      <em>Toute la théorie spectrale des graphes commence là.</em>
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Avant de cliquer sur « Calculer PageRank », devine qui aura le plus haut score. Compare avec
+        le résultat.
+      </li>
+      <li>
+        Chidi est au centre visuel du graphe. Il a-t-il forcément le meilleur PageRank ? Explique
+        pourquoi la <em>topologie</em> du graphe compte plus que la position visuelle.
+      </li>
+      <li>
+        <strong>Généralise.</strong> Si on ajoutait un 11ᵉ nœud connecté uniquement à Amina (la
+        personne la mieux classée), est-ce qu'il hériterait d'un score élevé ou pas ? Pourquoi ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/reseaux/`} linkLabel="Voir le parcours Réseaux">
+    <p>
+      La <strong>théorie des graphes</strong> et la <strong>science des réseaux</strong> sont deux
+      des sujets les plus actifs des mathématiques appliquées. Même modèle, trois applications :
+      <em>Internet</em> (Google, Facebook, Twitter), <em>biologie</em> (réseaux de protéines, de
+      gènes), <em>épidémiologie</em> (comment une maladie se propage). PageRank n'est que la pointe
+      émergée — centralités d'intermédiarité, de proximité, communautés, diffusion, graph neural
+      networks…
+    </p>
+    <p>
+      À la fac, on commence en L1-L2 par la théorie combinatoire des graphes, puis en L3-M1 par la
+      théorie spectrale (valeurs propres du Laplacien) qui est la vraie boite à outils moderne.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

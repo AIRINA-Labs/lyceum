@@ -1,0 +1,146 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import DerivativeWidget from '~/components/widgets/DerivativeWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'calcul';
+const moduleSlug = 'pente-courbe';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Une droite a <em>une</em> pente. Une courbe aussi, mais elle change à chaque instant.
+    <br />
+    Comment mesurer la pente d'une courbe à un point précis ?
+  </BigQuestion>
+
+  <p>
+    Dessine une parabole : <Math tex={String.raw`f(x) = x^2 - 2`} />. La courbe descend puis remonte.
+    Si tu te promènes dessus, ta « pente de marche » change — négative quand tu descends vers le
+    creux, zéro au fond, positive quand tu remontes.
+  </p>
+
+  <p>
+    Glisse le curseur. Le point rose se déplace sur la courbe. La droite verte en pointillés, c'est
+    la <strong>tangente</strong> au point — la droite qui touche la courbe en ce point précis sans
+    la traverser. Sa pente, c'est la dérivée.
+  </p>
+
+  <DerivativeWidget id="drv-module1" />
+
+  <BabyExample label="Lire les trois cases">
+    <ul>
+      <li>
+        À <code>x = -3</code> : la courbe pointe vers le bas, la pente est très négative.
+        <code>f'(-3) = -6</code>. Signe : la courbe <strong>descend rapidement</strong>.
+      </li>
+      <li>
+        À <code>x = 0</code> : la courbe est au creux. La tangente est <strong>horizontale</strong>.
+        <code>f'(0) = 0</code>. C'est le minimum.
+      </li>
+      <li>
+        À <code>x = +3</code> : la courbe remonte. <code>f'(3) = 6</code>. Signe :
+        <strong>monte rapidement</strong>.
+      </li>
+    </ul>
+    <p>
+      Règle intuitive : la dérivée te dit <strong>combien la fonction change si tu bouges x d'un
+      chouïa</strong>. Positive → ça monte. Négative → ça descend. Nulle → ça ne change pas (sommet
+      ou creux).
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pour cette parabole f(x) = x² − 2, à quel x la dérivée vaut-elle exactement 4 ?">
+    <p>
+      On sait que <Math tex={String.raw`f'(x) = 2x`} />. Donc
+      <Math tex={String.raw`f'(x) = 4`} /> implique
+      <Math tex={String.raw`x = 2`} />.
+    </p>
+    <p>
+      Vérifie dans le widget : glisse jusqu'à x = 2,0 et lis la case « pente ». Tu dois voir 4,0.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Dérivée">
+    <p>
+      La dérivée de <Math tex={String.raw`f`} /> au point <Math tex={String.raw`x`} /> est la limite
+      du <em>taux d'accroissement</em> entre deux points qui se rapprochent :
+    </p>
+    <Math display tex={String.raw`f'(x) \;=\; \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}`} />
+    <p>
+      En clair : prends deux points sur la courbe très proches l'un de l'autre, mesure la pente de
+      la droite qui les relie (c'est la sécante), puis fais-les tendre l'un vers l'autre. La droite
+      sécante devient la <strong>tangente</strong>, et sa pente est la dérivée.
+    </p>
+    <p>
+      Pour <Math tex={String.raw`f(x) = x^2 - 2`} /> on calcule :
+    </p>
+    <Math display tex={String.raw`\frac{f(x+h) - f(x)}{h} = \frac{(x+h)^2 - 2 - (x^2 - 2)}{h} = \frac{2xh + h^2}{h} = 2x + h`} />
+    <p>
+      Quand <Math tex={String.raw`h \to 0`} /> : il reste <Math tex={String.raw`f'(x) = 2x`} />.
+      Règle plus générale : pour <Math tex={String.raw`f(x) = x^n`} />, on a
+      <Math tex={String.raw`f'(x) = n x^{n-1}`} />. C'est le théorème de dérivation des puissances.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Sur le widget, trouve toutes les valeurs de <code>x</code> pour lesquelles la pente est
+        <strong>nulle</strong>. Combien en y en a-t-il ? Pourquoi ?
+      </li>
+      <li>
+        <strong>Changement de fonction.</strong> Imagine que la courbe devient
+        <Math tex={String.raw`f(x) = x^3 - 3x`} /> (un cubique). Combien de fois la tangente est-elle
+        horizontale ? Pourquoi ?
+      </li>
+      <li>
+        <strong>Lien avec la vitesse.</strong> Si <code>f(t)</code> donne la position d'une balle en
+        fonction du temps, qu'est-ce que <code>f'(t)</code> représente ? Et
+        <code>f''(t)</code> (la dérivée de la dérivée) ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/ordinateur-cherche/`} linkLabel="Voir l'application en IA (module ML #2)">
+    <p>
+      La dérivée est l'outil fondateur du <strong>calcul différentiel</strong>. En L1-L2 on apprend
+      les règles (produit, composition, chaine), l'intégrale (son opération inverse), et les
+      théorèmes centraux (Rolle, accroissements finis, Taylor). En L3-M1 on généralise aux
+      fonctions de plusieurs variables (dérivées partielles, gradient), aux fonctions sur des
+      variétés, puis au calcul fonctionnel.
+    </p>
+    <p>
+      Pourquoi ça compte aujourd'hui ? Parce que <strong>tout l'entrainement de tous les modèles
+      d'IA modernes</strong> — GPT, Midjourney, systèmes de recommandation — repose sur une seule
+      chose : <em>calculer une dérivée, et descendre dans la direction opposée</em>. Tu l'as vu en
+      action dans le module ML #2.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

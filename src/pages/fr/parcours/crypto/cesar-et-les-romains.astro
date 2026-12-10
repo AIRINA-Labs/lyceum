@@ -1,0 +1,170 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import CaesarWidget from '~/components/widgets/CaesarWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'crypto';
+const moduleSlug = 'cesar-et-les-romains';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu veux donner rendez-vous à un·e ami·e. Sans que ta grande sœur comprenne si elle intercepte
+    le message.
+    <br />
+    Comment faire ? L'armée romaine se posait déjà la question, il y a 2000 ans.
+  </BigQuestion>
+
+  <p>
+    La solution de Jules César était élégante : décaler chaque lettre de l'alphabet d'un nombre fixe.
+    Si le décalage est <strong>+3</strong>, alors A devient D, B devient E, C devient F, et ainsi de
+    suite. Pour lire le message, il suffit de connaitre le décalage et de reculer de 3 lettres.
+  </p>
+
+  <CaesarWidget id="cae-module1" />
+
+  <p>
+    Essaie. Change le message. Change le décalage. Observe comment chaque lettre voyage d'un bloc
+    dans l'alphabet.
+  </p>
+
+  <BabyExample label="Chiffrer à la main">
+    <p>
+      Prenons <strong>BONJOUR</strong> et un décalage de <strong>+5</strong>.
+    </p>
+    <ul>
+      <li>B → G (B est la 2ᵉ lettre, +5 = 7ᵉ = G)</li>
+      <li>O → T</li>
+      <li>N → S</li>
+      <li>J → O</li>
+      <li>O → T</li>
+      <li>U → Z</li>
+      <li>R → W</li>
+    </ul>
+    <p>
+      <strong>BONJOUR</strong> devient <strong>GTSOTZW</strong>. Vérifie dans le widget en mettant
+      BONJOUR et k = 5.
+    </p>
+    <p>
+      Et quand on arrive après Z, on recommence à A — on dit qu'on fait du calcul <em>modulo 26</em>.
+      Par exemple Y avec k=3 : Y → Z → A → B. Donc Y + 3 = B.
+    </p>
+  </BabyExample>
+
+  <p>
+    Maintenant la question qui tue : <strong>combien de temps un attaquant met-il pour casser ce
+    code</strong>, sans connaitre la clé ?
+  </p>
+
+  <p>
+    Pas longtemps. Il n'y a que <strong>26 clés possibles</strong> (en fait 25, puisque k = 0 ne
+    chiffre rien). Il suffit d'essayer les 26 et de regarder laquelle donne du français lisible.
+    C'est ce que fait le bouton <em>« Essayer les 26 décalages »</em>.
+  </p>
+
+  <QuickCheck prompt="Pourquoi le chiffre de César est-il considéré comme « cassé » dès qu'un attaquant soupçonne qu'il est utilisé ?">
+    <p>
+      Parce que l'<strong>espace des clés</strong> est trop petit — 26 possibilités. Un cerveau
+      humain les lit en 30 secondes. Un ordinateur en micro-secondes.
+    </p>
+    <p>
+      Règle générale : la sécurité d'un chiffrement ne repose <strong>jamais</strong> sur le fait
+      de cacher l'algorithme (César est publié depuis 2000 ans) mais sur le fait que l'<em>espace
+      des clés</em> soit <strong>si grand</strong> qu'essayer toutes les clés prend plus de temps
+      que l'âge de l'univers.
+    </p>
+    <p>
+      C'est le <strong>principe de Kerckhoffs</strong>, énoncé en 1883 : la sécurité d'un système
+      doit reposer uniquement sur le secret de la clé, pas sur celui de l'algorithme.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Chiffrement par substitution monoalphabétique">
+    <p>
+      Le chiffre de César est un cas particulier de <strong>chiffrement par substitution</strong>.
+      La formule : pour chaque lettre <Math tex={String.raw`x \in \{0, 1, \dots, 25\}`} />, on
+      calcule :
+    </p>
+    <Math display tex={String.raw`E_k(x) \;=\; (x + k) \bmod 26, \qquad D_k(y) \;=\; (y - k) \bmod 26`} />
+    <p>
+      où <Math tex={String.raw`\bmod`} /> est l'opération <em>reste de la division euclidienne</em>.
+      C'est un <strong>décalage</strong> (shift cipher).
+    </p>
+    <p>
+      Une généralisation évidente : <strong>permuter</strong> les 26 lettres de l'alphabet de
+      manière arbitraire, pas juste les décaler. L'espace des clés devient alors
+      <Math tex={String.raw`26! \approx 4{,}0 \times 10^{26}`} />. C'est énorme — plus que les
+      atomes dans un grain de sable. Un attaquant qui essaie toutes les permutations à
+      1 milliard par seconde mettrait <strong>plus que l'âge de l'univers</strong>.
+    </p>
+    <p>
+      Et pourtant, cette variante est aussi cassable — par <strong>analyse de fréquence</strong>.
+      En français, la lettre E apparait environ 15 % du temps, A environ 8 %, etc. Si dans le
+      texte chiffré, c'est la lettre H qui apparait 15 % du temps, c'est que E a été chiffrée par
+      H. Le reste tombe en cascade. Cette technique, inventée par le mathématicien arabe
+      Al-Kindi au 9ᵉ siècle, cassait déjà les chiffres de substitution <em>mille ans avant</em>
+      que l'Europe ne les réinvente.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Déchiffre ce message, chiffré par César avec un décalage inconnu :<br />
+        <span class="font-mono text-sm block my-2">XASXMAU B WAKISF A SZZUTRQ</span>
+        Utilise le bouton <em>« Essayer les 26 décalages »</em> en modifiant le champ texte.
+      </li>
+      <li>
+        Si tu écris un message de 20 lettres avec César k = 7, puis que tu appliques ENCORE César
+        k = 3 au résultat : quel chiffrement final as-tu obtenu ? Est-ce équivalent à un seul
+        César avec quel <code>k</code> ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi, même si on utilisait un alphabet permuté (26! clés), le
+        chiffre resterait cassable sur un texte long ? À l'inverse, qu'est-ce qui rendrait le code
+        <em>incassable</em> ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/crypto/`} linkLabel="Voir le parcours Crypto">
+    <p>
+      La cryptographie moderne (DES, AES, RSA, courbes elliptiques) est toute entière descendue de
+      ces questions : <em>comment agrandir suffisamment l'espace des clés ? Comment fabriquer des
+      fonctions faciles à calculer dans un sens mais impossibles à inverser sans la clé ?</em>
+    </p>
+    <p>
+      À la fac, la cryptographie moderne s'étudie en L3-M1 en informatique théorique. Le cœur
+      mathématique est l'<strong>arithmétique modulaire</strong> et la <strong>théorie des
+      nombres</strong> — les mêmes mathématiques qui sont au cœur de RSA (prochain module de ce
+      parcours). Fun fact : Alan Turing cassait la machine Enigma allemande à Bletchley Park en
+      1941 avec des méthodes directement héritières de celles d'Al-Kindi.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

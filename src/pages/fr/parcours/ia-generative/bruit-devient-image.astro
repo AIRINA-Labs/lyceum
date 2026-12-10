@@ -1,0 +1,157 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import DenoiseWidget from '~/components/widgets/DenoiseWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ia-generative';
+const moduleSlug = 'bruit-devient-image';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu tapes « un chat spatial en aquarelle » dans Midjourney. Trois secondes plus tard, une image.
+    <br />
+    Comment est-ce que l'ordinateur fabrique une image <em>qu'il n'avait pas avant</em> ?
+  </BigQuestion>
+
+  <p>
+    L'idée est contre-intuitive mais lumineuse : <strong>partir du bruit et le nettoyer</strong>.
+    L'ordinateur ne « dessine » pas une image — il part d'une image totalement aléatoire (du bruit
+    pur, comme la neige sur un vieux téléviseur) et il enlève ce bruit <em>étape par étape</em>
+    jusqu'à ce qu'une vraie image émerge.
+  </p>
+
+  <DenoiseWidget id="dn-module1" />
+
+  <p>
+    Glisse le curseur de gauche à droite. À 0 étape : du bruit pur. À 100 étapes : l'image cible (une
+    fleur). Au milieu : le bruit s'efface progressivement, l'image apparait.
+  </p>
+
+  <BabyExample label="Ce que le modèle apprend">
+    <p>
+      Pendant l'entrainement, on fait exactement le contraire. On prend des millions de vraies images
+      (fleurs, chats, voitures, visages…) et on leur ajoute du bruit, étape par étape, jusqu'à ce
+      qu'il ne reste que du bruit pur. C'est facile.
+    </p>
+    <p>
+      Puis on demande au modèle d'<strong>apprendre à faire l'inverse</strong>. Étant donnée une
+      image bruitée, il doit prédire ce qui a été ajouté comme bruit pour pouvoir le soustraire. On
+      l'entraine sur des millions d'exemples jusqu'à ce qu'il devienne très bon à « deviner le bruit ».
+    </p>
+    <p>
+      À la génération, on part du bruit pur et on applique le modèle <em>100 fois</em> à la suite. À
+      chaque étape, il enlève un peu de bruit, et l'image « cible » que le modèle a appris pendant
+      l'entrainement apparait. C'est exactement ce que fait Stable Diffusion, Midjourney, et DALL·E.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Si on part du bruit et qu'on nettoie, comment le modèle sait-il qu'il doit nettoyer vers un chat et non vers une voiture ?">
+    <p>
+      C'est la grande astuce : on <strong>conditionne</strong> le nettoyage par un <em>prompt</em>
+      (« un chat spatial en aquarelle »). Le modèle de langage transforme ce texte en un vecteur
+      numérique, et ce vecteur est fourni au modèle de denoising à chaque étape comme indice. Au lieu
+      de « nettoie ce bruit vers une image quelconque », il apprend « nettoie ce bruit vers une
+      image qui correspond au vecteur <em>v</em> ».
+    </p>
+    <p>
+      En changeant <em>v</em>, on change l'image obtenue. C'est pour ça qu'un seul modèle peut
+      générer autant d'images différentes — il obéit au vecteur qu'on lui donne.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Modèles de diffusion">
+    <p>
+      Le cœur : deux processus symétriques.
+    </p>
+    <p>
+      <strong>Diffusion forward</strong> — on part d'une image <Math tex={String.raw`x_0`} />
+      réelle et on y ajoute du bruit gaussien par petites touches sur
+      <Math tex={String.raw`T \approx 1000`} /> étapes :
+    </p>
+    <Math display tex={String.raw`x_t \;=\; \sqrt{1 - \beta_t}\, x_{t-1} \;+\; \sqrt{\beta_t}\, \varepsilon_t, \qquad \varepsilon_t \sim \mathcal{N}(0, I)`} />
+    <p>
+      À <Math tex={String.raw`t = T`} />, il ne reste que du bruit pur. Ce processus est fixé, pas
+      appris.
+    </p>
+    <p>
+      <strong>Diffusion inverse (reverse)</strong> — on apprend un réseau de neurones
+      <Math tex={String.raw`\varepsilon_\theta(x_t, t, \text{prompt})`} /> qui prédit, pour un
+      <Math tex={String.raw`x_t`} /> donné, quel bruit a été ajouté. La règle de mise à jour inverse,
+      qui enlève une portion de bruit à chaque pas, s'écrit :
+    </p>
+    <Math display tex={String.raw`x_{t-1} \;=\; \frac{1}{\sqrt{\alpha_t}} \Bigl( x_t - \frac{\beta_t}{\sqrt{1 - \bar\alpha_t}}\, \varepsilon_\theta(x_t, t) \Bigr) + \sigma_t z`} />
+    <p>
+      À la génération, on part de <Math tex={String.raw`x_T = \text{bruit pur}`} /> et on itère cette
+      formule pour <Math tex={String.raw`t = T, T-1, \dots, 1`} />. On obtient
+      <Math tex={String.raw`x_0`} /> — l'image. Le modèle
+      <Math tex={String.raw`\varepsilon_\theta`} /> est entrainé à minimiser
+      <Math tex={String.raw`\| \varepsilon - \varepsilon_\theta \|^2`} />, c'est tout.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dans le widget, clique sur <em>« Re-bruit »</em> plusieurs fois. Chaque fois tu pars d'un
+        bruit différent. Mais tu arrives à la même fleur. <strong>Pourquoi</strong> ?
+      </li>
+      <li>
+        <strong>Pense-y.</strong> Dans un vrai modèle, chaque « re-bruit » conduirait à une
+        <em>fleur différente</em> (pas identique). Qu'est-ce qu'on a simplifié dans notre widget
+        qui fait que la fleur est toujours la même ?
+      </li>
+      <li>
+        <strong>Généralise.</strong> Si on remplaçait l'image cible « fleur » par une base de
+        millions de photos de chats, le modèle apprendrait à générer <em>un chat</em>. Mais pourquoi
+        chaque échantillon donne un chat <strong>différent</strong> alors ?
+      </li>
+    </ol>
+    <p class="mt-3 text-sm text-[color:var(--color-ash)]">
+      <em>Astuce :</em> le bruit de départ sert de « seed ». Deux seeds différents, deux chemins
+      différents à travers l'espace des images possibles, donc deux chats différents.
+    </p>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Voir le parcours ML">
+    <p>
+      Les <strong>modèles de diffusion</strong> ont déclassé les GAN entre 2020 et 2022 comme méthode
+      dominante de génération d'image. Le papier fondateur, <em>Denoising Diffusion Probabilistic
+      Models</em> (Ho et al., 2020), est à la fois court, élégant et accessible dès le master en
+      math/stat. Côté théorie, tout repose sur les <strong>équations différentielles
+      stochastiques</strong>, les <strong>processus de Markov</strong>, et un peu d'algèbre linéaire
+      sur les covariances gaussiennes.
+    </p>
+    <p>
+      Les mêmes idées se généralisent au-delà de l'image : vidéo (Sora), audio (musique
+      générative), molécules (AlphaFold-style), et même la planification robotique. Le pattern
+      « ajouter du bruit, apprendre à l'enlever » est devenu un couteau suisse de l'IA moderne.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

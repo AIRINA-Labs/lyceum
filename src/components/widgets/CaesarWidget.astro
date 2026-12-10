@@ -1,0 +1,130 @@
+---
+/**
+ * CaesarWidget — slide a shift and see the cipher text live.
+ * Also offers a brute-force view showing all 25 decryptions.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `cae-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-cae-id={id}
+>
+  <!-- Plaintext input -->
+  <label class="block mb-4">
+    <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] font-medium mb-1">
+      Message en clair
+    </div>
+    <input
+      type="text"
+      value="RENDEZ-VOUS AU PARC À MIDI"
+      class="w-full font-mono text-sm border border-[color:var(--color-mist)] bg-[color:var(--color-cream)] rounded-md px-3 py-2 focus:border-[color:var(--color-berry)] focus:outline-none"
+      data-cae-plain
+      spellcheck="false"
+      autocapitalize="characters"
+    />
+  </label>
+
+  <!-- Shift slider -->
+  <div class="mb-4">
+    <div class="flex items-baseline justify-between mb-1">
+      <span class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] font-medium">
+        Décalage k
+      </span>
+      <span class="font-mono text-sm font-semibold text-[color:var(--color-berry)]" data-cae-k>+3</span>
+    </div>
+    <input
+      type="range"
+      min="0"
+      max="25"
+      value="3"
+      class="w-full accent-[color:var(--color-berry)]"
+      data-cae-slider
+    />
+  </div>
+
+  <!-- Cipher output -->
+  <div class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] p-4 font-mono text-sm leading-relaxed mb-4 break-words" data-cae-cipher>
+    (...)
+  </div>
+
+  <!-- Brute force toggle -->
+  <div class="flex flex-wrap gap-2 items-center">
+    <button
+      type="button"
+      data-action="brute"
+      class="rounded-full border border-[color:var(--color-amber)] text-[color:var(--color-amber)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-amber-soft)] transition-colors"
+    >
+      Essayer les 26 décalages
+    </button>
+    <span class="text-xs text-[color:var(--color-ash)]">— simule l'attaque par force brute</span>
+  </div>
+
+  <!-- Brute force list -->
+  <div class="hidden mt-4 border-t border-[color:var(--color-mist)] pt-4" data-cae-brute-wrap>
+    <div class="text-xs text-[color:var(--color-ash)] mb-2">
+      Ce qu'un attaquant voit en essayant tous les k. Repère celui qui donne du français lisible.
+    </div>
+    <ol class="font-mono text-xs leading-relaxed space-y-0.5" data-cae-brute></ol>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Le chiffre de César décale chaque lettre de <code>k</code> positions dans l'alphabet. Il y a
+    seulement <strong>26 clés possibles</strong>. Une machine moderne les teste toutes en une
+    milliseconde.
+  </figcaption>
+</figure>
+
+<script>
+  const UC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  function encode(txt: string, k: number): string {
+    return txt
+      .toUpperCase()
+      .replace(/[A-Z]/g, (ch) => {
+        const idx = UC.indexOf(ch);
+        return UC[(idx + k) % 26];
+      });
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-cae-id]');
+  widgets.forEach((root) => {
+    const plainIn = root.querySelector<HTMLInputElement>('[data-cae-plain]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-cae-slider]')!;
+    const kOut = root.querySelector<HTMLElement>('[data-cae-k]')!;
+    const cipherOut = root.querySelector<HTMLElement>('[data-cae-cipher]')!;
+    const btnBrute = root.querySelector<HTMLButtonElement>('[data-action="brute"]')!;
+    const bruteWrap = root.querySelector<HTMLElement>('[data-cae-brute-wrap]')!;
+    const bruteList = root.querySelector<HTMLElement>('[data-cae-brute]')!;
+
+    function render() {
+      const k = Number(slider.value);
+      kOut.textContent = `+${k}`;
+      cipherOut.textContent = encode(plainIn.value, k) || '(...)';
+    }
+
+    function renderBrute() {
+      const txt = plainIn.value;
+      let html = '';
+      for (let k = 0; k < 26; k++) {
+        const enc = encode(txt, k);
+        html += `<li><span class="text-[color:var(--color-ash)]">k=${String(k).padStart(2, ' ')}</span>  ${enc}</li>`;
+      }
+      bruteList.innerHTML = html;
+      bruteWrap.classList.remove('hidden');
+    }
+
+    plainIn.addEventListener('input', () => {
+      render();
+      if (!bruteWrap.classList.contains('hidden')) renderBrute();
+    });
+    slider.addEventListener('input', render);
+    btnBrute.addEventListener('click', renderBrute);
+
+    render();
+  });
+</script>

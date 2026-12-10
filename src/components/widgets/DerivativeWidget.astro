@@ -1,0 +1,140 @@
+---
+/**
+ * DerivativeWidget — slide x to see the tangent at (x, f(x)).
+ * Displays x, f(x), and f'(x) in real time. The function is a simple
+ * parabola f(x) = x² − 2 so the derivative story is unambiguous.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `drv-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-drv-id={id}
+>
+  <svg
+    viewBox="0 0 360 300"
+    xmlns="http://www.w3.org/2000/svg"
+    class="w-full max-w-md h-auto mx-auto block"
+    data-drv-svg
+    aria-label="Parabole y = x² − 2 avec tangente mobile"
+  ></svg>
+
+  <div class="mt-4 grid grid-cols-3 gap-3">
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3 text-center">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)]">x</div>
+      <div class="font-mono text-base font-semibold text-[color:var(--color-ink)]" data-drv-x>0.0</div>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3 text-center">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)]">f(x)</div>
+      <div class="font-mono text-base font-semibold text-[color:var(--color-berry)]" data-drv-fx>−2.0</div>
+    </div>
+    <div class="rounded-md border border-[color:var(--color-mist)] p-3 text-center">
+      <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)]">f'(x) = pente</div>
+      <div class="font-mono text-base font-semibold text-[color:var(--color-teal)]" data-drv-dfx>0.0</div>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <input
+      type="range"
+      min="-30"
+      max="30"
+      value="0"
+      step="1"
+      class="w-full accent-[color:var(--color-berry)]"
+      data-drv-slider
+    />
+    <div class="flex justify-between text-[0.65rem] text-[color:var(--color-ash)] font-mono mt-1 px-1">
+      <span>x = −3</span><span>0</span><span>+3</span>
+    </div>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    La droite verte, c'est <strong>la tangente</strong> à la courbe au point sélectionné. Sa pente
+    est <strong>f'(x)</strong> — la dérivée. Observe comme elle passe de négative à droite à zéro
+    au creux à positive à gauche.
+  </figcaption>
+</figure>
+
+<script>
+  // Coordinate system
+  // Domain: x in [-3, 3], y in [-3, 8]
+  const VIEW = { w: 360, h: 300 };
+  const MARGIN = { left: 30, right: 30, top: 30, bottom: 30 };
+  const X = { lo: -3, hi: 3 };
+  const Y = { lo: -3, hi: 8 };
+
+  const xPx = (x: number) =>
+    MARGIN.left + ((x - X.lo) / (X.hi - X.lo)) * (VIEW.w - MARGIN.left - MARGIN.right);
+  const yPx = (y: number) =>
+    VIEW.h - MARGIN.bottom - ((y - Y.lo) / (Y.hi - Y.lo)) * (VIEW.h - MARGIN.top - MARGIN.bottom);
+
+  // Function and derivative
+  const f = (x: number) => x * x - 2;
+  const df = (x: number) => 2 * x;
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-drv-id]');
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-drv-svg]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-drv-slider]')!;
+    const xOut = root.querySelector<HTMLElement>('[data-drv-x]')!;
+    const fxOut = root.querySelector<HTMLElement>('[data-drv-fx]')!;
+    const dfxOut = root.querySelector<HTMLElement>('[data-drv-dfx]')!;
+
+    function fmt(n: number) {
+      return (n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
+    }
+
+    function redraw() {
+      const x = Number(slider.value) / 10; // slider -30..30 → x -3.0..3.0
+      const fx = f(x);
+      const slope = df(x);
+
+      xOut.textContent = fmt(x);
+      fxOut.textContent = fmt(fx);
+      dfxOut.textContent = fmt(slope);
+
+      let html = '';
+
+      // Axes
+      html += `<line x1="${MARGIN.left}" y1="${yPx(0)}" x2="${VIEW.w - MARGIN.right}" y2="${yPx(0)}" stroke="var(--color-mist)" stroke-width="1"/>`;
+      html += `<line x1="${xPx(0)}" y1="${MARGIN.top}" x2="${xPx(0)}" y2="${VIEW.h - MARGIN.bottom}" stroke="var(--color-mist)" stroke-width="1"/>`;
+
+      // Axis labels
+      html += `<text x="${VIEW.w - MARGIN.right + 4}" y="${yPx(0) - 4}" font-family="var(--font-mono)" font-size="10" fill="var(--color-ash)">x</text>`;
+      html += `<text x="${xPx(0) + 4}" y="${MARGIN.top - 4}" font-family="var(--font-mono)" font-size="10" fill="var(--color-ash)">y</text>`;
+
+      // Tick marks on x-axis at -3, -2, -1, 1, 2, 3
+      for (const k of [-3, -2, -1, 1, 2, 3]) {
+        html += `<line x1="${xPx(k)}" y1="${yPx(0) - 3}" x2="${xPx(k)}" y2="${yPx(0) + 3}" stroke="var(--color-ash)" stroke-width="1"/>`;
+        html += `<text x="${xPx(k)}" y="${yPx(0) + 14}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--color-ash)">${k}</text>`;
+      }
+
+      // Parabola — sample 100 points
+      let path = 'M ';
+      for (let i = 0; i <= 100; i++) {
+        const xi = X.lo + (i / 100) * (X.hi - X.lo);
+        const yi = f(xi);
+        path += `${xPx(xi)},${yPx(yi)} `;
+      }
+      html += `<polyline points="${path.slice(2)}" fill="none" stroke="var(--color-ink)" stroke-width="2.5"/>`;
+
+      // Tangent: y = fx + slope * (X - x)
+      const xMin = X.lo, xMax = X.hi;
+      const yTan = (xt: number) => fx + slope * (xt - x);
+      html += `<line x1="${xPx(xMin)}" y1="${yPx(yTan(xMin))}" x2="${xPx(xMax)}" y2="${yPx(yTan(xMax))}" stroke="var(--color-teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
+
+      // Point on curve
+      html += `<circle cx="${xPx(x)}" cy="${yPx(fx)}" r="7" fill="var(--color-berry)" stroke="var(--color-paper)" stroke-width="2.5"/>`;
+
+      svg.innerHTML = html;
+    }
+
+    slider.addEventListener('input', redraw);
+    redraw();
+  });
+</script>

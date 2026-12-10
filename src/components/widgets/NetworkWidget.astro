@@ -1,0 +1,221 @@
+---
+/**
+ * NetworkWidget — a tiny social graph of 10 friends.
+ * Click a node to see its connections + centrality.
+ * Run PageRank to see the "most important" node emerge.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `net-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-net-id={id}
+>
+  <div class="flex flex-col sm:flex-row gap-6 items-start">
+    <svg
+      viewBox="0 0 360 320"
+      xmlns="http://www.w3.org/2000/svg"
+      class="w-[300px] sm:w-[340px] h-auto mx-auto cursor-pointer"
+      data-net-svg
+      aria-label="Graphe de 10 personnes"
+    ></svg>
+
+    <div class="flex-1 min-w-0 w-full">
+      <!-- Selected node info -->
+      <div class="rounded-md border border-[color:var(--color-mist)] p-3 mb-3">
+        <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-1">Personne sélectionnée</div>
+        <div class="flex items-baseline justify-between">
+          <div class="font-serif text-xl text-[color:var(--color-ink)]" data-net-name>—</div>
+          <div class="font-mono text-sm text-[color:var(--color-ash)]">
+            <span data-net-degree>0</span> connexion<span data-net-degree-s></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top by PageRank -->
+      <div class="rounded-md border border-[color:var(--color-mist)] p-3 mb-3">
+        <div class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] mb-2">Classement PageRank</div>
+        <ol class="text-sm space-y-1 font-mono" data-net-rank>
+          <li class="text-[color:var(--color-ash)]">Clique « PageRank » ci-dessous</li>
+        </ol>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-action="pagerank"
+          class="rounded-full bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-berry)] transition-colors"
+        >
+          Calculer PageRank
+        </button>
+        <button
+          type="button"
+          data-action="reset"
+          class="rounded-full border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-4 py-2 text-xs font-semibold hover:text-[color:var(--color-ink)] transition-colors"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Clique sur un cercle pour voir qui est connecté à qui. Puis <em>Calculer PageRank</em> — la taille
+    des cercles reflète alors l'importance dans le réseau.
+  </figcaption>
+</figure>
+
+<script>
+  // 10 people, positioned manually for a readable layout
+  const PEOPLE = [
+    { id: 0, name: 'Amina',  x: 60,  y: 60 },
+    { id: 1, name: 'Kofi',   x: 180, y: 50 },
+    { id: 2, name: 'Fatou',  x: 300, y: 60 },
+    { id: 3, name: 'Yao',    x: 100, y: 160 },
+    { id: 4, name: 'Chidi',  x: 180, y: 160 },  // the hub
+    { id: 5, name: 'Ngozi',  x: 260, y: 160 },
+    { id: 6, name: 'Thierno',x: 60,  y: 260 },
+    { id: 7, name: 'Awa',    x: 180, y: 270 },
+    { id: 8, name: 'Kemi',   x: 300, y: 260 },
+    { id: 9, name: 'Mamadou',x: 320, y: 110 },
+  ];
+
+  // Edges — Chidi is the hub (connected to many), creating a visible winner
+  const EDGES: Array<[number, number]> = [
+    [0, 1], [0, 3], [0, 4],
+    [1, 2], [1, 4],
+    [2, 9], [2, 5],
+    [3, 4], [3, 6],
+    [4, 5], [4, 7],
+    [5, 8], [5, 9],
+    [6, 7],
+    [7, 8],
+  ];
+
+  function neighbors(id: number): number[] {
+    const ns: number[] = [];
+    for (const [a, b] of EDGES) {
+      if (a === id) ns.push(b);
+      if (b === id) ns.push(a);
+    }
+    return ns;
+  }
+
+  // PageRank with damping 0.85, 50 iterations
+  function pageRank(d = 0.85, iters = 50): number[] {
+    const n = PEOPLE.length;
+    let r = Array(n).fill(1 / n);
+    const outDeg = PEOPLE.map((_, i) => neighbors(i).length);
+    for (let k = 0; k < iters; k++) {
+      const next = Array(n).fill((1 - d) / n);
+      for (let i = 0; i < n; i++) {
+        const ns = neighbors(i);
+        if (ns.length === 0) continue;
+        const share = (d * r[i]) / outDeg[i];
+        for (const j of ns) next[j] += share;
+      }
+      r = next;
+    }
+    return r;
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-net-id]');
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-net-svg]')!;
+    const nameOut = root.querySelector<HTMLElement>('[data-net-name]')!;
+    const degOut = root.querySelector<HTMLElement>('[data-net-degree]')!;
+    const degS = root.querySelector<HTMLElement>('[data-net-degree-s]')!;
+    const rankList = root.querySelector<HTMLOListElement>('[data-net-rank]')!;
+    const btnPR = root.querySelector<HTMLButtonElement>('[data-action="pagerank"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+
+    let selected: number | null = null;
+    let ranks: number[] | null = null;
+
+    function redraw() {
+      const sel = selected;
+      const selNeighbors = sel === null ? new Set<number>() : new Set(neighbors(sel));
+      // Node radii: either uniform or scaled by PageRank
+      const radii = PEOPLE.map((_, i) => {
+        if (!ranks) return 14;
+        const sorted = [...ranks].sort((a, b) => a - b);
+        const min = sorted[0], max = sorted[sorted.length - 1];
+        const norm = (ranks[i] - min) / (max - min);
+        return 10 + 18 * norm;
+      });
+
+      let html = '';
+      // Edges
+      for (const [a, b] of EDGES) {
+        const isSelEdge = sel !== null && (a === sel || b === sel);
+        html += `<line x1="${PEOPLE[a].x}" y1="${PEOPLE[a].y}" x2="${PEOPLE[b].x}" y2="${PEOPLE[b].y}" stroke="${isSelEdge ? 'var(--color-berry)' : 'var(--color-mist)'}" stroke-width="${isSelEdge ? 2.5 : 1.5}" opacity="${isSelEdge ? 1 : 0.6}"/>`;
+      }
+
+      // Nodes
+      for (const p of PEOPLE) {
+        const isSel = p.id === sel;
+        const isNbr = selNeighbors.has(p.id);
+        const fill = isSel ? 'var(--color-berry)' : isNbr ? 'var(--color-amber)' : 'var(--color-ink)';
+        html += `<g data-node-id="${p.id}" style="cursor:pointer">`;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="${radii[p.id]}" fill="${fill}" stroke="var(--color-paper)" stroke-width="2"/>`;
+        html += `<text x="${p.x}" y="${p.y + radii[p.id] + 13}" text-anchor="middle" font-family="var(--font-sans)" font-size="10" fill="var(--color-ash)">${p.name}</text>`;
+        html += `</g>`;
+      }
+
+      svg.innerHTML = html;
+
+      // Wire up click handlers on the fresh nodes
+      svg.querySelectorAll<SVGGElement>('[data-node-id]').forEach((g) => {
+        g.addEventListener('click', () => {
+          const id = Number(g.getAttribute('data-node-id'));
+          selected = id;
+          updateReadouts();
+          redraw();
+        });
+      });
+    }
+
+    function updateReadouts() {
+      if (selected === null) {
+        nameOut.textContent = '—';
+        degOut.textContent = '0';
+        degS.textContent = '';
+        return;
+      }
+      const p = PEOPLE[selected];
+      const ns = neighbors(selected);
+      nameOut.textContent = p.name;
+      degOut.textContent = String(ns.length);
+      degS.textContent = ns.length > 1 ? 's' : '';
+    }
+
+    btnPR.addEventListener('click', () => {
+      ranks = pageRank();
+      const sorted = ranks
+        .map((r, i) => ({ r, name: PEOPLE[i].name, id: i }))
+        .sort((a, b) => b.r - a.r);
+      rankList.innerHTML = sorted
+        .slice(0, 5)
+        .map(
+          (s, i) =>
+            `<li class="flex justify-between"><span><strong>${i + 1}.</strong> ${s.name}</span><span class="text-[color:var(--color-ash)]">${s.r.toFixed(3)}</span></li>`
+        )
+        .join('');
+      redraw();
+    });
+
+    btnReset.addEventListener('click', () => {
+      selected = null;
+      ranks = null;
+      rankList.innerHTML = '<li class="text-[color:var(--color-ash)]">Clique « PageRank » ci-dessous</li>';
+      updateReadouts();
+      redraw();
+    });
+
+    redraw();
+  });
+</script>

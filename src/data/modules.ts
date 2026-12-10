@@ -13,6 +13,61 @@ export interface MicroModule {
  * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
  */
 export const modulesByParcours: Record<string, MicroModule[]> = {
+  tda: [
+    {
+      order: 1,
+      slug: 'compte-les-trous',
+      title: { fr: 'Compte les trous' },
+      summary: {
+        fr: 'Un donut a un trou, une boule n’en a pas. On va voir comment une machine peut dire la même chose sur un nuage de points — et au passage, on fait des maths de niveau master en lycée.',
+      },
+      durationMin: 12,
+    },
+  ],
+  reseaux: [
+    {
+      order: 1,
+      slug: 'qui-est-central',
+      title: { fr: 'Qui est important dans ton groupe ?' },
+      summary: {
+        fr: 'Dix ami·e·s, qui se connaissent plus ou moins. Qui est la personne clé — celle par qui tout passe ? L’algorithme qui répond est aussi celui qui range Google.',
+      },
+      durationMin: 10,
+    },
+  ],
+  calcul: [
+    {
+      order: 1,
+      slug: 'pente-courbe',
+      title: { fr: 'La pente d’une courbe' },
+      summary: {
+        fr: 'Une droite a une pente. Une courbe aussi — mais elle change tout le temps. Comment mesurer la pente d’une courbe à un instant t ? Réponse : la dérivée.',
+      },
+      durationMin: 11,
+    },
+  ],
+  crypto: [
+    {
+      order: 1,
+      slug: 'cesar-et-les-romains' ,
+      title: { fr: 'César et le secret des Romains' },
+      summary: {
+        fr: 'Comment dire quelque chose à un·e ami·e sans que les autres comprennent ? Le chiffre de César, 2000 ans d’âge, se casse en 5 minutes. On comprendra pourquoi — et pourquoi tes messages WhatsApp sont mieux protégés.',
+      },
+      durationMin: 10,
+    },
+  ],
+  'ia-generative': [
+    {
+      order: 1,
+      slug: 'bruit-devient-image',
+      title: { fr: 'Le bruit qui devient image' },
+      summary: {
+        fr: 'Comment Midjourney, DALL·E et consorts fabriquent une image à partir de rien ? Spoiler : ils ne partent pas de rien, ils partent du bruit. Et ils le « nettoient » étape par étape.',
+      },
+      durationMin: 12,
+    },
+  ],
   probas: [
     {
       order: 1,

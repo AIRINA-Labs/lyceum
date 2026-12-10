@@ -1,0 +1,218 @@
+---
+/**
+ * DenoiseWidget — pure noise on the left, clean image on the right,
+ * and a slider in between. Mimics the forward/reverse diffusion process.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `dn-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-dn-id={id}
+>
+  <div class="flex items-center gap-4 mb-4 justify-center">
+    <!-- Noise side (pure noise) -->
+    <div class="text-center">
+      <canvas width="128" height="128" data-dn-noise class="rounded-md bg-[color:var(--color-mist)] block"></canvas>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)]">
+        Bruit pur
+      </div>
+    </div>
+
+    <div class="text-[color:var(--color-ash)] text-sm">→</div>
+
+    <!-- Current (mixed) -->
+    <div class="text-center">
+      <canvas width="128" height="128" data-dn-current class="rounded-md bg-[color:var(--color-mist)] block"></canvas>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-[color:var(--color-berry)] font-semibold">
+        En nettoyage…
+      </div>
+    </div>
+
+    <div class="text-[color:var(--color-ash)] text-sm">→</div>
+
+    <!-- Target image -->
+    <div class="text-center">
+      <canvas width="128" height="128" data-dn-target class="rounded-md bg-[color:var(--color-mist)] block"></canvas>
+      <div class="mt-1 text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)]">
+        Image cible
+      </div>
+    </div>
+  </div>
+
+  <!-- Slider -->
+  <div class="mt-5">
+    <div class="flex items-baseline justify-between mb-1">
+      <span class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] font-medium">
+        Étape de nettoyage
+      </span>
+      <span class="font-mono text-sm text-[color:var(--color-ink)]" data-dn-step>0 / 100</span>
+    </div>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+      class="w-full accent-[color:var(--color-berry)]"
+      data-dn-slider
+    />
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-2">
+    <button
+      type="button"
+      data-action="play"
+      class="rounded-full bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-berry)] transition-colors"
+    >
+      ▶ Animer le nettoyage
+    </button>
+    <button
+      type="button"
+      data-action="reset"
+      class="rounded-full border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-4 py-2 text-xs font-semibold hover:text-[color:var(--color-ink)] transition-colors"
+    >
+      ↺ Re-bruit
+    </button>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    À gauche : du bruit pur, pixels aléatoires. À droite : l'image « cible ». Au milieu : ce que le
+    modèle produit à cette étape. Glisse le curseur pour voir le bruit s'effacer et la fleur
+    apparaitre.
+  </figcaption>
+</figure>
+
+<script>
+  // Target image: a simple centered flower (procedurally drawn on canvas)
+  function drawTarget(ctx: CanvasRenderingContext2D) {
+    const W = ctx.canvas.width;
+    const H = ctx.canvas.height;
+    // Cream background
+    ctx.fillStyle = '#fefcf7';
+    ctx.fillRect(0, 0, W, H);
+    // 6 petals around center
+    const cx = W / 2, cy = H / 2;
+    for (let i = 0; i < 6; i++) {
+      const t = (i / 6) * 2 * Math.PI;
+      ctx.beginPath();
+      ctx.ellipse(
+        cx + Math.cos(t) * 24,
+        cy + Math.sin(t) * 24,
+        18,
+        10,
+        t,
+        0,
+        2 * Math.PI
+      );
+      ctx.fillStyle = '#be185d'; // berry
+      ctx.fill();
+    }
+    // Center
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, 2 * Math.PI);
+    ctx.fillStyle = '#d97706'; // amber
+    ctx.fill();
+    // Leaf
+    ctx.beginPath();
+    ctx.ellipse(cx - 22, cy + 42, 16, 8, -0.5, 0, 2 * Math.PI);
+    ctx.fillStyle = '#0d9488'; // teal
+    ctx.fill();
+  }
+
+  function fillWithNoise(ctx: CanvasRenderingContext2D, seed: () => number) {
+    const W = ctx.canvas.width;
+    const H = ctx.canvas.height;
+    const img = ctx.createImageData(W, H);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.floor(seed() * 256);
+      img.data[i] = v;
+      img.data[i + 1] = Math.floor(seed() * 256);
+      img.data[i + 2] = Math.floor(seed() * 256);
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // Simple seeded pseudo-random so "re-bruit" produces a new field
+  function mkSeed(seed: number) {
+    let s = seed;
+    return () => {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+  }
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-dn-id]');
+  widgets.forEach((root) => {
+    const noiseCanvas = root.querySelector<HTMLCanvasElement>('[data-dn-noise]')!;
+    const curCanvas = root.querySelector<HTMLCanvasElement>('[data-dn-current]')!;
+    const targetCanvas = root.querySelector<HTMLCanvasElement>('[data-dn-target]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-dn-slider]')!;
+    const stepOut = root.querySelector<HTMLElement>('[data-dn-step]')!;
+    const btnPlay = root.querySelector<HTMLButtonElement>('[data-action="play"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+
+    const noiseCtx = noiseCanvas.getContext('2d')!;
+    const curCtx = curCanvas.getContext('2d')!;
+    const targetCtx = targetCanvas.getContext('2d')!;
+
+    // Snapshot the target pixels once
+    drawTarget(targetCtx);
+    const targetData = targetCtx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
+
+    let noiseData: ImageData;
+    let currentSeed = 42;
+
+    function refreshNoise() {
+      currentSeed = Math.floor(Math.random() * 100000);
+      fillWithNoise(noiseCtx, mkSeed(currentSeed));
+      noiseData = noiseCtx.getImageData(0, 0, noiseCanvas.width, noiseCanvas.height);
+    }
+
+    function render() {
+      const step = Number(slider.value); // 0..100
+      stepOut.textContent = `${step} / 100`;
+
+      const alpha = step / 100;
+      const W = curCanvas.width;
+      const H = curCanvas.height;
+      const img = curCtx.createImageData(W, H);
+      for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i]     = (1 - alpha) * noiseData.data[i]     + alpha * targetData.data[i];
+        img.data[i + 1] = (1 - alpha) * noiseData.data[i + 1] + alpha * targetData.data[i + 1];
+        img.data[i + 2] = (1 - alpha) * noiseData.data[i + 2] + alpha * targetData.data[i + 2];
+        img.data[i + 3] = 255;
+      }
+      curCtx.putImageData(img, 0, 0);
+    }
+
+    slider.addEventListener('input', render);
+    btnReset.addEventListener('click', () => {
+      slider.value = '0';
+      refreshNoise();
+      render();
+    });
+    btnPlay.addEventListener('click', () => {
+      btnPlay.disabled = true;
+      slider.value = '0';
+      let step = 0;
+      const tick = () => {
+        step += 2;
+        slider.value = String(Math.min(100, step));
+        render();
+        if (step < 100) requestAnimationFrame(tick);
+        else btnPlay.disabled = false;
+      };
+      refreshNoise();
+      requestAnimationFrame(tick);
+    });
+
+    // Init
+    refreshNoise();
+    render();
+  });
+</script>

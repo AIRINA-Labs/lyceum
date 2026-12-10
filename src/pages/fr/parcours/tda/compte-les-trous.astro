@@ -1,0 +1,166 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import TDAWidget from '~/components/widgets/TDAWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'tda';
+const moduleSlug = 'compte-les-trous';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un donut a un trou. Une boule n'en a pas.
+    <br />
+    Et un nuage de points ? Comment une machine peut-elle dire s'il « ressemble » à un donut ou à
+    une boule ?
+  </BigQuestion>
+
+  <p>
+    Imagine qu'on te donne 8 points posés dans le plan, en forme de cercle. À l'œil, tu vois tout
+    de suite qu'ils forment un <strong>anneau</strong> — il y a un trou au milieu. Comment faire
+    sentir ça à un algorithme qui ne « voit » rien, juste les coordonnées des 8 points ?
+  </p>
+
+  <p>
+    L'idée est magnifiquement simple. On fait grossir un disque autour de chaque point. Deux points
+    sont dits « connectés » si leurs disques se touchent. On regarde ce qui se passe à mesure que les
+    disques grossissent.
+  </p>
+
+  <TDAWidget id="tda-module1" />
+
+  <BabyExample label="Lis le compteur pendant que tu glisses">
+    <ol>
+      <li>
+        <strong>À r = 0</strong> : 8 points isolés. Le compteur dit <strong>8 composantes, 0 trou</strong>.
+      </li>
+      <li>
+        <strong>Dès que r grandit un peu</strong> : les disques des points voisins se touchent, les
+        points se « soudent » en un anneau. <strong>1 composante, 1 trou</strong>. Le trou est bien
+        là — le vide au centre du cercle.
+      </li>
+      <li>
+        <strong>Quand r devient grand</strong> : les disques des points opposés commencent à se
+        chevaucher. L'anneau se bouche. <strong>1 composante, 0 trou</strong>.
+      </li>
+    </ol>
+    <p>
+      Le trou apparait à un certain rayon <code>r₁</code> et disparait à un autre <code>r₂</code>. La
+      différence <code>r₂ − r₁</code> s'appelle la <strong>persistance</strong> du trou.
+    </p>
+  </BabyExample>
+
+  <p>
+    L'idée géniale : <strong>un vrai trou persiste longtemps</strong>. Un « faux trou » — du bruit
+    aléatoire qui ressemble momentanément à un anneau — apparait et meurt presque tout de suite. En
+    mesurant la persistance de chaque trou qui apparait dans le nuage, on sépare le signal
+    topologique (le vrai anneau) du bruit statistique (les faux positifs).
+  </p>
+
+  <QuickCheck prompt="Si on avait 100 points disposés en cercle au lieu de 8, qu'est-ce qui changerait pour le trou ?">
+    <p>
+      Le trou apparaitrait à un <strong>r beaucoup plus petit</strong> (les points voisins sont plus
+      rapprochés, leurs disques se touchent plus tôt). Il disparaitrait au même <strong>r</strong>
+      à peu près (la taille du cercle n'a pas changé). Donc le trou <strong>persisterait plus
+      longtemps</strong>.
+    </p>
+    <p>
+      Règle intuitive : plus tu <em>échantillonnes densément</em> une forme, plus ses trous réels sont
+      faciles à détecter. Très utile en pratique quand on analyse des données réelles — on préfère
+      toujours plus de mesures.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Homologie persistante">
+    <p>
+      Pour chaque rayon <Math tex={String.raw`r \ge 0`} />, on construit le complexe de
+      <strong>Vietoris–Rips</strong>
+      <Math tex={String.raw`\mathrm{VR}_r`} /> :
+    </p>
+    <ul>
+      <li>Les sommets sont les points du nuage.</li>
+      <li>Une arête relie deux points si leur distance est <Math tex={String.raw`\le 2r`} />.</li>
+      <li>Un triangle est formé dès que les 3 arêtes de son bord existent. Et ainsi de suite en dimension supérieure.</li>
+    </ul>
+    <p>
+      Pour chaque dimension <code>k</code>, on compte les <strong>trous de dimension k</strong> —
+      formellement : la dimension du <em>k</em>-ième groupe d'homologie
+      <Math tex={String.raw`H_k(\mathrm{VR}_r; \mathbb{F}_2)`} />. Ce nombre s'appelle le
+      <strong>k-ième nombre de Betti</strong>
+      <Math tex={String.raw`b_k`} />.
+    </p>
+    <ul>
+      <li><Math tex={String.raw`b_0 = `} /> nombre de composantes connexes (ce qu'on a appelé « composantes »).</li>
+      <li><Math tex={String.raw`b_1 = `} /> nombre de trous 1-dimensionnels (les anneaux).</li>
+      <li><Math tex={String.raw`b_2 = `} /> nombre de cavités 2-dimensionnelles (les « bulles », type ballon).</li>
+    </ul>
+    <p>
+      L'<strong>homologie persistante</strong> suit la naissance et la mort de chaque trou à travers
+      la filtration <Math tex={String.raw`(\mathrm{VR}_r)_{r \ge 0}`} />. On la représente comme un
+      diagramme (<em>persistence diagram</em>) : chaque trou est un point
+      <Math tex={String.raw`(r_{\text{nait}}, r_{\text{meurt}})`} /> dans le plan. Les points loin
+      de la diagonale sont les « vrais » trous.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dans le widget, trouve la plage de <code>r</code> pour laquelle le trou existe. Quel est sa
+        persistance en « unités de pixels » ?
+      </li>
+      <li>
+        <strong>Généralise mentalement.</strong> Si on avait un nuage de points en forme de « 8 »
+        (deux cercles tangents), combien de trous attend-on ? À quelle persistance chacun ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Si tu secoues un peu les 8 points (chaque point bouge de ±5 pixels au
+        hasard), est-ce que le trou disparait ? Pourquoi la topologie est-elle <em>robuste</em> au
+        bruit, contrairement à la géométrie ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/tda/`} linkLabel="Voir le parcours TDA">
+    <p>
+      La <strong>topological data analysis</strong> (TDA) est née au début des années 2000. Ses
+      outils principaux — <em>homologie persistante</em>, <em>Mapper</em>, <em>paysages de
+      persistance</em> — sont utilisés aujourd'hui en biologie (analyse de protéines, cancer),
+      neuroscience (connectivité cérébrale), astrophysique (structure de l'univers à grande échelle),
+      et de plus en plus en apprentissage automatique (régularisation topologique, auto-encoders
+      topologiques).
+    </p>
+    <p>
+      À la fac, le prérequis est <strong>l'algèbre linéaire</strong> (pour comprendre les groupes
+      d'homologie comme espaces vectoriels) et un peu de <strong>topologie générale</strong>. En L3
+      on voit les bases ; en M1 tu peux déjà lire les articles. C'est l'une des zones où l'Afrique
+      mathématique — notamment les instituts AIMS et IMSP — contribue activement.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
