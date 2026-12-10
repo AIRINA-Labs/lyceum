@@ -1,0 +1,401 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor } from '~/data/modules';
+
+const lang = 'fr' as const;
+const base = import.meta.env.BASE_URL;
+
+type ParcoursKey =
+  | 'python' | 'quantum' | 'ml' | 'renforcement' | 'tda'
+  | 'reseaux' | 'probas' | 'calcul' | 'crypto' | 'ia-generative';
+
+interface Answer { text: string; weights: Partial<Record<ParcoursKey, number>>; }
+interface Question { text: string; answers: Answer[]; }
+
+const questions: Question[] = [
+  {
+    text: 'Quel type de problème t\'attire le plus ?',
+    answers: [
+      { text: 'Comprendre pourquoi quelque chose marche',  weights: { ml: 2, tda: 1, calcul: 1 } },
+      { text: 'Casser un code, trouver un secret caché',   weights: { crypto: 3, python: 1 } },
+      { text: 'Prédire ce qui va se passer',               weights: { probas: 2, ml: 2 } },
+      { text: 'Créer quelque chose de beau',               weights: { 'ia-generative': 3, python: 1 } },
+    ],
+  },
+  {
+    text: 'Dans un jeu vidéo, tu préfères…',
+    answers: [
+      { text: 'Explorer la carte, aller partout',          weights: { renforcement: 2, reseaux: 1 } },
+      { text: 'Résoudre les énigmes',                      weights: { crypto: 2, probas: 1 } },
+      { text: 'Optimiser ton équipement',                  weights: { ml: 2, calcul: 1 } },
+      { text: 'Parler aux PNJ, comprendre l\'histoire',    weights: { tda: 1, 'ia-generative': 1 } },
+    ],
+  },
+  {
+    text: 'Un prof te montre une formule bizarre. Ta réaction ?',
+    answers: [
+      { text: 'Je veux comprendre d\'où elle sort',        weights: { calcul: 2, quantum: 2 } },
+      { text: 'Je veux voir un exemple concret',           weights: { python: 2, ml: 1 } },
+      { text: 'Je veux savoir à quoi ça sert',             weights: { crypto: 1, 'ia-generative': 1, renforcement: 1 } },
+      { text: 'Je veux la démontrer rigoureusement',       weights: { tda: 2, probas: 1 } },
+    ],
+  },
+  {
+    text: 'Ton réseau social préféré…',
+    answers: [
+      { text: 'Est utile pour organiser des trucs avec mes amis', weights: { reseaux: 2, python: 1 } },
+      { text: 'Me fait rire avec des memes et des dessins IA',   weights: { 'ia-generative': 2 } },
+      { text: 'Me fait flipper quand je pense à mes données',    weights: { crypto: 2, probas: 1 } },
+      { text: 'Me fascine par comment il devine ce que j\'aime', weights: { ml: 2, reseaux: 1 } },
+    ],
+  },
+  {
+    text: 'Face à un nuage de 100 points sur un graphique…',
+    answers: [
+      { text: 'Je trace la courbe qui les résume',         weights: { ml: 2, calcul: 1 } },
+      { text: 'Je repère les groupes qui se forment',      weights: { tda: 2, reseaux: 1 } },
+      { text: 'J\'estime la probabilité du prochain point', weights: { probas: 2, ml: 1 } },
+      { text: 'J\'écris du code Python pour les analyser',  weights: { python: 3 } },
+    ],
+  },
+  {
+    text: 'Qu\'est-ce qui t\'intrigue le plus dans la physique ?',
+    answers: [
+      { text: 'Les particules qui "savent" que tu les regardes', weights: { quantum: 3 } },
+      { text: 'Les trous noirs et l\'espace-temps',              weights: { calcul: 2, tda: 1 } },
+      { text: 'Comment une IA peut simuler tout ça',             weights: { ml: 1, 'ia-generative': 1 } },
+      { text: 'Rien, je préfère largement l\'informatique',       weights: { python: 2, crypto: 1 } },
+    ],
+  },
+  {
+    text: 'Un ami veut t\'envoyer un message secret. Tu proposes…',
+    answers: [
+      { text: 'Un code César maison (décaler les lettres)',      weights: { crypto: 3 } },
+      { text: '"Utilise WhatsApp, c\'est déjà chiffré"',          weights: { crypto: 2, python: 1 } },
+      { text: 'Une énigme mathématique à résoudre',              weights: { probas: 1, calcul: 1 } },
+      { text: 'Je veux comprendre comment WhatsApp fait ça',     weights: { crypto: 2, quantum: 1 } },
+    ],
+  },
+  {
+    text: 'Un robot qui apprend à marcher tout seul…',
+    answers: [
+      { text: 'C\'est fou, comment c\'est possible ?',           weights: { renforcement: 3, ml: 1 } },
+      { text: 'Je veux voir les maths derrière',                 weights: { calcul: 2, probas: 1 } },
+      { text: 'Je veux lui faire danser aussi',                  weights: { python: 2, 'ia-generative': 1 } },
+      { text: 'Un peu flippant quand même',                      weights: { probas: 1, crypto: 1 } },
+    ],
+  },
+  {
+    text: 'Tu dois deviner la taille d\'une foule sur une photo…',
+    answers: [
+      { text: 'Je compte une rangée et je multiplie',            weights: { probas: 2, calcul: 1 } },
+      { text: 'Je demande à une IA de compter pour moi',         weights: { ml: 2, 'ia-generative': 1 } },
+      { text: 'Je regarde comment les gens sont connectés',       weights: { reseaux: 2 } },
+      { text: 'Je crée une formule de densité et je calcule',     weights: { calcul: 2, python: 1 } },
+    ],
+  },
+  {
+    text: 'Si tu avais 2 heures pour apprendre un truc, tu choisirais…',
+    answers: [
+      { text: 'Un truc qui te sert dès demain',                  weights: { python: 2, crypto: 1 } },
+      { text: 'Un truc qui te fait réfléchir',                   weights: { quantum: 2, tda: 2 } },
+      { text: 'Un truc qui t\'étonne, qui semble impossible',    weights: { probas: 2, quantum: 1, tda: 1 } },
+      { text: 'Un truc dont tu pourrais te vanter sur insta',    weights: { 'ia-generative': 2, quantum: 1 } },
+    ],
+  },
+];
+
+// Build parcours lookup for the results screen
+const parcoursLookup = Object.fromEntries(
+  parcours.map((p) => [
+    p.slug.fr,
+    {
+      order: p.order,
+      slug: p.slug.fr,
+      title: p.title.fr,
+      tagline: p.tagline.fr,
+      accent: p.accent,
+      moduleCount: modulesFor(p.slug.fr).length,
+    },
+  ])
+);
+
+const accentColor = {
+  berry: 'var(--color-berry)',
+  amber: 'var(--color-amber)',
+  teal:  'var(--color-teal)',
+  ink:   'var(--color-ink)',
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title="Découvre ton parcours"
+  description="Dix questions optionnelles pour te guider vers le parcours Lyceum qui te correspond le plus."
+  altLangHref={`${base}en/discover/`}
+>
+  <section class="bg-weave border-b border-[color:var(--color-mist)]">
+    <div class="mx-auto max-w-3xl px-6 pt-12 pb-10 sm:pt-16">
+      <p class="inline-flex rounded-full bg-[color:var(--color-berry-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-berry)] mb-5">
+        Mini-quiz optionnel · 2 min
+      </p>
+      <h1 class="font-serif text-[clamp(2.2rem,5.5vw,3.75rem)] leading-tight mb-5">
+        Quel parcours est <span class="hero-accent">pour toi</span> ?
+      </h1>
+      <p class="text-[1.1rem] text-[color:var(--color-ash)] leading-relaxed">
+        Dix questions, 2 minutes. On te propose ensuite les 3 parcours Lyceum qui collent le mieux
+        à ce que tu as répondu. Pas de compte, rien n'est envoyé, tu peux sauter à tout moment pour
+        <a href={`${base}${lang}/#parcours`}>voir le catalogue complet</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-6 py-12">
+    <!-- Progress bar -->
+    <div class="mb-8" data-quiz-progress>
+      <div class="flex items-baseline justify-between mb-2 text-xs text-[color:var(--color-ash)] font-medium">
+        <span>Question <span data-quiz-step>1</span> / {questions.length}</span>
+        <button
+          type="button"
+          data-action="skip-all"
+          class="text-[color:var(--color-berry)] hover:underline"
+        >
+          Sauter et voir le catalogue →
+        </button>
+      </div>
+      <div class="h-1.5 w-full rounded-full bg-[color:var(--color-mist)] overflow-hidden">
+        <div
+          class="h-full rounded-full bg-[color:var(--color-berry)] transition-[width] duration-300"
+          style="width: 10%;"
+          data-quiz-bar
+        ></div>
+      </div>
+    </div>
+
+    <!-- Question cards -->
+    <div data-quiz-cards>
+      {questions.map((q, qi) => (
+        <div
+          class:list={[
+            'rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-6 sm:p-8',
+            qi === 0 ? '' : 'hidden',
+          ]}
+          data-quiz-card
+          data-quiz-index={qi}
+        >
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--color-ash)] mb-3">
+            Question {String(qi + 1).padStart(2, '0')}
+          </p>
+          <h2 class="font-serif text-[1.5rem] sm:text-[1.75rem] leading-tight mb-6">
+            {q.text}
+          </h2>
+          <div class="grid gap-3" data-quiz-answers>
+            {q.answers.map((a, ai) => (
+              <button
+                type="button"
+                data-quiz-answer
+                data-weights={JSON.stringify(a.weights)}
+                data-qi={qi}
+                data-ai={ai}
+                class="text-left rounded-xl border-2 border-[color:var(--color-mist)] bg-[color:var(--color-cream)] px-5 py-3 font-medium text-[color:var(--color-ink)] hover:border-[color:var(--color-berry)] hover:bg-[color:var(--color-berry-soft)]/40 transition-colors"
+              >
+                {a.text}
+              </button>
+            ))}
+          </div>
+          <div class="mt-6 flex items-center justify-between text-sm">
+            {qi > 0 ? (
+              <button
+                type="button"
+                data-action="back"
+                class="text-[color:var(--color-ash)] hover:text-[color:var(--color-ink)]"
+              >
+                ← Question précédente
+              </button>
+            ) : <span></span>}
+            <button
+              type="button"
+              data-action="skip-q"
+              class="text-[color:var(--color-ash)] hover:text-[color:var(--color-ink)]"
+            >
+              Passer cette question
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Results screen (hidden until the end) -->
+    <div class="hidden" data-quiz-results>
+      <div class="rounded-2xl border border-[color:var(--color-teal)] bg-[color:var(--color-teal-soft)]/40 p-6 sm:p-8 mb-8">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--color-teal)] mb-3">
+          Tes résultats
+        </p>
+        <h2 class="font-serif text-[1.75rem] sm:text-[2.25rem] leading-tight mb-4">
+          Voici les trois parcours qui <span class="hero-accent">te ressemblent</span>.
+        </h2>
+        <p class="text-[color:var(--color-ash)]">
+          Classement par score d'affinité. Clique sur un parcours pour commencer.
+        </p>
+      </div>
+
+      <ol class="space-y-4 mb-10" data-quiz-rank></ol>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          data-action="restart"
+          class="rounded-full border-2 border-[color:var(--color-mist)] px-5 py-2.5 text-sm font-semibold text-[color:var(--color-ink)] hover:border-[color:var(--color-ink)] transition-colors"
+        >
+          ↺ Refaire le quiz
+        </button>
+        <a
+          href={`${base}${lang}/#parcours`}
+          class="rounded-full border-2 border-[color:var(--color-mist)] px-5 py-2.5 text-sm font-semibold text-[color:var(--color-ink)] no-underline hover:border-[color:var(--color-ink)] transition-colors"
+        >
+          Voir les 10 parcours
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ parcoursLookup, accentColor, base, lang, questionCount: questions.length }}>
+  const cards = document.querySelectorAll('[data-quiz-card]');
+  const bar = document.querySelector('[data-quiz-bar]');
+  const stepLabel = document.querySelector('[data-quiz-step]');
+  const results = document.querySelector('[data-quiz-results]');
+  const rankList = document.querySelector('[data-quiz-rank]');
+  const progressWrap = document.querySelector('[data-quiz-progress]');
+  const cardsWrap = document.querySelector('[data-quiz-cards]');
+
+  let current = 0;
+  const scores = {};
+
+  function showCard(i) {
+    cards.forEach((c, idx) => {
+      c.classList.toggle('hidden', idx !== i);
+    });
+    current = i;
+    stepLabel.textContent = String(i + 1);
+    bar.style.width = ((i + 1) / questionCount) * 100 + '%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function recordAnswer(weights) {
+    for (const [k, v] of Object.entries(weights)) {
+      scores[k] = (scores[k] || 0) + v;
+    }
+  }
+
+  function advance() {
+    if (current < questionCount - 1) {
+      showCard(current + 1);
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    const ranked = Object.entries(scores)
+      .filter(([, s]) => s > 0)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 3);
+
+    // Fallback: no answers recorded — show top 3 by order
+    if (ranked.length === 0) {
+      ranked.push(
+        ['python', 0],
+        ['ml', 0],
+        ['quantum', 0],
+      );
+    }
+
+    let html = '';
+    ranked.forEach(([slug, score], idx) => {
+      const p = parcoursLookup[slug];
+      if (!p) return;
+      const color = accentColor[p.accent];
+      const moduleLabel = p.moduleCount > 0
+        ? `${p.moduleCount} module${p.moduleCount > 1 ? 's' : ''} dispo`
+        : 'Bientôt';
+      html += `
+        <li>
+          <a href="${base}${lang}/parcours/${p.slug}/"
+             class="group block rounded-2xl border-2 border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6 no-underline transition-all hover:-translate-y-1 hover:border-[color:${color}]">
+            <div class="flex items-start gap-4">
+              <span class="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full font-serif text-lg font-extrabold"
+                    style="background: ${color}1f; color: ${color};">
+                ${idx + 1}
+              </span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-3 mb-1">
+                  <h3 class="font-serif text-xl text-[color:var(--color-ink)] group-hover:text-[color:${color}] transition-colors">
+                    ${p.title}
+                  </h3>
+                  <span class="shrink-0 text-xs text-[color:var(--color-ash)] font-mono">
+                    score ${score}
+                  </span>
+                </div>
+                <p class="text-sm leading-relaxed" style="color: ${color}; opacity: 0.85;">
+                  ${p.tagline}
+                </p>
+                <div class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[color:var(--color-ink)]">
+                  Commencer
+                  <span class="inline-block transition-transform group-hover:translate-x-1">→</span>
+                </div>
+              </div>
+              <span class="shrink-0 hidden sm:inline rounded-full border border-[color:var(--color-mist)] px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-[color:var(--color-ash)]">
+                ${moduleLabel}
+              </span>
+            </div>
+          </a>
+        </li>
+      `;
+    });
+    rankList.innerHTML = html;
+
+    progressWrap.classList.add('hidden');
+    cardsWrap.classList.add('hidden');
+    results.classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function restart() {
+    for (const k of Object.keys(scores)) delete scores[k];
+    progressWrap.classList.remove('hidden');
+    cardsWrap.classList.remove('hidden');
+    results.classList.add('hidden');
+    showCard(0);
+  }
+
+  // Wire up interactions
+  document.querySelectorAll('[data-quiz-answer]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const weights = JSON.parse(btn.getAttribute('data-weights') || '{}');
+      recordAnswer(weights);
+      advance();
+    });
+  });
+
+  document.querySelectorAll('[data-action="skip-q"]').forEach((btn) => {
+    btn.addEventListener('click', advance);
+  });
+
+  document.querySelectorAll('[data-action="back"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (current > 0) showCard(current - 1);
+    });
+  });
+
+  document.querySelectorAll('[data-action="skip-all"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.location.href = `${base}${lang}/#parcours`;
+    });
+  });
+
+  document.querySelectorAll('[data-action="restart"]').forEach((btn) => {
+    btn.addEventListener('click', restart);
+  });
+</script>
