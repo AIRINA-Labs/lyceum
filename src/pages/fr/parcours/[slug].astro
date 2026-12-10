@@ -1,0 +1,75 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { parcours } from '~/data/parcours';
+import { strings } from '~/i18n/strings';
+
+export function getStaticPaths() {
+  return parcours.map((p) => ({
+    params: { slug: p.slug.fr },
+    props: { parcours: p },
+  }));
+}
+
+const { parcours: p } = Astro.props;
+const lang = 'fr' as const;
+const t = strings[lang];
+const base = import.meta.env.BASE_URL;
+const altLangHref = `${base}en/parcours/${p.slug.en}/`;
+
+const accentColor: Record<typeof p.accent, string> = {
+  berry: 'var(--color-berry)',
+  amber: 'var(--color-amber)',
+  teal: 'var(--color-teal)',
+  ink: 'var(--color-ink)',
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={p.title[lang]}
+  description={p.tagline[lang]}
+  altLangHref={altLangHref}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+    <a
+      href={`${base}${lang}/#parcours`}
+      class="text-sm text-[color:var(--color-ash)] no-underline hover:text-[color:var(--color-berry)]"
+    >
+      ← Tous les parcours
+    </a>
+
+    <header class="mt-8 mb-12 pb-10 border-b border-[color:var(--color-mist)]">
+      <p
+        class="text-xs uppercase tracking-[0.2em] mb-5"
+        style={`color: ${accentColor[p.accent]};`}
+      >
+        Parcours {String(p.order).padStart(2, '0')} · {p.domain[lang]}
+      </p>
+      <h1 class="font-serif text-[clamp(2rem,5vw,3.5rem)] leading-[1.1] mb-5">
+        {p.title[lang]}
+      </h1>
+      <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
+        {p.tagline[lang]}
+      </p>
+      <div class="mt-8 inline-flex items-center gap-2 rounded-md bg-[color:var(--color-amber-soft)] px-3 py-1.5 text-xs font-medium text-[color:var(--color-amber)]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--color-amber)]"></span>
+        {t.parcours.status}
+      </div>
+    </header>
+
+    <div class="prose">
+      <p class="text-[color:var(--color-ash)]">
+        {t.parcours.startingSoon}
+      </p>
+
+      <h2>Ce qui viendra ici</h2>
+      <ul>
+        <li>12 à 15 micro-modules de 8 à 12 min de lecture.</li>
+        <li>Un visuel SVG par concept.</li>
+        <li>Un exemple bébé interactif au début de chaque module.</li>
+        <li>Un exercice auto-corrigé en fin de module.</li>
+        <li>Un pont vers le cours universitaire correspondant.</li>
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

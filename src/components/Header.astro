@@ -1,0 +1,55 @@
+---
+import { strings, type Lang } from '~/i18n/strings';
+
+interface Props {
+  lang: Lang;
+  altLangHref?: string;
+}
+
+const { lang, altLangHref } = Astro.props;
+const t = strings[lang];
+const base = import.meta.env.BASE_URL;
+const otherLang: Lang = lang === 'fr' ? 'en' : 'fr';
+const otherLabel = strings[otherLang].footer.switchLang;
+const otherHref = altLangHref ?? `${base}${otherLang}/`;
+---
+
+<header class="border-b border-[color:var(--color-mist)] bg-[color:var(--color-cream)]">
+  <div class="mx-auto max-w-6xl px-6 py-5 flex items-center justify-between gap-6">
+    <a
+      href={`${base}${lang}/`}
+      class="group flex items-baseline gap-3 no-underline"
+      aria-label="Lyceum — accueil"
+    >
+      <span class="font-serif text-[1.5rem] leading-none text-[color:var(--color-ink)] group-hover:text-[color:var(--color-berry)] transition-colors">
+        Lyceum
+      </span>
+      <span class="hidden sm:inline text-xs uppercase tracking-[0.18em] text-[color:var(--color-ash)]">
+        {lang === 'fr' ? 'AIRINA Labs' : 'AIRINA Labs'}
+      </span>
+    </a>
+
+    <nav class="flex items-center gap-6 text-sm">
+      <a
+        href={`${base}${lang}/#parcours`}
+        class="text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+      >
+        {t.nav.parcours}
+      </a>
+      <a
+        href={`${base}${lang}/#philosophie`}
+        class="hidden sm:inline text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+      >
+        {t.nav.about}
+      </a>
+      <a
+        href={otherHref}
+        class="rounded-md border border-[color:var(--color-mist)] px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[color:var(--color-ash)] no-underline hover:border-[color:var(--color-berry)] hover:text-[color:var(--color-berry)]"
+        hreflang={otherLang}
+        aria-label={`Switch to ${otherLabel}`}
+      >
+        {otherLabel}
+      </a>
+    </nav>
+  </div>
+</header>

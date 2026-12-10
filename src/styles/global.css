@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+/*
+ * Lyceum design tokens.
+ * Distinct sub-brand of AIRINA Labs, oriented younger (14–18 ans).
+ * Editorial feel, warm paper surface, ink primary, berry for action.
+ */
+@theme {
+  /* core palette */
+  --color-ink: #0f172a;         /* slate-900, text + titles */
+  --color-berry: #be185d;       /* pink-700, links + CTAs + action */
+  --color-berry-soft: #fce7f3;  /* pink-100, berry tint for backgrounds */
+  --color-amber: #d97706;       /* amber-600, "exemple bébé" + warm highlights */
+  --color-amber-soft: #fef3c7;  /* amber-100 */
+  --color-teal: #0d9488;        /* teal-600, "concept formel" + info boxes */
+  --color-teal-soft: #ccfbf1;   /* teal-100 */
+  --color-cream: #fefcf7;       /* page background, paper warmth */
+  --color-paper: #ffffff;       /* card background */
+  --color-ash: #64748b;         /* slate-500, secondary text */
+  --color-mist: #e2e8f0;        /* slate-200, borders + rules */
+
+  /* typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* type scale */
+  --text-step--1: clamp(0.83rem, 0.79rem + 0.2vw, 0.94rem);
+  --text-step-0:  clamp(1rem, 0.95rem + 0.25vw, 1.13rem);
+  --text-step-1:  clamp(1.2rem, 1.13rem + 0.35vw, 1.42rem);
+  --text-step-2:  clamp(1.44rem, 1.35rem + 0.48vw, 1.8rem);
+  --text-step-3:  clamp(1.73rem, 1.6rem + 0.67vw, 2.27rem);
+  --text-step-4:  clamp(2.07rem, 1.9rem + 0.9vw, 2.86rem);
+  --text-step-5:  clamp(2.49rem, 2.26rem + 1.2vw, 3.6rem);
+
+  /* radii + shadows, editorial not glossy */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 12px rgb(15 23 42 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.08);
+}
+
+/* base */
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-step-0);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--color-berry);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-color: var(--color-ink);
+}
+
+code, pre {
+  font-family: var(--font-mono);
+}
+
+/* content prose rhythm */
+.prose p + p { margin-top: 1rem; }
+.prose h2 { margin-top: 2.5rem; margin-bottom: 1rem; font-size: var(--text-step-3); }
+.prose h3 { margin-top: 2rem; margin-bottom: 0.75rem; font-size: var(--text-step-2); }

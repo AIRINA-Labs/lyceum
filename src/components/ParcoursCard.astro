@@ -1,0 +1,55 @@
+---
+interface Props {
+  order: number;
+  slug: string;
+  title: string;
+  tagline: string;
+  domain: string;
+  accent: 'berry' | 'amber' | 'teal' | 'ink';
+  href: string;
+}
+
+const { order, title, tagline, domain, accent, href } = Astro.props;
+
+const accentColor: Record<Props['accent'], string> = {
+  berry: 'var(--color-berry)',
+  amber: 'var(--color-amber)',
+  teal: 'var(--color-teal)',
+  ink: 'var(--color-ink)',
+};
+
+const accentBg: Record<Props['accent'], string> = {
+  berry: 'var(--color-berry-soft)',
+  amber: 'var(--color-amber-soft)',
+  teal: 'var(--color-teal-soft)',
+  ink: 'var(--color-mist)',
+};
+---
+
+<a
+  href={href}
+  class="group block rounded-lg bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
+  style={`--accent: ${accentColor[accent]}; --accent-bg: ${accentBg[accent]};`}
+>
+  <div class="flex items-baseline justify-between gap-4 mb-3">
+    <span
+      class="inline-flex items-center justify-center w-9 h-9 rounded-md font-serif text-sm"
+      style="background: var(--accent-bg); color: var(--accent);"
+    >
+      {String(order).padStart(2, '0')}
+    </span>
+    <span class="text-[0.7rem] uppercase tracking-[0.15em] text-[color:var(--color-ash)]">
+      {domain}
+    </span>
+  </div>
+
+  <h3
+    class="font-serif text-[1.35rem] leading-tight mb-2 text-[color:var(--color-ink)] group-hover:text-[var(--accent)] transition-colors"
+  >
+    {title}
+  </h3>
+
+  <p class="text-[color:var(--color-ash)] text-sm leading-relaxed">
+    {tagline}
+  </p>
+</a>
