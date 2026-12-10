@@ -50,11 +50,13 @@ const moduleLabel = hasModules
   : lang === 'fr'
     ? 'Bientôt'
     : 'Soon';
+
+const openLabel = lang === 'fr' ? 'Ouvrir le parcours' : 'Open the track';
 ---
 
 <a
   href={href}
-  class="group relative block rounded-2xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:border-[color:var(--accent)]"
+  class="group relative flex flex-col rounded-2xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:border-[color:var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-[color:var(--color-cream)]"
   style={`--accent: ${accentColor[accent]}; --accent-bg: ${accentBg[accent]};`}
 >
   <!-- Status badge (top-right corner) -->
@@ -70,7 +72,7 @@ const moduleLabel = hasModules
     {moduleLabel}
   </span>
 
-  <!-- Icon square with order number as superscript -->
+  <!-- Icon square with order number + domain -->
   <div class="flex items-start gap-3 mb-4 pr-16">
     <span
       class="inline-flex items-center justify-center w-12 h-12 rounded-xl shrink-0"
@@ -86,12 +88,24 @@ const moduleLabel = hasModules
   </div>
 
   <h3
-    class="font-serif text-[1.35rem] leading-tight mb-2 text-[color:var(--color-ink)] group-hover:text-[var(--accent)] transition-colors"
+    class="font-serif text-[1.35rem] leading-tight mb-2 text-[color:var(--color-ink)] group-hover:text-[color:var(--accent)] transition-colors"
   >
     {title}
   </h3>
 
-  <p class="text-[color:var(--color-ash)] text-sm leading-relaxed">
+  <p
+    class="text-sm leading-relaxed flex-1"
+    style="color: var(--accent); opacity: 0.85; font-weight: 500;"
+  >
     {tagline}
   </p>
+
+  <!-- Bottom CTA cue -->
+  <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--color-ink)]">
+    {openLabel}
+    <span
+      class="inline-block transition-transform group-hover:translate-x-1"
+      aria-hidden="true"
+    >→</span>
+  </div>
 </a>

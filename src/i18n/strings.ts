@@ -19,7 +19,9 @@ export const strings = {
       heroSub:
         'Dix parcours pour découvrir des idées de niveau universitaire — Python, quantique, apprentissage automatique, renforcement, topologie des données, réseaux, probabilités, calcul, cryptographie, IA générative — avec des exemples bébé, des visuels, et une interactivité directe dans le navigateur.',
       ctaExplore: 'Explorer les parcours',
+      ctaStart: 'Commencer',
       ctaPhilosophy: 'Notre approche',
+      openTrack: 'Ouvrir le parcours',
       statParcours: 'parcours ouverts',
       statModules: 'micro-modules en ligne',
       statLanguages: 'langues (FR + EN)',
@@ -98,7 +100,9 @@ export const strings = {
       heroSub:
         'Ten tracks to meet university-grade ideas — Python, quantum, machine learning, reinforcement, topology of data, networks, probability, calculus, cryptography, generative AI — with baby examples, visuals, and in-browser interactivity.',
       ctaExplore: 'Explore the tracks',
+      ctaStart: 'Start now',
       ctaPhilosophy: 'Our approach',
+      openTrack: 'Open the track',
       statParcours: 'open tracks',
       statModules: 'micro-modules live',
       statLanguages: 'languages (FR + EN)',
