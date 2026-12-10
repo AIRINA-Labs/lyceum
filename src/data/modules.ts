@@ -13,6 +13,26 @@ export interface MicroModule {
  * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
  */
 export const modulesByParcours: Record<string, MicroModule[]> = {
+  python: [
+    {
+      order: 1,
+      slug: 'premier-programme',
+      title: { fr: 'Faire parler un ordinateur' },
+      summary: {
+        fr: 'Un programme, c’est un ordre écrit que la machine suit à la lettre. On en écrit un en 4 lignes et on le lance — pour de vrai, dans ton navigateur.',
+      },
+      durationMin: 10,
+    },
+    {
+      order: 2,
+      slug: 'decider-repeter',
+      title: { fr: 'Décider et répéter' },
+      summary: {
+        fr: 'Comment faire 1000 choses sans écrire 1000 lignes ? En apprenant à l’ordinateur à décider (si… sinon…) et à répéter (boucles). On compte les nombres premiers sous 20.',
+      },
+      durationMin: 12,
+    },
+  ],
   ml: [
     {
       order: 1,

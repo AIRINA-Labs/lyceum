@@ -1,0 +1,188 @@
+---
+/**
+ * PyCell — a Python cell that actually runs in the browser.
+ *
+ * Uses Pyodide (CPython compiled to WebAssembly) loaded from the jsdelivr CDN
+ * on first "Run" click. The Pyodide runtime is cached on window for subsequent
+ * cells on the same page — so Module 2's cells don't re-pay the download cost
+ * after Module 1 warmed it up.
+ *
+ * No server, no auth, no telemetry. Code never leaves the browser.
+ */
+interface Props {
+  /** Starter code shown in the editor */
+  code: string;
+  /** Visible lines before scroll (6 is comfortable for most baby examples) */
+  rows?: number;
+  /** Optional caption shown under the cell */
+  caption?: string;
+  /** Unique id for this cell on the page (auto-generated if omitted) */
+  id?: string;
+}
+
+const {
+  code,
+  rows = 6,
+  caption,
+  id = `py-${Math.random().toString(36).slice(2, 10)}`,
+} = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] overflow-hidden"
+  data-pycell-id={id}
+>
+  <!-- Toolbar -->
+  <div class="flex items-center justify-between gap-3 px-4 py-2 bg-[color:var(--color-mist)]/40 border-b border-[color:var(--color-mist)]">
+    <span class="flex items-center gap-2 text-xs font-medium text-[color:var(--color-ash)]">
+      <span class="w-2 h-2 rounded-full bg-[color:var(--color-teal)]"></span>
+      Python
+    </span>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-action="run"
+        class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-3 py-1 text-xs font-medium hover:bg-[color:var(--color-berry)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        ▶ Lancer
+      </button>
+      <button
+        type="button"
+        data-action="reset"
+        class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-3 py-1 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+        title="Revenir au code d'origine"
+      >
+        ↺
+      </button>
+    </div>
+  </div>
+
+  <!-- Editor -->
+  <textarea
+    data-pycell-editor
+    data-initial={code}
+    rows={rows}
+    spellcheck="false"
+    autocapitalize="off"
+    autocorrect="off"
+    class="block w-full font-mono text-sm leading-[1.55] p-4 bg-[color:var(--color-paper)] text-[color:var(--color-ink)] outline-none resize-y"
+    style="tab-size: 4;"
+  >{code}</textarea>
+
+  <!-- Status strip -->
+  <div
+    data-pycell-status
+    class="hidden px-4 py-2 border-t border-[color:var(--color-mist)] bg-[color:var(--color-amber-soft)]/50 text-xs text-[color:var(--color-amber)] font-medium"
+  ></div>
+
+  <!-- Output -->
+  <pre
+    data-pycell-output
+    class="hidden px-4 py-3 border-t border-[color:var(--color-mist)] bg-[color:var(--color-ink)] text-[color:var(--color-cream)] font-mono text-sm leading-[1.55] overflow-x-auto whitespace-pre-wrap"
+  ></pre>
+
+  {caption && (
+    <figcaption class="px-4 py-2 border-t border-[color:var(--color-mist)] text-xs text-[color:var(--color-ash)] italic">
+      {caption}
+    </figcaption>
+  )}
+</figure>
+
+<script>
+  // ---- Shared Pyodide loader (one per page) --------------------------------
+  const PYODIDE_VERSION = 'v0.27.0';
+  const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full`;
+
+  declare global {
+    interface Window {
+      __lyceumPyodide?: Promise<any>;
+      loadPyodide?: (opts: { indexURL: string }) => Promise<any>;
+    }
+  }
+
+  function loadPyodideOnce(): Promise<any> {
+    if (window.__lyceumPyodide) return window.__lyceumPyodide;
+
+    window.__lyceumPyodide = (async () => {
+      // Inject the CDN script tag once
+      if (!window.loadPyodide) {
+        await new Promise<void>((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = `${PYODIDE_CDN}/pyodide.js`;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Pyodide script failed to load'));
+          document.head.appendChild(s);
+        });
+      }
+      const pyodide = await window.loadPyodide!({ indexURL: `${PYODIDE_CDN}/` });
+      return pyodide;
+    })();
+
+    return window.__lyceumPyodide;
+  }
+
+  // ---- Per-cell wiring -----------------------------------------------------
+  const cells = document.querySelectorAll<HTMLElement>('[data-pycell-id]');
+  cells.forEach((cell) => {
+    const editor = cell.querySelector<HTMLTextAreaElement>('[data-pycell-editor]')!;
+    const initial = editor.getAttribute('data-initial') ?? '';
+    const runBtn = cell.querySelector<HTMLButtonElement>('[data-action="run"]')!;
+    const resetBtn = cell.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+    const outputEl = cell.querySelector<HTMLPreElement>('[data-pycell-output]')!;
+    const statusEl = cell.querySelector<HTMLDivElement>('[data-pycell-status]')!;
+
+    function setStatus(msg: string | null) {
+      if (msg) {
+        statusEl.textContent = msg;
+        statusEl.classList.remove('hidden');
+      } else {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+      }
+    }
+
+    function setOutput(text: string, isError = false) {
+      outputEl.textContent = text;
+      outputEl.classList.remove('hidden');
+      if (isError) {
+        outputEl.classList.add('text-[color:var(--color-amber-soft)]');
+      } else {
+        outputEl.classList.remove('text-[color:var(--color-amber-soft)]');
+      }
+    }
+
+    resetBtn.addEventListener('click', () => {
+      editor.value = initial;
+      setOutput('');
+      outputEl.classList.add('hidden');
+      setStatus(null);
+    });
+
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      setStatus('Python s’initialise… (une seule fois par page)');
+      try {
+        const pyodide = await loadPyodideOnce();
+        setStatus(null);
+
+        // Fresh stdout/stderr capture for this run
+        const buf: string[] = [];
+        pyodide.setStdout({ batched: (s: string) => buf.push(s) });
+        pyodide.setStderr({ batched: (s: string) => buf.push(s) });
+
+        try {
+          await pyodide.runPythonAsync(editor.value);
+          setOutput(buf.join('\n') || '(aucune sortie)');
+        } catch (err: any) {
+          const msg = err?.message ?? String(err);
+          setOutput(buf.join('\n') + '\n' + msg, true);
+        }
+      } catch (e: any) {
+        setStatus(null);
+        setOutput(`Impossible de charger Python : ${e?.message ?? e}`, true);
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  });
+</script>

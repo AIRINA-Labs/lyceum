@@ -1,0 +1,130 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'premier-programme';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Qu'est-ce qu'un programme ? Un ordre, écrit, que la machine suit <em>à la lettre</em>.
+    <br />
+    Essayons.
+  </BigQuestion>
+
+  <p>
+    Le bloc ci-dessous est un vrai interpréteur Python. Il tourne <strong>dans ton navigateur</strong> —
+    rien n'est envoyé sur Internet, aucun compte à créer. Appuie sur <em>Lancer</em>.
+  </p>
+
+  <PyCell code={`print("bonjour, le monde")`} caption="Lance, puis essaie de changer le texte entre les guillemets." />
+
+  <p>
+    La fonction <code>print</code> affiche ce que tu lui donnes. C'est le « faire parler » du titre.
+    Ça marche aussi pour des chiffres :
+  </p>
+
+  <PyCell code={`print(2 + 3)
+print(2 * 3)
+print(2 ** 10)`} caption="Python est une calculatrice qui t'obéit. L'opérateur ** signifie 'puissance'." />
+
+  <BabyExample label="Donner un nom à un résultat">
+    <p>
+      En maths, on écrit <code>x = 5</code> pour dire « <em>appelle x le nombre 5</em> ». Python fait
+      pareil. On appelle ça une <strong>variable</strong>.
+    </p>
+    <PyCell code={`age = 15
+print(age)
+print(age + 10)`} />
+    <p>
+      Une fois que la variable <code>age</code> vaut 15, on peut l'utiliser partout où on veut 15.
+      Change <code>15</code> en <code>20</code> et relance — toutes les lignes suivent.
+    </p>
+  </BabyExample>
+
+  <p>
+    Il y a plusieurs <strong>types</strong> de valeurs. Deux pour commencer : les nombres et les textes
+    (qu'on appelle des <em>chaînes de caractères</em>, entourées de guillemets).
+  </p>
+
+  <QuickCheck prompt='Que va afficher le code "print("2" + "3")" ? (attention : les guillemets sont là exprès)'>
+    <p>
+      Il affiche <code>23</code>, pas <code>5</code>. Avec les guillemets, <code>"2"</code> et
+      <code>"3"</code> sont des <strong>textes</strong>, pas des nombres. Le <code>+</code> entre deux
+      textes les colle bout à bout. Sans les guillemets, <code>2 + 3</code> aurait donné <code>5</code>.
+    </p>
+    <p>C'est une des erreurs classiques du débutant. Le type de la variable change tout.</p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Variables, types, instructions">
+    <p>Un programme Python, au niveau le plus simple, c'est une suite d'<strong>instructions</strong> :</p>
+    <ul>
+      <li><strong>Affectation</strong> — donner un nom à une valeur : <code>nom = valeur</code></li>
+      <li><strong>Expression</strong> — calcul qui produit une valeur : <code>2 + 3</code>, <code>age * 2</code></li>
+      <li><strong>Appel de fonction</strong> — exécuter une action : <code>print(...)</code>, <code>len(...)</code></li>
+    </ul>
+    <p>Chaque valeur a un <strong>type</strong>. Les quatre types de base :</p>
+    <ul>
+      <li><code>int</code> — nombre entier : <code>7</code>, <code>-3</code>, <code>42</code></li>
+      <li><code>float</code> — nombre à virgule : <code>3.14</code>, <code>-0.5</code></li>
+      <li><code>str</code> — texte (entre guillemets) : <code>"bonjour"</code></li>
+      <li><code>bool</code> — vrai ou faux : <code>True</code>, <code>False</code></li>
+    </ul>
+    <p>
+      On verra les types composés (listes, dictionnaires) et les <strong>fonctions</strong> dans les
+      modules suivants.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={5}>
+    <p>
+      Modifie le code ci-dessous pour qu'il affiche <strong>trois lignes</strong> : ton prénom, ton âge,
+      et le nombre d'années avant tes 100 ans. Utilise au moins deux variables.
+    </p>
+    <PyCell code={`prenom = "..."
+age = 0
+
+# à toi de compléter`} rows={8} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/decider-repeter/`} linkLabel="Module suivant →">
+    <p>
+      Pour l'instant, tes programmes exécutent les lignes <em>une après l'autre</em>, dans l'ordre.
+      Ce qui rend la programmation vraiment utile, c'est quand on peut dire à l'ordinateur <strong>si
+      quelque chose, alors fais ceci</strong>, et <strong>répète ça jusqu'à ce que</strong>. C'est le
+      cœur du module suivant.
+    </p>
+    <p>
+      À la fac, ce qu'on apprend ici est la base de toute l'informatique : variables, types, et le
+      <strong>modèle d'exécution séquentielle</strong>. On creusera la mémoire et le temps d'exécution
+      des programmes en cours d'algorithmique en L1.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

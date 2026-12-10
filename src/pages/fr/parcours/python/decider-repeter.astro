@@ -1,0 +1,163 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'decider-repeter';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+>
+
+  <BigQuestion>
+    Comment faire 1000 choses sans écrire 1000 lignes ?
+    <br />
+    En apprenant deux super-pouvoirs : <em>décider</em>, et <em>répéter</em>.
+  </BigQuestion>
+
+  <p>
+    Dans le module précédent, le code tournait du haut vers le bas, une ligne après l'autre. Pour
+    résoudre un vrai problème, il faut deux choses de plus : le programme doit pouvoir <strong>choisir
+    son chemin</strong> en fonction de ce qu'il voit, et pouvoir <strong>boucler</strong> tant qu'une
+    condition reste vraie.
+  </p>
+
+  <BabyExample label="Décider : la pluie ou pas">
+    <PyCell code={`temperature = 12
+
+if temperature < 15:
+    print("Prends une veste.")
+else:
+    print("Un t-shirt suffit.")`} rows={7} />
+    <p>
+      Le mot <code>if</code> veut dire <em>si</em>. Si la condition est vraie, le bloc <strong>indenté
+      en dessous</strong> s'exécute. Sinon, c'est le bloc <code>else</code>. Change
+      <code>temperature</code> et relance pour voir les deux chemins.
+    </p>
+    <p>
+      En Python, l'indentation n'est pas décorative — elle définit où un bloc commence et où il finit.
+      C'est particulier au Python ; d'autres langages utilisent des accolades <code>{"{...}"}</code>.
+    </p>
+  </BabyExample>
+
+  <p>Maintenant le deuxième super-pouvoir : <strong>répéter</strong>.</p>
+
+  <BabyExample label="Répéter : afficher 0, 1, 2, 3, 4">
+    <PyCell code={`for i in range(5):
+    print(i)`} rows={4} />
+    <p>
+      <code>range(5)</code> produit la suite <code>0, 1, 2, 3, 4</code>. À chaque tour, la variable
+      <code>i</code> prend la valeur suivante, et le bloc indenté s'exécute. Cinq exécutions, trois
+      lignes de code écrites.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Et si on voulait afficher 1, 2, 3, 4, 5 au lieu de 0 à 4 ? Deux manières au moins.">
+    <p>Deux solutions typiques :</p>
+    <p>
+      <strong>1.</strong> <code>range(1, 6)</code> — tu peux donner un début et une fin à <code>range</code>.
+      Attention : la fin n'est pas incluse. <code>range(1, 6)</code> → <code>1, 2, 3, 4, 5</code>.
+    </p>
+    <p>
+      <strong>2.</strong> Garder <code>range(5)</code> et afficher <code>i + 1</code> au lieu de
+      <code>i</code>.
+    </p>
+    <p>Les deux fonctionnent. Teste dans un bloc Python ci-dessus pour vérifier.</p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Conditions et boucles">
+    <p>Deux structures de contrôle qui apparaissent dans <strong>tous les langages de programmation</strong> :</p>
+    <p><strong>Condition :</strong></p>
+    <pre><code>if condition:
+    # bloc exécuté si condition est vraie
+elif autre_condition:
+    # sinon, si autre_condition est vraie
+else:
+    # sinon</code></pre>
+    <p><strong>Boucle <code>for</code> :</strong> itère sur une suite finie.</p>
+    <pre><code>for variable in séquence:
+    # bloc exécuté une fois par élément</code></pre>
+    <p><strong>Boucle <code>while</code> :</strong> itère tant qu'une condition reste vraie.</p>
+    <pre><code>while condition:
+    # bloc exécuté tant que condition est vraie</code></pre>
+    <p>
+      Les opérateurs de comparaison : <code>==</code> (égal), <code>!=</code> (différent),
+      <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. Combiner avec
+      <code>and</code>, <code>or</code>, <code>not</code>.
+    </p>
+  </FormalBox>
+
+  <p>Mettons tout ensemble. Voici un premier vrai programme utile : compter les nombres premiers sous 20.</p>
+
+  <PyCell code={`def est_premier(n):
+    if n < 2:
+        return False
+    for d in range(2, n):
+        if n % d == 0:
+            return False
+    return True
+
+for n in range(2, 20):
+    if est_premier(n):
+        print(n)`} rows={12} caption="Lis le code à voix haute : 'si n est inférieur à 2, retourner Faux ; sinon, pour chaque diviseur possible…'" />
+
+  <p>
+    On a utilisé une <strong>fonction</strong> (<code>def est_premier(n):</code>) pour ranger la
+    logique « est-ce que ce nombre est premier ? » dans une boîte réutilisable. On la verra en détail
+    dans le module 3.
+  </p>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>Modifie le programme pour afficher les nombres premiers jusqu'à <strong>50</strong> (pas 20).</li>
+      <li>Puis affiche-les <strong>séparés par des virgules</strong> sur une seule ligne, avec quelque chose comme <code>print(n, end=", ")</code>.</li>
+      <li>
+        <strong>FizzBuzz, un classique.</strong> Pour chaque nombre de 1 à 30, affiche :
+        <code>Fizz</code> s'il est divisible par 3, <code>Buzz</code> s'il est divisible par 5,
+        <code>FizzBuzz</code> s'il est divisible par les deux, sinon le nombre lui-même.
+      </li>
+    </ol>
+    <PyCell code={`# FizzBuzz ici
+for n in range(1, 31):
+    # à toi
+    pass`} rows={8} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Voir le parcours ML">
+    <p>
+      Un programme qui calcule et qui décide, c'est déjà beaucoup. Mais la vraie puissance arrive
+      quand on manipule des <strong>listes</strong> et des <strong>dictionnaires</strong>, qu'on
+      définit ses propres <strong>fonctions</strong>, et qu'on utilise des bibliothèques comme
+      <code>numpy</code> ou <code>matplotlib</code>. C'est l'objet des modules suivants de ce parcours.
+    </p>
+    <p>
+      À la fac, ces deux structures (<code>if</code>, boucles) sont le point de départ de
+      l'<strong>algorithmique</strong> : comment écrire un algorithme correct et efficace, comment
+      prouver qu'il termine, comment estimer son coût en temps. En L1, on y consacre tout un semestre.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
