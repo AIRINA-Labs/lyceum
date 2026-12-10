@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource-variable/jetbrains-mono";
 
 /*
  * Lyceum design tokens.
@@ -20,10 +23,10 @@
   --color-ash: #64748b;         /* slate-500, secondary text */
   --color-mist: #e2e8f0;        /* slate-200, borders + rules */
 
-  /* typography */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* typography — self-hosted via @fontsource (RGPD-safe, no third-party fetch) */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* type scale */
   --text-step--1: clamp(0.83rem, 0.79rem + 0.2vw, 0.94rem);
