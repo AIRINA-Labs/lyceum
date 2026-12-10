@@ -13,6 +13,17 @@ export interface MicroModule {
  * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
  */
 export const modulesByParcours: Record<string, MicroModule[]> = {
+  quantum: [
+    {
+      order: 1,
+      slug: 'piece-qui-hesite',
+      title: { fr: 'Un qubit, c’est une pièce qui hésite' },
+      summary: {
+        fr: 'Une pièce qu’on vient de lancer en l’air n’est ni pile ni face : elle hésite. Un qubit, c’est ça, mais écrit en maths — et on le fait s’effondrer sur 0 ou 1 par la mesure.',
+      },
+      durationMin: 12,
+    },
+  ],
   python: [
     {
       order: 1,

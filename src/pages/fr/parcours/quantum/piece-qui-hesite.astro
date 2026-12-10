@@ -1,0 +1,155 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import QubitWidget from '~/components/widgets/QubitWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'quantum';
+const moduleSlug = 'piece-qui-hesite';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu lances une pièce. Pendant qu'elle tourne en l'air, elle n'est pas pile. Pas face. Elle <em>hésite</em>.
+    <br />
+    Un ordinateur normal ne sait pas gérer cet entre-deux. Un ordinateur quantique en fait sa force.
+  </BigQuestion>
+
+  <p>
+    Dans un ordinateur normal, l'unité d'information s'appelle un <strong>bit</strong>. Un bit vaut
+    soit 0, soit 1. Jamais entre. C'est comme un interrupteur allumé ou éteint, sans nuance.
+  </p>
+
+  <p>
+    Un ordinateur quantique travaille avec des <strong>qubits</strong>. Un qubit, tant qu'on ne le
+    regarde pas, peut être <em>un peu 0 et un peu 1 en même temps</em>. Comme la pièce en l'air.
+    Quand on <strong>mesure</strong>, le qubit se décide : on obtient 0 ou 1, selon des probabilités
+    qu'on peut régler.
+  </p>
+
+  <p>
+    Dans le widget ci-dessous, la boule se promène entre |0⟩ (en haut) et |1⟩ (en bas). Plus elle
+    est haute, plus on a de chances d'obtenir 0 à la mesure. En bas, c'est 1. Entre les deux, c'est
+    un mélange.
+  </p>
+
+  <QubitWidget id="q-module1" />
+
+  <p>
+    Les barres à droite montrent les deux probabilités en direct. Essaie trois positions
+    remarquables :
+  </p>
+
+  <BabyExample label="Trois positions à connaître">
+    <ol>
+      <li>
+        <strong>Tout en haut</strong> : la boule sur |0⟩, P(0) = 1, P(1) = 0. Mesure autant de fois
+        que tu veux — tu obtiens toujours 0. C'est juste un bit classique.
+      </li>
+      <li>
+        <strong>Tout en bas</strong> : sur |1⟩. Toujours 1 à la mesure.
+      </li>
+      <li>
+        <strong>Au milieu</strong> : moitié-moitié. Appuie sur <em>100 mesures</em>. Tu devrais voir
+        à peu près 50 fois 0 et 50 fois 1 — jamais exactement 50-50, mais toujours proche.
+      </li>
+    </ol>
+    <p>
+      La position « milieu » est spéciale. Elle s'appelle <strong>superposition</strong> : le qubit
+      est à la fois 0 et 1, avec des probabilités égales. C'est elle qui donne aux ordinateurs
+      quantiques leur puissance.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Si tu lis P(0) = 0,9 dans le widget, qu'est-ce que P(1) vaut, sans regarder ?">
+    <p>
+      <strong>P(1) = 0,1</strong>. Puisque la mesure donne forcément 0 ou 1 (pas de troisième
+      option), les deux probabilités doivent additionner à 1. C'est la même règle que pour une
+      pièce classique, sauf qu'ici les probabilités sont réglables en continu.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — L'état d'un qubit">
+    <p>
+      Mathématiquement, un qubit s'écrit :
+    </p>
+    <Math display tex={String.raw`|\psi\rangle \;=\; \alpha\, |0\rangle \,+\, \beta\, |1\rangle`} />
+    <p>
+      où <Math tex={String.raw`\alpha`} /> et <Math tex={String.raw`\beta`} /> sont deux nombres
+      appelés <strong>amplitudes</strong>. Les probabilités de mesure sont les amplitudes <em>au
+      carré</em> :
+    </p>
+    <Math display tex={String.raw`P(0) = \alpha^2, \qquad P(1) = \beta^2, \qquad \alpha^2 + \beta^2 = 1`} />
+    <p>
+      Dans le widget, on paramètre la position par un angle
+      <Math tex={String.raw`\theta`} /> (en degrés sous la formule) avec
+      <Math tex={String.raw`\alpha = \cos(\theta/2)`} /> et
+      <Math tex={String.raw`\beta = \sin(\theta/2)`} />. L'identité trigonométrique
+      <Math tex={String.raw`\cos^2 + \sin^2 = 1`} /> garantit automatiquement que
+      <Math tex={String.raw`\alpha^2 + \beta^2 = 1`} />.
+    </p>
+    <p>
+      <strong>Ce qu'on ne dit pas encore :</strong> les vraies amplitudes quantiques sont des
+      nombres <em>complexes</em>, pas réels. Mais pour la mesure sur la base |0⟩, |1⟩, seul le
+      module compte. On verra la phase (la partie complexe) dans le module suivant.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={5}>
+    <ol>
+      <li>
+        Trouve la position du curseur qui donne environ <strong>P(1) = 0,25</strong>. Vérifie en
+        lançant 100 mesures : tu devrais voir à peu près 25 fois 1 et 75 fois 0.
+      </li>
+      <li>
+        <strong>Pourquoi</strong> la fréquence réelle sur 100 mesures n'est-elle presque jamais
+        exactement 25 ? Et si on lançait 10 000 mesures ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pour obtenir P(1) = 0,25, quelle valeur de θ faut-il
+        théoriquement ? (Astuce : <Math tex={String.raw`\sin^2(\theta/2) = 0{,}25`} /> se résout à la
+        main.)
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/quantum/`} linkLabel="Voir le parcours Quantum">
+    <p>
+      Ce qu'on vient de voir, c'est <strong>un</strong> qubit, avec une amplitude réelle. Les vraies
+      capacités des ordinateurs quantiques apparaissent quand on combine <em>plusieurs</em> qubits
+      (intrication quantique) et qu'on leur applique des <em>portes quantiques</em> qui jouent avec
+      la phase complexe. L'algorithme de Grover, celui de Shor, viennent de là.
+    </p>
+    <p>
+      À la fac, tout ça se formalise en <strong>algèbre linéaire sur ℂ²</strong>. Un qubit, c'est un
+      vecteur de longueur 1 dans un espace vectoriel complexe de dimension 2. Les portes quantiques
+      sont des matrices unitaires. Si les équations différentielles ne te font pas peur, tu as déjà
+      les outils pour comprendre le cœur du sujet en L2.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -1,0 +1,301 @@
+---
+/**
+ * QubitWidget — interactive single-qubit visualization.
+ *
+ * The user drags a ball on a vertical track (top = |0⟩, bottom = |1⟩).
+ * The angle θ ∈ [0, π] parameterizes a real-amplitude state
+ *   |ψ⟩ = cos(θ/2) |0⟩ + sin(θ/2) |1⟩
+ * (phase φ is deferred to module 2).
+ *
+ * Two probability bars (|α|², |β|²) update live.
+ * "Mesurer" collapses the state to 0 or 1 with the shown probabilities.
+ * "100 mesures" runs 100 independent measurements and builds a histogram.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `q-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-qubit-id={id}
+>
+  <div class="flex flex-col sm:flex-row gap-6 items-start">
+    <!-- Qubit dial (SVG) -->
+    <div class="shrink-0 mx-auto">
+      <svg
+        viewBox="0 0 340 320"
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-[280px] sm:w-[320px] h-auto select-none touch-none"
+        aria-label="Qubit visualization"
+        data-qubit-svg
+      >
+        <!-- State track (|0⟩ at top to |1⟩ at bottom) -->
+        <defs>
+          <linearGradient id={`${id}-grad`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--color-berry)" />
+            <stop offset="1" stop-color="var(--color-teal)" />
+          </linearGradient>
+        </defs>
+
+        <rect x="65" y="40" width="20" height="240" rx="10" fill={`url(#${id}-grad)`} opacity="0.25" />
+
+        <!-- Top and bottom labels -->
+        <text x="75" y="24" text-anchor="middle" font-family="var(--font-serif)" font-size="20" fill="var(--color-berry)">|0⟩</text>
+        <text x="75" y="305" text-anchor="middle" font-family="var(--font-serif)" font-size="20" fill="var(--color-teal)">|1⟩</text>
+
+        <!-- Draggable handle -->
+        <circle data-qubit-handle cx="75" cy="55" r="14" fill="var(--color-ink)" stroke="var(--color-cream)" stroke-width="3" class="cursor-ns-resize" />
+
+        <!-- Probability bars -->
+        <g font-family="var(--font-mono)" font-size="11" fill="var(--color-ash)">
+          <!-- P(0) -->
+          <rect x="155" y="40" width="50" height="240" rx="4" fill="var(--color-mist)" opacity="0.5" />
+          <rect data-qubit-bar0 x="155" y="40" width="50" height="240" rx="4" fill="var(--color-berry)" />
+          <text x="180" y="300" text-anchor="middle" fill="var(--color-berry)" font-weight="700">P(0)</text>
+          <text data-qubit-p0 x="180" y="316" text-anchor="middle">0.00</text>
+
+          <!-- P(1) -->
+          <rect x="225" y="40" width="50" height="240" rx="4" fill="var(--color-mist)" opacity="0.5" />
+          <rect data-qubit-bar1 x="225" y="280" width="50" height="0" rx="4" fill="var(--color-teal)" />
+          <text x="250" y="300" text-anchor="middle" fill="var(--color-teal)" font-weight="700">P(1)</text>
+          <text data-qubit-p1 x="250" y="316" text-anchor="middle">0.00</text>
+        </g>
+
+        <!-- Measurement flash (shows briefly on measure) -->
+        <text data-qubit-flash x="300" y="165" text-anchor="middle" font-family="var(--font-serif)" font-size="52" fill="var(--color-amber)" opacity="0"></text>
+      </svg>
+    </div>
+
+    <!-- State + controls -->
+    <div class="flex-1 min-w-0 w-full">
+      <!-- Live state formula (plain HTML, no live KaTeX) -->
+      <div class="rounded-md bg-[color:var(--color-mist)]/40 px-4 py-3 font-mono text-sm leading-relaxed">
+        <span class="text-[color:var(--color-ash)]">|ψ⟩ = </span>
+        <span data-qubit-alpha class="text-[color:var(--color-berry)]">1.00</span>
+        <span class="text-[color:var(--color-ink)]"> · |0⟩  +  </span>
+        <span data-qubit-beta class="text-[color:var(--color-teal)]">0.00</span>
+        <span class="text-[color:var(--color-ink)]"> · |1⟩</span>
+        <div class="text-xs text-[color:var(--color-ash)] mt-2">
+          θ = <span data-qubit-theta>0°</span>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-action="measure"
+          class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-medium hover:bg-[color:var(--color-berry)] transition-colors"
+        >
+          ⚡ Mesurer
+        </button>
+        <button
+          type="button"
+          data-action="measure100"
+          class="rounded-md border border-[color:var(--color-amber)] text-[color:var(--color-amber)] px-4 py-2 text-xs font-medium hover:bg-[color:var(--color-amber-soft)] transition-colors"
+        >
+          100 mesures
+        </button>
+        <button
+          type="button"
+          data-action="reset"
+          class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-4 py-2 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+        >
+          Reset
+        </button>
+      </div>
+
+      <!-- Measurement history -->
+      <div class="mt-4 rounded-md border border-[color:var(--color-mist)] px-4 py-3 text-sm">
+        <div class="flex items-center justify-between text-xs text-[color:var(--color-ash)] font-medium mb-2">
+          <span>Mesures cumulées</span>
+          <button
+            type="button"
+            data-action="clearhist"
+            class="text-[color:var(--color-ash)] hover:text-[color:var(--color-berry)] underline decoration-dotted"
+          >
+            vider
+          </button>
+        </div>
+        <div class="font-mono text-[color:var(--color-ink)]">
+          <div class="flex items-baseline justify-between">
+            <span>0 obtenu</span>
+            <span><strong data-qubit-count0>0</strong> fois</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span>1 obtenu</span>
+            <span><strong data-qubit-count1>0</strong> fois</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-2 pt-2 border-t border-[color:var(--color-mist)] text-xs text-[color:var(--color-ash)]">
+            <span>Total</span>
+            <span data-qubit-total>0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Fais glisser la boule entre <strong>|0⟩</strong> et <strong>|1⟩</strong>. Les barres montrent les probabilités d'obtenir chaque résultat si on mesure le qubit. Puis clique sur <em>Mesurer</em> et observe.
+  </figcaption>
+</figure>
+
+<script>
+  const widgets = document.querySelectorAll<HTMLElement>('[data-qubit-id]');
+
+  // Track geometry (matches the SVG above)
+  const TRACK = { top: 40, bottom: 280, x: 75 };
+
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-qubit-svg]')!;
+    const handle = root.querySelector<SVGCircleElement>('[data-qubit-handle]')!;
+    const bar0 = root.querySelector<SVGRectElement>('[data-qubit-bar0]')!;
+    const bar1 = root.querySelector<SVGRectElement>('[data-qubit-bar1]')!;
+    const p0Text = root.querySelector<SVGTextElement>('[data-qubit-p0]')!;
+    const p1Text = root.querySelector<SVGTextElement>('[data-qubit-p1]')!;
+    const flash = root.querySelector<SVGTextElement>('[data-qubit-flash]')!;
+    const alphaOut = root.querySelector<HTMLElement>('[data-qubit-alpha]')!;
+    const betaOut = root.querySelector<HTMLElement>('[data-qubit-beta]')!;
+    const thetaOut = root.querySelector<HTMLElement>('[data-qubit-theta]')!;
+    const count0Out = root.querySelector<HTMLElement>('[data-qubit-count0]')!;
+    const count1Out = root.querySelector<HTMLElement>('[data-qubit-count1]')!;
+    const totalOut = root.querySelector<HTMLElement>('[data-qubit-total]')!;
+
+    const btnMeasure = root.querySelector<HTMLButtonElement>('[data-action="measure"]')!;
+    const btn100 = root.querySelector<HTMLButtonElement>('[data-action="measure100"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+    const btnClear = root.querySelector<HTMLButtonElement>('[data-action="clearhist"]')!;
+
+    // State
+    let theta = 0; // 0 → |0⟩,  π → |1⟩
+    let count0 = 0;
+    let count1 = 0;
+
+    function pxFromTheta(t: number) {
+      return TRACK.top + ((t / Math.PI) * (TRACK.bottom - TRACK.top));
+    }
+
+    function redraw() {
+      const alpha = Math.cos(theta / 2);
+      const beta = Math.sin(theta / 2);
+      const p0 = alpha * alpha;
+      const p1 = beta * beta;
+
+      // Handle
+      handle.setAttribute('cy', pxFromTheta(theta).toFixed(2));
+
+      // Bars
+      const barH = TRACK.bottom - TRACK.top;
+      const h0 = barH * p0;
+      const h1 = barH * p1;
+      bar0.setAttribute('y', String(TRACK.bottom - h0));
+      bar0.setAttribute('height', String(h0));
+      bar1.setAttribute('y', String(TRACK.bottom - h1));
+      bar1.setAttribute('height', String(h1));
+
+      // Text readouts
+      p0Text.textContent = p0.toFixed(2);
+      p1Text.textContent = p1.toFixed(2);
+      alphaOut.textContent = alpha.toFixed(2);
+      betaOut.textContent = beta.toFixed(2);
+      thetaOut.textContent = `${((theta * 180) / Math.PI).toFixed(0)}°`;
+    }
+
+    function updateHistogram() {
+      count0Out.textContent = String(count0);
+      count1Out.textContent = String(count1);
+      totalOut.textContent = String(count0 + count1);
+    }
+
+    function flashResult(result: 0 | 1) {
+      flash.textContent = String(result);
+      flash.setAttribute('opacity', '1');
+      // Fade out
+      let o = 1;
+      const step = () => {
+        o -= 0.025;
+        flash.setAttribute('opacity', String(Math.max(0, o)));
+        if (o > 0) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function measureOnce(): 0 | 1 {
+      const beta = Math.sin(theta / 2);
+      const p1 = beta * beta;
+      return Math.random() < p1 ? 1 : 0;
+    }
+
+    // ---- Dragging --------------------------------------------------------
+    function screenYToTheta(evtClientY: number): number {
+      const rect = svg.getBoundingClientRect();
+      const scale = 320 / rect.height; // viewBox height is 320
+      const svgY = (evtClientY - rect.top) * scale;
+      const y = Math.max(TRACK.top, Math.min(TRACK.bottom, svgY));
+      return ((y - TRACK.top) / (TRACK.bottom - TRACK.top)) * Math.PI;
+    }
+
+    let dragging = false;
+    handle.addEventListener('pointerdown', (e) => {
+      handle.setPointerCapture(e.pointerId);
+      dragging = true;
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      theta = screenYToTheta(e.clientY);
+      redraw();
+    });
+    const endDrag = (e: PointerEvent) => {
+      dragging = false;
+      try { handle.releasePointerCapture(e.pointerId); } catch {}
+    };
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    // Tap on the track also moves the handle
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.target === handle) return;
+      const rect = svg.getBoundingClientRect();
+      const scale = 340 / rect.width; // viewBox width
+      const svgX = (e.clientX - rect.left) * scale;
+      // Only respond to clicks near the track (x in [55, 95])
+      if (svgX < 55 || svgX > 95) return;
+      theta = screenYToTheta(e.clientY);
+      redraw();
+    });
+
+    // ---- Buttons ---------------------------------------------------------
+    btnMeasure.addEventListener('click', () => {
+      const r = measureOnce();
+      if (r === 0) count0++; else count1++;
+      flashResult(r);
+      updateHistogram();
+    });
+
+    btn100.addEventListener('click', () => {
+      for (let i = 0; i < 100; i++) {
+        if (measureOnce() === 0) count0++; else count1++;
+      }
+      updateHistogram();
+    });
+
+    btnReset.addEventListener('click', () => {
+      theta = 0;
+      redraw();
+    });
+
+    btnClear.addEventListener('click', () => {
+      count0 = 0;
+      count1 = 0;
+      updateHistogram();
+    });
+
+    // Initial render
+    redraw();
+    updateHistogram();
+  });
+</script>
