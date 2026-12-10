@@ -4,6 +4,8 @@ import ParcoursIcon from './ParcoursIcon.astro';
 interface Props {
   order: number;
   slug: string;
+  /** Canonical FR slug used as localStorage progress prefix. */
+  parcoursKey: string;
   iconName:
     | 'python'
     | 'quantum'
@@ -26,7 +28,7 @@ interface Props {
   lang?: 'fr' | 'en';
 }
 
-const { order, iconName, title, tagline, domain, accent, href, moduleCount = 0, lang = 'fr' } = Astro.props;
+const { order, parcoursKey, iconName, title, tagline, domain, accent, href, moduleCount = 0, lang = 'fr' } = Astro.props;
 
 const accentColor: Record<Props['accent'], string> = {
   berry: 'var(--color-berry)',
@@ -52,12 +54,20 @@ const moduleLabel = hasModules
     : 'Soon';
 
 const openLabel = lang === 'fr' ? 'Ouvrir le parcours' : 'Open the track';
+const progressWord = lang === 'fr' ? 'Ton avancée' : 'Your progress';
+const doneLabel = (n: number, total: number) =>
+  lang === 'fr'
+    ? `${n} sur ${total} fait${n > 1 ? 's' : ''}`
+    : `${n} of ${total} done`;
 ---
 
 <a
   href={href}
   class="group relative flex flex-col rounded-2xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] hover:border-[color:var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-[color:var(--color-cream)]"
   style={`--accent: ${accentColor[accent]}; --accent-bg: ${accentBg[accent]};`}
+  data-parcours-card
+  data-parcours-key={parcoursKey}
+  data-parcours-total={moduleCount}
 >
   <!-- Status badge (top-right corner) -->
   <span
@@ -100,6 +110,21 @@ const openLabel = lang === 'fr' ? 'Ouvrir le parcours' : 'Open the track';
     {tagline}
   </p>
 
+  {hasModules && (
+    <div class="mt-5" data-progress-wrap>
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--color-mist)]">
+        <div
+          class="h-full rounded-full transition-[width] duration-500"
+          style={`width: 0%; background: var(--accent);`}
+          data-progress-bar
+        ></div>
+      </div>
+      <p class="mt-1.5 text-xs text-[color:var(--color-ash)] font-medium" data-progress-label>
+        {doneLabel(0, moduleCount)}
+      </p>
+    </div>
+  )}
+
   <!-- Bottom CTA cue -->
   <div class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--color-ink)]">
     {openLabel}
@@ -109,3 +134,33 @@ const openLabel = lang === 'fr' ? 'Ouvrir le parcours' : 'Open the track';
     >→</span>
   </div>
 </a>
+
+<script>
+  // Hydrate progress bars from localStorage on load and on every nav
+  function hydrate() {
+    const api = (window as any).lyceumProgress;
+    if (!api) return;
+    const cards = document.querySelectorAll<HTMLElement>('[data-parcours-card]');
+    cards.forEach((card) => {
+      const key = card.getAttribute('data-parcours-key');
+      const total = Number(card.getAttribute('data-parcours-total') || 0);
+      if (!key || total <= 0) return;
+      const done = api.countFor(key);
+      const pct = Math.round((100 * done) / total);
+      const bar = card.querySelector<HTMLElement>('[data-progress-bar]');
+      const lbl = card.querySelector<HTMLElement>('[data-progress-label]');
+      if (bar) bar.style.width = pct + '%';
+      if (lbl) {
+        const lang = document.documentElement.getAttribute('lang') || 'fr';
+        const word =
+          lang === 'fr'
+            ? `${done} sur ${total} fait${done > 1 ? 's' : ''}`
+            : `${done} of ${total} done`;
+        lbl.textContent = word;
+      }
+    });
+  }
+  hydrate();
+  document.addEventListener('astro:page-load', hydrate);
+  document.addEventListener('lyceum:progress-changed', hydrate);
+</script>

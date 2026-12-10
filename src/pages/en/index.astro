@@ -106,6 +106,7 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
               <ParcoursCard
                 order={p.order}
                 slug={p.slug}
+                parcoursKey={p.allSlugs.fr}
                 iconName={p.allSlugs.fr as any}
                 title={p.title}
                 tagline={p.tagline}

@@ -1,0 +1,222 @@
+---
+/**
+ * TwoQubitWidget — interpolate between a product state |++> (zero entanglement)
+ * and a Bell state (|00>+|11>)/sqrt(2) (max entanglement).
+ *
+ * Probabilities, linear in t:
+ *   P(00) = 0.25 + 0.25 t
+ *   P(11) = 0.25 + 0.25 t
+ *   P(01) = 0.25 - 0.25 t
+ *   P(10) = 0.25 - 0.25 t
+ *
+ * Correlation P(A = B) = P(00) + P(11) = 0.5 + 0.5 t.
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `tq-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-tq-id={id}
+>
+  <!-- Visualisation: 2 qubits + link thickness -->
+  <svg
+    viewBox="0 0 400 140"
+    xmlns="http://www.w3.org/2000/svg"
+    class="w-full max-w-md h-auto mx-auto block mb-5"
+    data-tq-svg
+    aria-label="Deux qubits A et B reliés par un lien d'intrication"
+  ></svg>
+
+  <!-- 4 probability bars -->
+  <div class="grid grid-cols-4 gap-2 mb-5" data-tq-bars>
+    {['00', '01', '10', '11'].map((bits, i) => (
+      <div class="text-center">
+        <div class="relative h-24 rounded-md bg-[color:var(--color-mist)] overflow-hidden">
+          <div
+            class="absolute bottom-0 left-0 right-0 transition-[height] duration-300"
+            style={`background: var(--${i === 0 || i === 3 ? 'color-berry' : 'color-teal'}); height: 0%;`}
+            data-tq-bar={bits}
+          ></div>
+        </div>
+        <div class="mt-1 font-mono text-sm font-semibold text-[color:var(--color-ink)]">|{bits}⟩</div>
+        <div class="font-mono text-xs text-[color:var(--color-ash)]" data-tq-p={bits}>0%</div>
+      </div>
+    ))}
+  </div>
+
+  <!-- Entanglement slider -->
+  <div class="mb-5">
+    <div class="flex items-baseline justify-between mb-1">
+      <span class="text-[0.65rem] uppercase tracking-wider text-[color:var(--color-ash)] font-medium">
+        Niveau d'intrication t
+      </span>
+      <span class="font-mono text-sm text-[color:var(--color-ink)]" data-tq-t>0.00</span>
+    </div>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+      class="w-full accent-[color:var(--color-berry)]"
+      data-tq-slider
+    />
+    <div class="flex justify-between text-[0.65rem] text-[color:var(--color-ash)] font-mono mt-1 px-1">
+      <span>0 — qubits indépendants</span>
+      <span>1 — Bell state</span>
+    </div>
+  </div>
+
+  <!-- Buttons + stats -->
+  <div class="grid sm:grid-cols-[auto_1fr] gap-4 items-center mb-3">
+    <div class="flex gap-2">
+      <button
+        type="button"
+        data-action="measure"
+        class="rounded-full bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-berry)] transition-colors"
+      >
+        ⚡ Mesurer
+      </button>
+      <button
+        type="button"
+        data-action="measure100"
+        class="rounded-full border border-[color:var(--color-amber)] text-[color:var(--color-amber)] px-4 py-2 text-xs font-semibold hover:bg-[color:var(--color-amber-soft)] transition-colors"
+      >
+        100 mesures
+      </button>
+      <button
+        type="button"
+        data-action="reset"
+        class="rounded-full border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-4 py-2 text-xs font-semibold hover:text-[color:var(--color-ink)] transition-colors"
+      >
+        Reset
+      </button>
+    </div>
+    <div class="text-xs text-[color:var(--color-ash)] text-right font-mono">
+      A = B dans <strong data-tq-corr class="text-[color:var(--color-ink)]">— / —</strong> cas
+    </div>
+  </div>
+
+  <figcaption class="text-xs text-[color:var(--color-ash)]">
+    À <strong>t = 0</strong> : chaque qubit est 50-50, et A et B n'ont rien à voir. À
+    <strong>t = 1</strong> : les deux sont toujours identiques — soit 00, soit 11, jamais autre
+    chose. Entre : un mélange. Lance 100 mesures aux deux extrêmes pour voir la différence.
+  </figcaption>
+</figure>
+
+<script>
+  const widgets = document.querySelectorAll<HTMLElement>('[data-tq-id]');
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-tq-svg]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-tq-slider]')!;
+    const tOut = root.querySelector<HTMLElement>('[data-tq-t]')!;
+    const corrOut = root.querySelector<HTMLElement>('[data-tq-corr]')!;
+    const btnMeasure = root.querySelector<HTMLButtonElement>('[data-action="measure"]')!;
+    const btn100 = root.querySelector<HTMLButtonElement>('[data-action="measure100"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+
+    let equal = 0;
+    let total = 0;
+
+    function probs(t: number) {
+      return {
+        '00': 0.25 + 0.25 * t,
+        '01': 0.25 - 0.25 * t,
+        '10': 0.25 - 0.25 * t,
+        '11': 0.25 + 0.25 * t,
+      };
+    }
+
+    function sample(t: number): [number, number] {
+      const p = probs(t);
+      const r = Math.random();
+      let acc = 0;
+      for (const bits of ['00', '01', '10', '11']) {
+        acc += p[bits as keyof typeof p];
+        if (r < acc) {
+          return [parseInt(bits[0], 10), parseInt(bits[1], 10)];
+        }
+      }
+      return [1, 1];
+    }
+
+    function redrawSvg(t: number) {
+      // Centers for A and B on viewBox 400x140
+      const ax = 90, bx = 310, cy = 70;
+      const ra = 34, rb = 34;
+      // Link thickness grows with t
+      const linkW = 2 + 10 * t;
+      const linkOpacity = 0.25 + 0.65 * t;
+
+      let html = '';
+      // Link (behind circles)
+      html += `<line x1="${ax + ra}" y1="${cy}" x2="${bx - rb}" y2="${cy}" stroke="var(--color-berry)" stroke-width="${linkW}" opacity="${linkOpacity}" stroke-linecap="round"/>`;
+
+      // Qubit A
+      html += `<circle cx="${ax}" cy="${cy}" r="${ra}" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="2.5"/>`;
+      html += `<text x="${ax}" y="${cy + 6}" text-anchor="middle" font-family="var(--font-serif)" font-size="26" font-weight="700" fill="var(--color-ink)">A</text>`;
+
+      // Qubit B
+      html += `<circle cx="${bx}" cy="${cy}" r="${rb}" fill="var(--color-paper)" stroke="var(--color-ink)" stroke-width="2.5"/>`;
+      html += `<text x="${bx}" y="${cy + 6}" text-anchor="middle" font-family="var(--font-serif)" font-size="26" font-weight="700" fill="var(--color-ink)">B</text>`;
+
+      // Labels
+      html += `<text x="${(ax + bx) / 2}" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--color-ash)">intrication</text>`;
+
+      svg.innerHTML = html;
+    }
+
+    function redraw() {
+      const t = Number(slider.value) / 100;
+      tOut.textContent = t.toFixed(2);
+
+      const p = probs(t);
+      for (const bits of ['00', '01', '10', '11'] as const) {
+        const bar = root.querySelector<HTMLElement>(`[data-tq-bar="${bits}"]`)!;
+        const label = root.querySelector<HTMLElement>(`[data-tq-p="${bits}"]`)!;
+        bar.style.height = `${p[bits] * 100}%`;
+        label.textContent = `${Math.round(p[bits] * 100)}%`;
+      }
+
+      redrawSvg(t);
+    }
+
+    function updateCorr() {
+      if (total === 0) corrOut.textContent = '— / —';
+      else corrOut.textContent = `${equal} / ${total}`;
+    }
+
+    btnMeasure.addEventListener('click', () => {
+      const t = Number(slider.value) / 100;
+      const [a, b] = sample(t);
+      total++;
+      if (a === b) equal++;
+      updateCorr();
+    });
+
+    btn100.addEventListener('click', () => {
+      const t = Number(slider.value) / 100;
+      for (let i = 0; i < 100; i++) {
+        const [a, b] = sample(t);
+        total++;
+        if (a === b) equal++;
+      }
+      updateCorr();
+    });
+
+    btnReset.addEventListener('click', () => {
+      equal = 0;
+      total = 0;
+      updateCorr();
+      slider.value = '0';
+      redraw();
+    });
+
+    slider.addEventListener('input', redraw);
+    redraw();
+    updateCorr();
+  });
+</script>

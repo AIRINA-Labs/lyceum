@@ -6,6 +6,8 @@ interface Props {
   lang: Lang;
   parcoursTitle: string;
   parcoursSlug: string;
+  /** Canonical FR module slug (used as localStorage key with parcoursSlug prefix). */
+  moduleSlug: string;
   moduleOrder: number;
   moduleTitle: string;
   moduleSummary: string;
@@ -21,6 +23,7 @@ const {
   lang,
   parcoursTitle,
   parcoursSlug,
+  moduleSlug,
   moduleOrder,
   moduleTitle,
   moduleSummary,
@@ -34,6 +37,21 @@ const {
 
 const base = import.meta.env.BASE_URL;
 const parcoursHref = `${base}${lang}/parcours/${parcoursSlug}/`;
+// Progress-tracking key: canonical (FR) parcours slug + module slug
+const moduleKey = `${parcoursSlug}:${moduleSlug}`;
+
+const labels = {
+  fr: {
+    mark: 'Marquer comme terminé',
+    done: '✓ Terminé — bravo !',
+    undo: 'Annuler',
+  },
+  en: {
+    mark: 'Mark as complete',
+    done: '✓ Done — nice work!',
+    undo: 'Undo',
+  },
+}[lang];
 ---
 
 <BaseLayout
@@ -73,6 +91,30 @@ const parcoursHref = `${base}${lang}/parcours/${parcoursSlug}/`;
       <slot />
     </div>
 
+    <!-- Completion toggle -->
+    <section
+      class="mt-14 pt-6 border-t border-[color:var(--color-mist)] flex items-center justify-between gap-4"
+      data-completion
+      data-module-key={moduleKey}
+    >
+      <div class="text-sm text-[color:var(--color-ash)] flex-1">
+        <span data-completion-label>
+          {lang === 'fr'
+            ? 'Finis le module quand tu veux. Ton avancée est gardée sur ton appareil, rien n’est envoyé.'
+            : 'Mark it done when you’re ready. Your progress stays on your device, nothing is sent.'}
+        </span>
+      </div>
+      <button
+        type="button"
+        data-completion-btn
+        data-label-mark={labels.mark}
+        data-label-done={labels.done}
+        class="rounded-full border-2 border-[color:var(--color-teal)] text-[color:var(--color-teal)] px-5 py-2.5 text-sm font-semibold hover:bg-[color:var(--color-teal-soft)] transition-colors shrink-0"
+      >
+        {labels.mark}
+      </button>
+    </section>
+
     <!-- Prev / Next nav -->
     <nav class="mt-16 pt-8 border-t border-[color:var(--color-mist)] flex items-stretch gap-4">
       {prevHref ? (
@@ -104,6 +146,44 @@ const parcoursHref = `${base}${lang}/parcours/${parcoursSlug}/`;
     </nav>
   </article>
 </BaseLayout>
+
+<script>
+  // Wire up the completion button. Runs on initial load and after
+  // each ClientRouter navigation.
+  function wireCompletion() {
+    const scope = document.querySelector<HTMLElement>('[data-completion]');
+    if (!scope) return;
+    const key = scope.getAttribute('data-module-key')!;
+    const btn = scope.querySelector<HTMLButtonElement>('[data-completion-btn]')!;
+    const lbl = scope.querySelector<HTMLElement>('[data-completion-label]')!;
+    const labelMark = btn.getAttribute('data-label-mark') ?? 'Mark';
+    const labelDone = btn.getAttribute('data-label-done') ?? 'Done';
+
+    const api = (window as any).lyceumProgress;
+    if (!api) return;
+
+    function render() {
+      const done = api.isCompleted(key);
+      btn.textContent = done ? labelDone : labelMark;
+      if (done) {
+        btn.classList.remove('text-[color:var(--color-teal)]');
+        btn.classList.add('bg-[color:var(--color-teal)]', 'text-[color:var(--color-cream)]');
+      } else {
+        btn.classList.add('text-[color:var(--color-teal)]');
+        btn.classList.remove('bg-[color:var(--color-teal)]', 'text-[color:var(--color-cream)]');
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      api.toggleCompleted(key);
+      render();
+    });
+    render();
+  }
+
+  wireCompletion();
+  document.addEventListener('astro:page-load', wireCompletion);
+</script>
 
 <style is:global>
   .module-body p {

@@ -1,0 +1,144 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import RegressionWidget from '~/components/widgets/RegressionWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'en' as const;
+const parcoursSlugFr = 'ml';
+const moduleSlug = 'meilleure-droite';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlugFr)!;
+const mod = modulesFor(parcoursSlugFr).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlugFr, moduleSlug);
+const base = import.meta.env.BASE_URL;
+const altLangHref = `${base}fr/parcours/${p.slug.fr}/${moduleSlug}/`;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.en}
+  parcoursSlug={p.slug.en}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.en!}
+  moduleSummary={mod.summary.en!}
+  durationMin={mod.durationMin}
+  nextHref={next?.title.en ? `${base}${lang}/parcours/${p.slug.en}/${next.slug}/` : undefined}
+  nextTitle={next?.title.en}
+  altLangHref={altLangHref}
+>
+
+  <BigQuestion>
+    You're given 5 points on a graph. Draw me the "best" line that summarizes them.
+    <br />
+    Wait — "the best"? By what measure?
+  </BigQuestion>
+
+  <p>
+    Look at the graph below. Five points, that's all. Your mission: find a line that passes
+    "as close as possible" to these five points. Not necessarily <em>through</em> them — near
+    them, but not too far.
+  </p>
+
+  <p>
+    Try it. The two pink handles slide up and down. The dashed amber segments are the
+    <strong>errors</strong> — the vertical gap between each point and the line.
+  </p>
+
+  <RegressionWidget mode="basic" id="w-mod1-en" />
+
+  <p>
+    You noticed: there's no single <em>obvious</em> answer by eye. Each line leaves some errors.
+    The larger the errors, the worse the line.
+  </p>
+
+  <BabyExample label="Zoom on one point">
+    <p>
+      Look at the point at <strong>x = 3</strong>. Its real value is <strong>y = 4.5</strong>. If
+      your line says that for x = 3, y should be 4.0 — then you miss this point by
+      <strong>0.5</strong>. That's the error on this point.
+    </p>
+    <p>
+      For each of the 5 points, there's an error. The question becomes: <em>what single number
+      summarizes all these errors?</em>
+    </p>
+  </BabyExample>
+
+  <p>
+    The simple idea: take each error, <strong>square it</strong> (so positive and negative errors
+    don't cancel out), then add them all up. This total is called the <strong>sum of squared
+    errors</strong> — <em>SSE</em> for short.
+  </p>
+
+  <p>
+    The widget shows the SSE in real time, in amber. Try to make it as small as possible by
+    moving the handles.
+  </p>
+
+  <QuickCheck prompt="Line A has SSE = 2. Line B has SSE = 0.5. Which is better at summarizing the 5 points?">
+    <p>
+      Line <strong>B</strong>. The smaller the SSE, the closer the line passes to the points on
+      average. An SSE of 0 would mean the line passes exactly through all 5 points — rare, and
+      often suspicious (either lucky or overfitted — we'll come back to this).
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Formal concept — Linear regression">
+    <p>
+      We're looking for the two numbers <code>a</code> (slope) and <code>b</code> (intercept) that
+      minimize the sum of squared errors:
+    </p>
+    <Math display tex={String.raw`\text{SSE}(a, b) \;=\; \sum_{i=1}^{n} \bigl( y_i - (a x_i + b) \bigr)^2`} />
+    <p>
+      The line <code>y = a x + b</code> that achieves this minimum is called the <strong>linear
+      regression line</strong> (or least-squares line). It is unique when the <code>x_i</code> are
+      not all equal.
+    </p>
+  </FormalBox>
+
+  <p>
+    For these 5 specific points, the optimal line has slope <code>a ≈ 1.16</code> and intercept
+    <code>b ≈ 0.92</code>. Click <em>"See the best line"</em> in the widget — it appears in dashed
+    green.
+  </p>
+
+  <Challenge title="Your turn" minutes={5}>
+    <ol>
+      <li>
+        Try to find, by eye, a line with SSE <strong>below 1</strong>. It's doable without help.
+      </li>
+      <li>
+        Compare with the optimal line shown. How far off were you on slope and intercept?
+      </li>
+      <li>
+        <strong>Bonus.</strong> What would happen to the optimal line if we added a 6th point at
+        (3, 10), far above the others? Think about the direction of the shift, then verify
+        mentally on the graph.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge
+    href={next?.title.en ? `${base}${lang}/parcours/${p.slug.en}/${next.slug}/` : altLangHref}
+    linkLabel={next?.title.en ? 'Next module →' : 'See module 2 (in French)'}
+  >
+    <p>
+      At university, the optimal line is not found by eye. It's computed either by a closed-form
+      formula (two equations in two unknowns, derived from the SSE) or by an iterative algorithm
+      called <strong>gradient descent</strong>. Gradient descent is the engine that trains every
+      modern AI model, from image classifiers to chatbots.
+    </p>
+    <p>
+      That's exactly what the next module in this track is about.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

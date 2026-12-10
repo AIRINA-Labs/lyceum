@@ -31,6 +31,8 @@ const meta = description ?? t.siteTagline;
     <meta property="og:description" content={meta} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <!-- Progress tracking helpers (local-only, no backend) -->
+    <script is:inline src={`${import.meta.env.BASE_URL}js/progress.js`}></script>
 
     <!--
       Preconnect to the Pyodide CDN so that TLS/DNS is warm whenever a Python

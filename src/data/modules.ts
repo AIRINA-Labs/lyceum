@@ -109,14 +109,27 @@ export const modulesByParcours: Record<string, MicroModule[]> = {
       },
       durationMin: 12,
     },
+    {
+      order: 2,
+      slug: 'intrication',
+      title: { fr: 'Deux qubits et l’intrication' },
+      summary: {
+        fr: 'Deux pièces séparées, chacune à 50-50. On les intrique : elles tombent toujours ensemble. Mesurer l’une détermine l’autre, même séparées de 10 000 km. Einstein appelait ça « action fantôme à distance ».',
+      },
+      durationMin: 14,
+    },
   ],
   python: [
     {
       order: 1,
       slug: 'premier-programme',
-      title: { fr: 'Faire parler un ordinateur' },
+      title: {
+        fr: 'Faire parler un ordinateur',
+        en: 'Make the computer talk',
+      },
       summary: {
         fr: 'Un programme, c’est un ordre écrit que la machine suit à la lettre. On en écrit un en 4 lignes et on le lance — pour de vrai, dans ton navigateur.',
+        en: 'A program is a written order the machine follows to the letter. We write one in 4 lines and run it — for real, inside your browser.',
       },
       durationMin: 10,
     },
@@ -143,9 +156,13 @@ export const modulesByParcours: Record<string, MicroModule[]> = {
     {
       order: 1,
       slug: 'meilleure-droite',
-      title: { fr: 'La meilleure droite' },
+      title: {
+        fr: 'La meilleure droite',
+        en: 'The best line',
+      },
       summary: {
         fr: 'Parmi toutes les droites qui traversent un nuage de 5 points, laquelle est la meilleure ? On la cherche à la main, et on découvre ce qui fait d’une droite une « bonne » droite.',
+        en: 'Of all the lines that cross a 5-point cloud, which is the best? We hunt for it by hand and discover what makes a line "good".',
       },
       durationMin: 10,
     },

@@ -1,0 +1,172 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import TwoQubitWidget from '~/components/widgets/TwoQubitWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'quantum';
+const moduleSlug = 'intrication';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+>
+
+  <BigQuestion>
+    Deux qubits. Chacun est une pièce qui hésite entre 0 et 1.
+    <br />
+    Mais quand on les <em>intrique</em>, mesurer l'un détermine instantanément l'autre — même à des
+    milliers de kilomètres de distance.
+  </BigQuestion>
+
+  <p>
+    Dans le module précédent, un qubit tout seul. Maintenant on en prend <strong>deux</strong>.
+    Appelons-les <code>A</code> et <code>B</code>. Si on les mesure, chacun donne 0 ou 1, avec
+    certaines probabilités. Il y a donc 4 résultats possibles : <strong>00, 01, 10, 11</strong>
+    (le premier bit = résultat de A, le second = résultat de B).
+  </p>
+
+  <p>
+    Dans le widget ci-dessous, la position de départ (<code>t = 0</code>) c'est deux qubits
+    <strong>indépendants</strong>, chacun à 50-50 : les 4 résultats sont équiprobables (25% chacun).
+    Rien de surprenant — c'est comme lancer deux pièces non truquées.
+  </p>
+
+  <TwoQubitWidget id="tq-module2" />
+
+  <p>
+    Maintenant, glisse le curseur vers la droite. Observe les barres. Quand <code>t = 1</code>,
+    on a <strong>P(00) = P(11) = 50%</strong> et <strong>P(01) = P(10) = 0%</strong>. Ça veut dire :
+    quand on mesure, soit on obtient 00 (les deux tombent sur 0), soit 11 (les deux tombent sur 1).
+    <strong>Jamais</strong> 01 ni 10.
+  </p>
+
+  <BabyExample label="Ce que la mesure corrélée veut dire">
+    <p>
+      Imagine deux pièces normales. Tu en lances une, tu obtiens pile. Tu lances l'autre — tu peux
+      obtenir pile ou face, c'est indépendant. 50% de chance d'avoir le même résultat.
+    </p>
+    <p>
+      Maintenant imagine deux pièces <strong>intriquées à t = 1</strong>. Tu lances la première.
+      Tu obtiens pile. Tu lances la seconde — tu obtiens <strong>toujours pile</strong>. Jamais
+      face. Et vice-versa. Les deux pièces sont magiquement d'accord.
+    </p>
+    <p>
+      Et ce « lien » n'est pas affecté par la distance. Tu peux envoyer <code>B</code> dans un
+      satellite à 36 000 km, puis mesurer <code>A</code> sur Terre. Au moment où tu obtiens 0,
+      <code>B</code> « sait » qu'il doit donner 0 aussi. <strong>Instantanément.</strong> C'est ce
+      qu'Einstein appelait « spooky action at a distance ».
+    </p>
+    <p>
+      Lance <em>100 mesures</em> à <code>t = 1</code>. Compte le nombre de fois où A = B. Puis
+      recommence à <code>t = 0</code>. Compare.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="À t = 0.5, quelle est la probabilité que A et B donnent le même résultat à la mesure ?">
+    <p>
+      P(A = B) = P(00) + P(11). À t = 0,5 : P(00) = P(11) = 0,25 + 0,125 = <strong>0,375</strong>.
+      Donc P(A = B) = <strong>0,75</strong>.
+    </p>
+    <p>
+      Règle générale : <strong>P(A = B) = 0,5 + 0,5 · t</strong>. À t = 0 : 50% (indépendance
+      pure). À t = 1 : 100% (corrélation parfaite). Linéaire entre les deux.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — États intriqués, état de Bell">
+    <p>
+      L'état de deux qubits vit dans un espace vectoriel de dimension 4, avec 4 vecteurs de base :
+      <Math tex={String.raw`|00\rangle, |01\rangle, |10\rangle, |11\rangle`} />. Un état quantique
+      général s'écrit :
+    </p>
+    <Math display tex={String.raw`|\psi\rangle \;=\; \alpha_{00} |00\rangle + \alpha_{01} |01\rangle + \alpha_{10} |10\rangle + \alpha_{11} |11\rangle`} />
+    <p>
+      avec <Math tex={String.raw`\sum |\alpha_{ij}|^2 = 1`} />. La probabilité de mesurer
+      <Math tex={String.raw`|ij\rangle`} /> est <Math tex={String.raw`|\alpha_{ij}|^2`} />.
+    </p>
+    <p>
+      Un état est <strong>séparable</strong> (non intriqué) s'il s'écrit comme un produit tensoriel
+      <Math tex={String.raw`|\psi_A\rangle \otimes |\psi_B\rangle`} />. Un état est
+      <strong>intriqué</strong> s'il ne peut pas s'écrire comme un produit. Le plus célèbre état
+      intriqué, le <strong>Bell state</strong> :
+    </p>
+    <Math display tex={String.raw`|\Phi^+\rangle \;=\; \frac{1}{\sqrt{2}}\bigl( |00\rangle + |11\rangle \bigr)`} />
+    <p>
+      C'est ce qu'on obtient à <Math tex={String.raw`t = 1`} /> dans le widget. Il y a trois autres
+      états de Bell : <Math tex={String.raw`|\Phi^-\rangle, |\Psi^+\rangle, |\Psi^-\rangle`} />, qui
+      forment une base de l'espace à 2 qubits.
+    </p>
+    <p>
+      En 1935, Einstein, Podolsky et Rosen (EPR) ont écrit un article célèbre pour argumenter que
+      cette « action à distance » prouvait que la mécanique quantique était <em>incomplète</em>. En
+      1964, John Bell a dérivé une inégalité que toute théorie « classique » (avec des variables
+      cachées locales) doit respecter. L'expérience d'Aspect (1982), puis celles qui ont valu le
+      prix Nobel 2022 à Aspect, Clauser et Zeilinger, ont <strong>violé</strong> cette inégalité :
+      la nature est bien quantique, pas classique. L'intrication est réelle.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Mets <code>t = 1</code>. Fais 100 mesures. Lis le compteur « A = B dans X cas ». Combien ?
+        Pourquoi n'est-ce pas 100% si P(A = B) = 100% ?
+      </li>
+      <li>
+        <strong>Important :</strong> on est-il vraiment à 100% à t = 1 ? Vérifie en lançant 100
+        mesures encore. Puis encore. Puis encore. Que vois-tu ?
+      </li>
+      <li>
+        <strong>Sur la communication.</strong> Si Alice (qui a le qubit A) et Bob (qui a le qubit B)
+        sont séparés par 10 000 km, et qu'Alice mesure A, elle obtient 0 ou 1 au hasard. Bob mesure
+        B juste après : il obtient la même chose. <em>Alice peut-elle utiliser ça pour envoyer un
+        message « 0 » ou « 1 » à Bob plus vite que la lumière ?</em>
+      </li>
+      <li>
+        <strong>Bonus :</strong> le résultat que Bob obtient est au hasard (0 ou 1, 50-50). Il voit
+        juste son résultat. Sans comparer avec Alice, il ne sait pas si elle a mesuré ni ce qu'elle
+        a obtenu. Pourquoi ça empêche la communication plus-rapide-que-la-lumière ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/quantum/piece-qui-hesite/`} linkLabel="Retour au module 1">
+    <p>
+      L'intrication est le moteur de presque tous les <strong>algorithmes quantiques</strong>
+      intéressants : téléportation quantique (Bennett et al., 1993), distribution de clé
+      cryptographique (BB84), algorithme de Deutsch-Jozsa, algorithme de Grover, factorisation de
+      Shor. Un ordinateur quantique sans intrication aurait exactement la même puissance qu'un
+      ordinateur classique — plate.
+    </p>
+    <p>
+      À la fac, le formalisme (produit tensoriel, trace partielle, matrice densité, entropie de
+      von Neumann) se voit en L3 d'informatique quantique ou en M1 de physique théorique. Les
+      prérequis : algèbre linéaire sur ℂ (vecteurs propres, décomposition spectrale, produit
+      tensoriel) et un peu de probabilités.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -1,0 +1,136 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'en' as const;
+const parcoursSlugFr = 'python';
+const moduleSlug = 'premier-programme';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlugFr)!;
+const mod = modulesFor(parcoursSlugFr).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlugFr, moduleSlug);
+const base = import.meta.env.BASE_URL;
+const altLangHref = `${base}fr/parcours/${p.slug.fr}/${moduleSlug}/`;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.en}
+  parcoursSlug={p.slug.en}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.en!}
+  moduleSummary={mod.summary.en!}
+  durationMin={mod.durationMin}
+  nextHref={next?.title.en ? `${base}${lang}/parcours/${p.slug.en}/${next.slug}/` : undefined}
+  nextTitle={next?.title.en}
+  altLangHref={altLangHref}
+>
+
+  <BigQuestion>
+    What is a program? A written order the machine follows <em>to the letter</em>.
+    <br />
+    Let's try one.
+  </BigQuestion>
+
+  <p>
+    The block below is a real Python interpreter. It runs <strong>inside your browser</strong> —
+    nothing is sent to the internet, no account to create. Click <em>Run</em>.
+  </p>
+
+  <PyCell code={`print("hello, world")`} caption="Run it, then try changing the text between the quotes." />
+
+  <p>
+    The <code>print</code> function displays whatever you give it. That's the "make it talk" of the
+    title. Works for numbers too:
+  </p>
+
+  <PyCell code={`print(2 + 3)
+print(2 * 3)
+print(2 ** 10)`} caption="Python is a calculator that obeys you. The ** operator means 'power'." />
+
+  <BabyExample label="Give a name to a result">
+    <p>
+      In math, you write <code>x = 5</code> to mean "<em>call x the number 5</em>". Python does
+      the same thing. We call this a <strong>variable</strong>.
+    </p>
+    <PyCell code={`age = 15
+print(age)
+print(age + 10)`} />
+    <p>
+      Once <code>age</code> has the value 15, you can use it anywhere you'd write 15. Change
+      <code>15</code> to <code>20</code> and rerun — every line updates together.
+    </p>
+  </BabyExample>
+
+  <p>
+    There are several <strong>types</strong> of values. Two to start with: numbers and text
+    (which we call <em>strings</em>, surrounded by quotes).
+  </p>
+
+  <QuickCheck prompt='What does "print("2" + "3")" print? (notice: the quotes are there on purpose)'>
+    <p>
+      It prints <code>23</code>, not <code>5</code>. With quotes, <code>"2"</code> and
+      <code>"3"</code> are <strong>text</strong>, not numbers. The <code>+</code> operator between
+      two strings glues them end to end. Without quotes, <code>2 + 3</code> would give <code>5</code>.
+    </p>
+    <p>This is one of the classic beginner mistakes. The type of a value changes everything.</p>
+  </QuickCheck>
+
+  <FormalBox label="Formal concept — Variables, types, instructions">
+    <p>A Python program at the simplest level is a sequence of <strong>instructions</strong>:</p>
+    <ul>
+      <li><strong>Assignment</strong> — give a name to a value: <code>name = value</code></li>
+      <li><strong>Expression</strong> — a computation that produces a value: <code>2 + 3</code>, <code>age * 2</code></li>
+      <li><strong>Function call</strong> — perform an action: <code>print(...)</code>, <code>len(...)</code></li>
+    </ul>
+    <p>Every value has a <strong>type</strong>. The four basic types:</p>
+    <ul>
+      <li><code>int</code> — whole number: <code>7</code>, <code>-3</code>, <code>42</code></li>
+      <li><code>float</code> — decimal number: <code>3.14</code>, <code>-0.5</code></li>
+      <li><code>str</code> — text (between quotes): <code>"hello"</code></li>
+      <li><code>bool</code> — true or false: <code>True</code>, <code>False</code></li>
+    </ul>
+    <p>
+      Composite types (lists, dictionaries) and <strong>functions</strong> come in the next
+      modules.
+    </p>
+  </FormalBox>
+
+  <Challenge title="Your turn" minutes={5}>
+    <p>
+      Modify the code below to print <strong>three lines</strong>: your first name, your age, and
+      the number of years before your 100th birthday. Use at least two variables.
+    </p>
+    <PyCell code={`name = "..."
+age = 0
+
+# your turn`} rows={8} />
+  </Challenge>
+
+  <UniBridge
+    href={next?.title.en ? `${base}${lang}/parcours/${p.slug.en}/${next.slug}/` : altLangHref}
+    linkLabel={next?.title.en ? 'Next module →' : 'See the next module (in French)'}
+  >
+    <p>
+      Right now, your programs run their lines <em>one after another</em>, in order. What makes
+      programming truly useful is when you can tell the computer <strong>if something is true,
+      then do this</strong>, and <strong>repeat that until</strong>. That's the heart of the next
+      module.
+    </p>
+    <p>
+      At university, what you've learned here is the foundation of all computer science:
+      variables, types, and the <strong>sequential execution model</strong>. Memory and running
+      time of programs are taken up in detail in first-year algorithmics courses.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
