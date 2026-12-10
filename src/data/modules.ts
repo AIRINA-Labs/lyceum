@@ -13,6 +13,17 @@ export interface MicroModule {
  * v0.2 pilot: ML has 2 modules, FR only. Other parcours fill in later.
  */
 export const modulesByParcours: Record<string, MicroModule[]> = {
+  renforcement: [
+    {
+      order: 1,
+      slug: 'souris-fromage',
+      title: { fr: 'La souris, le fromage, le chat' },
+      summary: {
+        fr: 'Une souris sur une grille 4×4. Un fromage dans un coin. Un chat qui traîne. On n’explique rien à la souris — elle apprend en essayant, se trompant, et se souvenant.',
+      },
+      durationMin: 12,
+    },
+  ],
   quantum: [
     {
       order: 1,

@@ -1,0 +1,290 @@
+---
+/**
+ * GridWorldWidget — Q-learning on a 4×4 grid.
+ *
+ * - Mouse starts at (0,0), cheese at (3,3), cat at (2,1).
+ * - 4 actions (up/right/down/left), deterministic transitions.
+ * - Rewards: step -0.1, goal +10 (terminal), cat -10 (terminal).
+ * - ε-greedy exploration, α=0.3, γ=0.9, ε=0.1.
+ * - Cells coloured by max_a Q[s][a] (heat map).
+ */
+interface Props {
+  id?: string;
+}
+
+const { id = `gw-${Math.random().toString(36).slice(2, 10)}` } = Astro.props;
+---
+
+<figure
+  class="my-8 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 sm:p-6"
+  data-gw-id={id}
+>
+  <div class="flex flex-col sm:flex-row gap-6 items-start">
+    <!-- Grid -->
+    <div class="shrink-0 mx-auto">
+      <svg
+        viewBox="0 0 320 320"
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-[260px] sm:w-[300px] h-auto select-none touch-none"
+        aria-label="Grille 4x4 avec une souris, un fromage et un chat"
+        data-gw-svg
+      ></svg>
+    </div>
+
+    <!-- Controls + readouts -->
+    <div class="flex-1 min-w-0 w-full">
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="rounded-md border border-[color:var(--color-mist)] px-3 py-2">
+          <div class="text-[0.7rem] uppercase tracking-wider text-[color:var(--color-ash)]">Épisode</div>
+          <div class="font-serif text-2xl text-[color:var(--color-ink)]" data-gw-episode>0</div>
+        </div>
+        <div class="rounded-md border border-[color:var(--color-mist)] px-3 py-2">
+          <div class="text-[0.7rem] uppercase tracking-wider text-[color:var(--color-ash)]">Récompense moyenne (20)</div>
+          <div class="font-serif text-2xl text-[color:var(--color-ink)]" data-gw-avg>—</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button
+          type="button"
+          data-action="step"
+          class="rounded-md bg-[color:var(--color-ink)] text-[color:var(--color-cream)] px-3 py-2 text-xs font-medium hover:bg-[color:var(--color-berry)] transition-colors"
+        >
+          1 pas
+        </button>
+        <button
+          type="button"
+          data-action="episode"
+          class="rounded-md border border-[color:var(--color-amber)] text-[color:var(--color-amber)] px-3 py-2 text-xs font-medium hover:bg-[color:var(--color-amber-soft)] transition-colors"
+        >
+          1 épisode
+        </button>
+        <button
+          type="button"
+          data-action="run100"
+          class="rounded-md border border-[color:var(--color-teal)] text-[color:var(--color-teal)] px-3 py-2 text-xs font-medium hover:bg-[color:var(--color-teal-soft)] transition-colors"
+        >
+          100 épisodes
+        </button>
+        <button
+          type="button"
+          data-action="reset"
+          class="rounded-md border border-[color:var(--color-mist)] text-[color:var(--color-ash)] px-3 py-2 text-xs font-medium hover:text-[color:var(--color-ink)] transition-colors"
+        >
+          Reset
+        </button>
+      </div>
+
+      <div class="rounded-md bg-[color:var(--color-mist)]/40 px-3 py-2 text-xs text-[color:var(--color-ash)] leading-relaxed">
+        <div><strong class="text-[color:var(--color-ink)]">α</strong> (apprentissage) : 0,3</div>
+        <div><strong class="text-[color:var(--color-ink)]">γ</strong> (vision long terme) : 0,9</div>
+        <div><strong class="text-[color:var(--color-ink)]">ε</strong> (exploration) : 0,1</div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="mt-4 text-xs text-[color:var(--color-ash)]">
+    Plus une case est <span class="text-[color:var(--color-teal)] font-semibold">verte</span>, plus la souris
+    pense que « partir de là mène au fromage ». La souris commence sans aucune connaissance — appuie sur
+    <em>100 épisodes</em>.
+  </figcaption>
+</figure>
+
+<script>
+  type Action = 0 | 1 | 2 | 3; // up, right, down, left
+  const DIRS: Array<[number, number]> = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const N = 4;
+  const START: [number, number] = [0, 0];
+  const GOAL: [number, number] = [3, 3];
+  const CAT: [number, number] = [2, 1];
+  const ALPHA = 0.3;
+  const GAMMA = 0.9;
+  const EPSILON = 0.1;
+  const MAX_STEPS = 50;
+
+  const widgets = document.querySelectorAll<HTMLElement>('[data-gw-id]');
+
+  widgets.forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('[data-gw-svg]')!;
+    const episodeOut = root.querySelector<HTMLElement>('[data-gw-episode]')!;
+    const avgOut = root.querySelector<HTMLElement>('[data-gw-avg]')!;
+    const btnStep = root.querySelector<HTMLButtonElement>('[data-action="step"]')!;
+    const btnEp = root.querySelector<HTMLButtonElement>('[data-action="episode"]')!;
+    const btn100 = root.querySelector<HTMLButtonElement>('[data-action="run100"]')!;
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+
+    // Q[row][col][action]
+    let Q: number[][][] = [];
+    let agentPos: [number, number] = [START[0], START[1]];
+    let episodeCount = 0;
+    let stepCount = 0;
+    let lastRewards: number[] = [];
+
+    function freshQ() {
+      return Array.from({ length: N }, () =>
+        Array.from({ length: N }, () => [0, 0, 0, 0])
+      );
+    }
+
+    function maxQ(r: number, c: number) {
+      return Math.max(...Q[r][c]);
+    }
+
+    function isTerminal(r: number, c: number) {
+      return (r === GOAL[0] && c === GOAL[1]) || (r === CAT[0] && c === CAT[1]);
+    }
+
+    function choose(r: number, c: number): Action {
+      if (Math.random() < EPSILON) {
+        return Math.floor(Math.random() * 4) as Action;
+      }
+      // argmax; tie-break randomly to avoid degenerate corners
+      const q = Q[r][c];
+      const m = Math.max(...q);
+      const ties: number[] = [];
+      for (let i = 0; i < 4; i++) if (q[i] === m) ties.push(i);
+      return ties[Math.floor(Math.random() * ties.length)] as Action;
+    }
+
+    function step() {
+      const [r, c] = agentPos;
+      if (isTerminal(r, c)) {
+        // auto-restart a new episode
+        agentPos = [START[0], START[1]];
+        stepCount = 0;
+        episodeCount++;
+        episodeOut.textContent = String(episodeCount);
+        redraw();
+        return;
+      }
+      const a = choose(r, c);
+      const [dr, dc] = DIRS[a];
+      let nr = Math.max(0, Math.min(N - 1, r + dr));
+      let nc = Math.max(0, Math.min(N - 1, c + dc));
+
+      let reward = -0.1;
+      let terminal = false;
+      if (nr === GOAL[0] && nc === GOAL[1]) {
+        reward = 10;
+        terminal = true;
+      } else if (nr === CAT[0] && nc === CAT[1]) {
+        reward = -10;
+        terminal = true;
+      }
+
+      // Q-learning update
+      const target = terminal ? reward : reward + GAMMA * maxQ(nr, nc);
+      Q[r][c][a] += ALPHA * (target - Q[r][c][a]);
+
+      agentPos = [nr, nc];
+      stepCount++;
+
+      if (terminal || stepCount >= MAX_STEPS) {
+        lastRewards.push(reward);
+        if (lastRewards.length > 20) lastRewards.shift();
+        const avg = lastRewards.reduce((a, b) => a + b, 0) / lastRewards.length;
+        avgOut.textContent = avg.toFixed(1);
+        agentPos = [START[0], START[1]];
+        stepCount = 0;
+        episodeCount++;
+        episodeOut.textContent = String(episodeCount);
+      }
+      redraw();
+    }
+
+    function runEpisode() {
+      let safety = 0;
+      while (safety++ < 10000) {
+        step();
+        if (stepCount === 0 && agentPos[0] === START[0] && agentPos[1] === START[1]) {
+          // episode just ended and we reset
+          break;
+        }
+      }
+    }
+
+    function reset() {
+      Q = freshQ();
+      agentPos = [START[0], START[1]];
+      episodeCount = 0;
+      stepCount = 0;
+      lastRewards = [];
+      episodeOut.textContent = '0';
+      avgOut.textContent = '—';
+      redraw();
+    }
+
+    // ---- Rendering ------------------------------------------------------
+    const CELL = 72;
+    const PAD = 16;
+
+    function heatColor(v: number) {
+      // v typically in [-1, 10] as training progresses
+      const t = Math.max(0, Math.min(1, (v + 1) / 11));
+      // Interp cream -> teal
+      const r = Math.round(254 + (13 - 254) * t);
+      const g = Math.round(252 + (148 - 252) * t);
+      const b = Math.round(247 + (136 - 247) * t);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function redraw() {
+      let html = '';
+      // Cells
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const x = PAD + c * CELL;
+          const y = PAD + r * CELL;
+          const isGoal = r === GOAL[0] && c === GOAL[1];
+          const isCat = r === CAT[0] && c === CAT[1];
+          const v = maxQ(r, c);
+          let fill = heatColor(v);
+          if (isGoal) fill = 'var(--color-teal-soft)';
+          if (isCat) fill = 'var(--color-berry-soft)';
+
+          html += `<rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" fill="${fill}" stroke="var(--color-mist)" stroke-width="1"/>`;
+
+          // Q value label
+          if (!isGoal && !isCat) {
+            html += `<text x="${x + CELL / 2}" y="${y + CELL - 6}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--color-ash)">${v.toFixed(1)}</text>`;
+          }
+        }
+      }
+
+      // Goal (cheese symbol)
+      const gx = PAD + GOAL[1] * CELL + CELL / 2;
+      const gy = PAD + GOAL[0] * CELL + CELL / 2;
+      html += `<circle cx="${gx}" cy="${gy}" r="20" fill="var(--color-amber)" opacity="0.9"/>`;
+      html += `<circle cx="${gx - 6}" cy="${gy - 4}" r="2.5" fill="var(--color-amber-soft)"/>`;
+      html += `<circle cx="${gx + 5}" cy="${gy + 3}" r="2" fill="var(--color-amber-soft)"/>`;
+      html += `<circle cx="${gx - 2}" cy="${gy + 6}" r="1.8" fill="var(--color-amber-soft)"/>`;
+
+      // Cat (X mark on red bg)
+      const cx = PAD + CAT[1] * CELL + CELL / 2;
+      const cy = PAD + CAT[0] * CELL + CELL / 2;
+      html += `<text x="${cx}" y="${cy + 7}" text-anchor="middle" font-family="var(--font-serif)" font-size="28" fill="var(--color-berry)">✕</text>`;
+
+      // Agent (mouse — gray circle with two ears)
+      const [ar, ac] = agentPos;
+      const ax = PAD + ac * CELL + CELL / 2;
+      const ay = PAD + ar * CELL + CELL / 2;
+      html += `<circle cx="${ax - 7}" cy="${ay - 10}" r="4" fill="var(--color-ink)"/>`;
+      html += `<circle cx="${ax + 7}" cy="${ay - 10}" r="4" fill="var(--color-ink)"/>`;
+      html += `<circle cx="${ax}" cy="${ay}" r="12" fill="var(--color-ink)" stroke="var(--color-paper)" stroke-width="2"/>`;
+      html += `<circle cx="${ax - 3}" cy="${ay - 2}" r="1.2" fill="var(--color-paper)"/>`;
+      html += `<circle cx="${ax + 3}" cy="${ay - 2}" r="1.2" fill="var(--color-paper)"/>`;
+
+      svg.innerHTML = html;
+    }
+
+    btnStep.addEventListener('click', step);
+    btnEp.addEventListener('click', runEpisode);
+    btn100.addEventListener('click', () => {
+      for (let i = 0; i < 100; i++) runEpisode();
+    });
+    btnReset.addEventListener('click', reset);
+
+    // Init
+    reset();
+  });
+</script>

@@ -1,0 +1,150 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import GridWorldWidget from '~/components/widgets/GridWorldWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'renforcement';
+const moduleSlug = 'souris-fromage';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Une souris lâchée dans un labyrinthe pour la première fois. Elle ne sait rien.
+    <br />
+    Au bout de 50 tentatives, elle file droit au fromage. <em>Comment ?</em>
+  </BigQuestion>
+
+  <p>
+    En apprentissage automatique « classique » (le parcours ML), on donne au modèle des paires
+    <em>question + bonne réponse</em>, et il cherche à prédire la bonne réponse. C'est du
+    <strong>supervisé</strong> — il y a un prof qui sait.
+  </p>
+
+  <p>
+    En apprentissage <strong>par renforcement</strong>, pas de prof. L'<em>agent</em> (la souris, un
+    robot, un algorithme) agit dans un environnement, reçoit des <strong>récompenses</strong>
+    (positives ou négatives), et doit lui-même comprendre quelles actions mènent aux bonnes
+    récompenses. Il apprend par essais et erreurs.
+  </p>
+
+  <p>
+    Observons. La souris est sur une grille 4×4. Elle part en haut à gauche. Le fromage est en bas à
+    droite (récompense +10). Le chat est quelque part sur le chemin (récompense -10 — elle finit
+    mangée). Chaque pas coûte -0,1 (le temps, l'énergie).
+  </p>
+
+  <GridWorldWidget id="gw-module1" />
+
+  <p>
+    Clique sur <em>1 pas</em> plusieurs fois. La souris bouge au hasard — elle n'a aucune idée
+    d'où est le fromage. Quand elle y arrive ou tombe sur le chat, l'épisode finit et un nouveau
+    commence depuis le départ.
+  </p>
+
+  <p>
+    Maintenant clique sur <em>100 épisodes</em>. Observe les chiffres dans chaque case : ils
+    représentent ce que la souris pense de « partir d'ici est-il une bonne idée ? ». Les cases
+    deviennent vertes, en partant du fromage, et la trace du bon chemin se dessine.
+  </p>
+
+  <BabyExample label="L'idée à retenir">
+    <p>
+      La souris construit, cellule par cellule, une <strong>table</strong> qui dit : <em>« si je
+      suis ici, aller dans telle direction me rapportera en moyenne X »</em>. Elle met à jour
+      cette table à chaque pas, en combinant la récompense qu'elle vient de recevoir et sa
+      meilleure estimation pour la case suivante.
+    </p>
+    <p>
+      Au début, la table est pleine de zéros. Chaque fois qu'elle trouve le fromage, elle rapporte
+      cette information vers la case précédente, puis vers l'avant-précédente, etc. En quelques
+      dizaines d'épisodes, la bonne information se propage de case en case jusqu'au départ.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Si on augmentait la récompense du fromage de +10 à +100, qu'est-ce qui changerait ?">
+    <p>
+      La souris apprendrait <strong>plus vite</strong> le bon chemin. Le signal utile serait plus
+      fort par rapport au bruit des pas « normaux » (coût -0,1). En revanche, à la fin, le
+      comportement optimal est <em>le même</em> — c'est toujours « va au fromage par le chemin le
+      plus court en évitant le chat ».
+    </p>
+    <p>
+      Attention au piège : si on mettait des récompenses mal calibrées (par exemple +1 par pas
+      survécu), la souris apprendrait à <strong>éviter la fin</strong> de l'épisode — à faire des
+      tours en rond pour gagner éternellement. C'est un des plus grands pièges de la conception
+      d'un système de récompenses.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Le Q-learning">
+    <p>
+      L'algorithme s'appelle le <strong>Q-learning</strong>. La table <Math tex={String.raw`Q(s, a)`} />
+      associe à chaque état <code>s</code> et action <code>a</code> une estimation de la « valeur » de
+      faire <code>a</code> depuis <code>s</code>. La règle de mise à jour, à chaque pas :
+    </p>
+    <Math display tex={String.raw`Q(s, a) \;\leftarrow\; Q(s, a) + \alpha \bigl[\, r + \gamma \max_{a'} Q(s', a') - Q(s, a) \,\bigr]`} />
+    <p>Trois ingrédients :</p>
+    <ul>
+      <li><Math tex={String.raw`\alpha`} /> (taux d'apprentissage, ici 0,3) : combien on fait confiance à la nouvelle info par rapport à l'ancienne.</li>
+      <li><Math tex={String.raw`\gamma`} /> (facteur d'escompte, ici 0,9) : combien on tient compte du futur. γ=0 → ne regarde que la récompense immédiate ; γ=1 → compte tout le futur pareil.</li>
+      <li><Math tex={String.raw`\varepsilon`} /> (exploration, ici 0,1) : 10 % du temps, la souris choisit une action au hasard, même si sa table dit qu'une autre est meilleure. Sans ça, elle resterait coincée dans la première stratégie qu'elle trouve, même si elle est mauvaise.</li>
+    </ul>
+    <p>
+      Ce même algorithme, avec une table remplacée par un réseau de neurones et des états
+      continus (positions dans un monde 3D, images, etc.), devient le <strong>Deep Q-Network</strong>
+      (DQN). C'est ce qui a permis à DeepMind d'apprendre à jouer à Atari en 2013, puis au Go en 2016.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>Reset le widget. Clique 10 fois sur <em>1 pas</em>. Que fait la souris ? Pourquoi ?</li>
+      <li>Reset à nouveau. Fais <em>100 épisodes</em>. Puis continue à cliquer sur <em>1 pas</em> — la souris devrait maintenant filer vers le fromage. Vérifie que c'est bien le cas.</li>
+      <li>
+        <strong>Observation.</strong> Pourquoi certaines cases en haut à droite restent-elles plus
+        pâles, même après 500 épisodes ? Indice : la souris passe-t-elle souvent par là ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/renforcement/`} linkLabel="Voir le parcours Renforcement">
+    <p>
+      Ce qu'on a vu, c'est la forme la plus simple du RL : <strong>table de valeurs, état discret,
+      actions discrètes, environnement déterministe</strong>. En pratique, la plupart des problèmes
+      réels ont des états continus (positions en millimètres, pixels d'une caméra) et des récompenses
+      stochastiques. On remplace alors la table <code>Q</code> par une fonction approximée (réseau de
+      neurones) et on obtient DQN, puis des méthodes plus avancées (policy gradient, PPO, SAC).
+    </p>
+    <p>
+      À la fac, tout ça repose sur la théorie des <strong>processus de décision markoviens</strong>
+      (MDP) et sur les équations de <strong>Bellman</strong>, qui donnent le cadre mathématique.
+      S'inscrivent naturellement en L3 et M1 en IA et en optimisation.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
