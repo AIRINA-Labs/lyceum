@@ -121,6 +121,24 @@ const {
     return window.__lyceumPyodide;
   }
 
+  // ---- Warm-up on idle -----------------------------------------------------
+  // If any PyCell is present on the page, start loading Pyodide in the
+  // background while the student reads the prose. By the time they click Run,
+  // it's either partially or fully initialized. Cross-page cache (window) means
+  // this only pays its cost on the first page that hosts a cell.
+  function warmUpIfNeeded() {
+    if (!document.querySelector('[data-pycell-id]')) return;
+    const kick = () => loadPyodideOnce().catch(() => {});
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(kick, { timeout: 2000 });
+    } else {
+      setTimeout(kick, 800);
+    }
+  }
+  warmUpIfNeeded();
+  // Re-run warm-up after Astro's ClientRouter navigations too
+  document.addEventListener('astro:page-load', warmUpIfNeeded);
+
   // ---- Per-cell wiring -----------------------------------------------------
   const cells = document.querySelectorAll<HTMLElement>('[data-pycell-id]');
   cells.forEach((cell) => {

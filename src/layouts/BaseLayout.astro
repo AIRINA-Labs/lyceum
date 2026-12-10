@@ -1,5 +1,6 @@
 ---
 import '~/styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import { strings, type Lang } from '~/i18n/strings';
@@ -30,6 +31,22 @@ const meta = description ?? t.siteTagline;
     <meta property="og:description" content={meta} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+
+    <!--
+      Preconnect to the Pyodide CDN so that TLS/DNS is warm whenever a Python
+      cell is on the page. Cost is one extra TCP + TLS handshake upfront, saves
+      ~200–400 ms on first Pyodide load. Safe to keep on every page.
+    -->
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+
+    <!--
+      Astro ClientRouter: in-site navigations become shallow DOM swaps.
+      window state (including our cached Pyodide runtime) survives, so Python
+      initializes once per visit, not per page.
+    -->
+    <ClientRouter />
+
     <title>{fullTitle}</title>
   </head>
   <body class="min-h-screen flex flex-col">

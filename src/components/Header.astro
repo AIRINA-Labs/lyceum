@@ -10,46 +10,66 @@ const { lang, altLangHref } = Astro.props;
 const t = strings[lang];
 const base = import.meta.env.BASE_URL;
 const otherLang: Lang = lang === 'fr' ? 'en' : 'fr';
-const otherLabel = strings[otherLang].footer.switchLang;
 const otherHref = altLangHref ?? `${base}${otherLang}/`;
+const sameLangHome = `${base}${lang}/`;
 ---
 
-<header class="border-b border-[color:var(--color-mist)] bg-[color:var(--color-cream)]">
-  <div class="mx-auto max-w-6xl px-6 py-5 flex items-center justify-between gap-6">
+<header class="sticky top-0 z-40 border-b border-[color:var(--color-mist)] bg-[color:var(--color-cream)]/85 backdrop-blur-md">
+  <div class="mx-auto max-w-6xl px-6 h-14 sm:h-16 flex items-center justify-between gap-6">
     <a
-      href={`${base}${lang}/`}
-      class="group flex items-baseline gap-3 no-underline"
+      href={sameLangHome}
+      class="group flex items-baseline gap-3 no-underline shrink-0"
       aria-label="Lyceum — accueil"
     >
-      <span class="font-serif text-[1.5rem] leading-none text-[color:var(--color-ink)] group-hover:text-[color:var(--color-berry)] transition-colors">
+      <span class="font-serif text-[1.4rem] sm:text-[1.5rem] leading-none text-[color:var(--color-ink)] group-hover:text-[color:var(--color-berry)] transition-colors">
         Lyceum
       </span>
-      <span class="hidden sm:inline text-xs uppercase tracking-[0.18em] text-[color:var(--color-ash)]">
-        {lang === 'fr' ? 'AIRINA Labs' : 'AIRINA Labs'}
+      <span class="hidden sm:inline text-[0.68rem] uppercase tracking-[0.18em] text-[color:var(--color-ash)]">
+        AIRINA Labs
       </span>
     </a>
 
-    <nav class="flex items-center gap-6 text-sm">
+    <nav class="flex items-center gap-4 text-sm">
       <a
-        href={`${base}${lang}/#parcours`}
-        class="text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+        href={`${sameLangHome}#${lang === 'fr' ? 'parcours' : 'tracks'}`}
+        class="hidden sm:inline text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
       >
         {t.nav.parcours}
       </a>
-      <a
-        href={`${base}${lang}/#philosophie`}
-        class="hidden sm:inline text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+
+      <!-- Segmented FR/EN pill — one data-nav-active per language -->
+      <div
+        role="group"
+        aria-label={lang === 'fr' ? 'Langue' : 'Language'}
+        class="flex shrink-0 rounded-full border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-0.5 text-[0.72rem] font-semibold"
       >
-        {t.nav.about}
-      </a>
-      <a
-        href={otherHref}
-        class="rounded-md border border-[color:var(--color-mist)] px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-[color:var(--color-ash)] no-underline hover:border-[color:var(--color-berry)] hover:text-[color:var(--color-berry)]"
-        hreflang={otherLang}
-        aria-label={`Switch to ${otherLabel}`}
-      >
-        {otherLabel}
-      </a>
+        <a
+          href={lang === 'fr' ? '#' : otherHref}
+          aria-current={lang === 'fr' ? 'true' : undefined}
+          aria-label="Français"
+          class:list={[
+            'rounded-full px-2.5 py-1 transition-colors',
+            lang === 'fr'
+              ? 'bg-[color:var(--color-ink)] text-[color:var(--color-cream)] no-underline cursor-default pointer-events-none'
+              : 'text-[color:var(--color-ash)] hover:text-[color:var(--color-ink)] no-underline',
+          ]}
+        >
+          FR
+        </a>
+        <a
+          href={lang === 'en' ? '#' : otherHref}
+          aria-current={lang === 'en' ? 'true' : undefined}
+          aria-label="English"
+          class:list={[
+            'rounded-full px-2.5 py-1 transition-colors',
+            lang === 'en'
+              ? 'bg-[color:var(--color-ink)] text-[color:var(--color-cream)] no-underline cursor-default pointer-events-none'
+              : 'text-[color:var(--color-ash)] hover:text-[color:var(--color-ink)] no-underline',
+          ]}
+        >
+          EN
+        </a>
+      </div>
     </nav>
   </div>
 </header>

@@ -1,7 +1,20 @@
 ---
+import ParcoursIcon from './ParcoursIcon.astro';
+
 interface Props {
   order: number;
   slug: string;
+  iconName:
+    | 'python'
+    | 'quantum'
+    | 'ml'
+    | 'renforcement'
+    | 'tda'
+    | 'reseaux'
+    | 'probas'
+    | 'calcul'
+    | 'crypto'
+    | 'ia-generative';
   title: string;
   tagline: string;
   domain: string;
@@ -13,7 +26,7 @@ interface Props {
   lang?: 'fr' | 'en';
 }
 
-const { order, title, tagline, domain, accent, href, moduleCount = 0, lang = 'fr' } = Astro.props;
+const { order, iconName, title, tagline, domain, accent, href, moduleCount = 0, lang = 'fr' } = Astro.props;
 
 const accentColor: Record<Props['accent'], string> = {
   berry: 'var(--color-berry)',
@@ -41,7 +54,7 @@ const moduleLabel = hasModules
 
 <a
   href={href}
-  class="group relative block rounded-lg bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
+  class="group relative block rounded-xl bg-[color:var(--color-paper)] border border-[color:var(--color-mist)] p-6 no-underline transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
   style={`--accent: ${accentColor[accent]}; --accent-bg: ${accentBg[accent]};`}
 >
   <!-- Status badge (top-right corner) -->
@@ -57,16 +70,19 @@ const moduleLabel = hasModules
     {moduleLabel}
   </span>
 
-  <div class="flex items-baseline justify-between gap-4 mb-3 pr-16">
+  <!-- Icon square with order number as superscript -->
+  <div class="flex items-start gap-3 mb-4 pr-16">
     <span
-      class="inline-flex items-center justify-center w-9 h-9 rounded-md font-serif text-sm"
+      class="inline-flex items-center justify-center w-12 h-12 rounded-xl shrink-0"
       style="background: var(--accent-bg); color: var(--accent);"
     >
-      {String(order).padStart(2, '0')}
+      <ParcoursIcon name={iconName} class="w-6 h-6" />
     </span>
-    <span class="text-[0.7rem] uppercase tracking-[0.15em] text-[color:var(--color-ash)]">
-      {domain}
-    </span>
+    <div class="min-w-0 pt-0.5">
+      <div class="text-[0.7rem] uppercase tracking-[0.15em] text-[color:var(--color-ash)] font-medium">
+        {String(order).padStart(2, '0')} · {domain}
+      </div>
+    </div>
   </div>
 
   <h3
