@@ -1,0 +1,157 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+const lang = 'fr' as const;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  lang={lang}
+  title="À propos"
+  description="Qui fait Lyceum, pourquoi, et comment contribuer."
+  altLangHref={`${base}en/about/`}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+    <!-- Hero -->
+    <header class="mb-14">
+      <p class="inline-flex rounded-full bg-[color:var(--color-berry-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-berry)] mb-5">
+        À propos
+      </p>
+      <h1 class="font-serif text-[clamp(2.2rem,5vw,3.75rem)] leading-tight mb-6">
+        L'université vient au lycée, pas <span class="hero-accent">l'inverse</span>.
+      </h1>
+      <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
+        Lyceum est une plateforme pédagogique bilingue qui prend dix sujets universitaires —
+        Python, quantique, machine learning, renforcement, topologie, réseaux, probas, calcul,
+        cryptographie, IA générative — et les ramène au niveau d'un·e lycéen·ne curieux·se, sans
+        sacrifier la rigueur.
+      </p>
+    </header>
+
+    <!-- Pourquoi -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Pourquoi ce site</h2>
+      <p class="mb-4">
+        Les sujets les plus passionnants de la science et de la technologie — l'IA, les ordinateurs
+        quantiques, la topologie des données — sont écrits pour des étudiant·e·s qui ont déjà fait
+        une licence. Un·e lycéen·ne curieux·se qui veut y jeter un œil se heurte à un mur : jargon,
+        notation, prérequis empilés. Résultat, beaucoup renoncent avant d'avoir pu décider si le
+        sujet les intéresse.
+      </p>
+      <p class="mb-4">
+        Lyceum part d'un pari différent : <strong>on peut comprendre l'idée centrale de chaque
+        sujet avec le programme officiel du lycée</strong>, à condition d'avoir le bon exemple
+        bébé, le bon visuel, et le bon pont vers ce qui vient ensuite. Les grosses formules
+        attendent la fac. L'intuition, on la fabrique maintenant.
+      </p>
+      <p>
+        L'audience principale, c'est l'Afrique. Pas uniquement l'Afrique francophone — Lyceum est
+        bilingue FR/EN, et nous accueillons des traductions en fon, yoruba, wolof, hausa, swahili
+        et toute autre langue africaine qui veut s'y mettre (voir <a href={`${base}${lang}/a-propos/#contribuer`}>plus bas</a>).
+      </p>
+    </section>
+
+    <!-- L'auteur -->
+    <section class="mb-14 rounded-2xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-6">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Qui est derrière</h2>
+      <p class="mb-3">
+        Lyceum est porté par <strong>Yaé Ulrich Gaba</strong>, mathématicien béninois, titulaire
+        d'un doctorat en topologie et théorie du point fixe, enseignant-chercheur à l'IMSP
+        (Institut de Mathématiques et de Sciences Physiques, Bénin) et affilié à AIMS (African
+        Institute for Mathematical Sciences). Ses travaux portent sur la topologie asymétrique, les
+        applications des méthodes topologiques en apprentissage automatique, et la pédagogie
+        mathématique en Afrique.
+      </p>
+      <p class="mb-3">
+        Lyceum est produit par <strong>AIRINA Labs</strong>, le volet édition/outreach de son
+        écosystème — qui accueille aussi
+        <a href="https://airina-labs.github.io/courses/" rel="noopener">le catalogue universitaire
+        de 42 cours</a> (L1 à M2, francophones), <a href="https://airina-labs.github.io/python-for-science/"
+        rel="noopener">Python pour les sciences</a>, et
+        l'<a href="https://afrjour-of-math-dasci.github.io/" rel="noopener">African Journal of
+        Mathematics and Data Science</a>.
+      </p>
+    </section>
+
+    <!-- Philosophie pédagogique -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-6">Nos partis pris pédagogiques</h2>
+      <ol class="space-y-5">
+        <li class="rounded-xl bg-[color:var(--color-mist)]/40 p-5">
+          <strong class="block mb-1">L'exemple bébé avant la formule.</strong>
+          Chaque concept entre par le plus petit cas qui porte l'idée — 2 qubits au premier contact
+          avec le quantique, 5 points pour la régression, une grille 4×4 pour le renforcement.
+          La formule arrive après, dans un encadré « concept formel », avec son nom officiel et sa
+          place dans l'édifice mathématique.
+        </li>
+        <li class="rounded-xl bg-[color:var(--color-mist)]/40 p-5">
+          <strong class="block mb-1">Interactif, pas vidéo.</strong>
+          Python tourne vraiment dans la page. Les circuits quantiques se simulent en direct.
+          Les cercles de Vietoris–Rips grossissent au curseur. Une vidéo passe une fois ; un widget
+          se re-explore cent fois.
+        </li>
+        <li class="rounded-xl bg-[color:var(--color-mist)]/40 p-5">
+          <strong class="block mb-1">Mobile-first, strictement.</strong>
+          Tout est lu sur téléphone. Les PDF existent pour les profs, pas pour les élèves. Le site
+          fonctionne sans login, sans compte, sans RGPD compliqué.
+        </li>
+        <li class="rounded-xl bg-[color:var(--color-mist)]/40 p-5">
+          <strong class="block mb-1">Le pont vers la fac, explicite.</strong>
+          Chaque micro-module termine par une section « Pont vers la fac » qui dit, en langage
+          clair, ce que l'élève verra en L1, L2, L3, M1 sur le même sujet. L'idée est de donner
+          envie, pas de donner tout.
+        </li>
+        <li class="rounded-xl bg-[color:var(--color-mist)]/40 p-5">
+          <strong class="block mb-1">Open source, CC BY-SA 4.0.</strong>
+          Tout le contenu (textes, exercices, illustrations) est publié sous licence
+          Creative Commons Attribution–Partage dans les Mêmes Conditions. Le code du site est
+          sous MIT. Repo public sur
+          <a href="https://github.com/AIRINA-Labs/lyceum" rel="noopener">GitHub</a>.
+        </li>
+      </ol>
+    </section>
+
+    <!-- Contribuer -->
+    <section id="contribuer" class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Contribuer</h2>
+      <p class="mb-4">
+        Il y a plusieurs façons d'aider ce projet :
+      </p>
+      <ul class="space-y-3 mb-4">
+        <li>
+          <strong>Traduire.</strong> Le site est pensé pour accueillir toute langue africaine.
+          Voir <a href="https://github.com/AIRINA-Labs/lyceum/blob/main/TRANSLATING.md" rel="noopener"><code>TRANSLATING.md</code></a>
+          pour le workflow et le glossaire de départ.
+        </li>
+        <li>
+          <strong>Relire.</strong> Si tu es enseignant·e, étudiant·e, ou spécialiste d'un des sujets
+          couverts, repère les imprécisions et ouvre une issue sur GitHub.
+        </li>
+        <li>
+          <strong>Proposer un nouveau micro-module.</strong> Chaque parcours a de la place pour 12
+          à 15 modules ; aujourd'hui il y en a entre 1 et 2. Si tu as une idée d'angle d'entrée
+          (exemple bébé + widget + pont uni), propose-la.
+        </li>
+        <li>
+          <strong>Signaler un bug ou une maladresse pédagogique.</strong> Les
+          <a href="https://github.com/AIRINA-Labs/lyceum/issues" rel="noopener">issues GitHub</a>
+          sont ouvertes.
+        </li>
+      </ul>
+    </section>
+
+    <!-- Contact -->
+    <section class="pt-10 border-t border-[color:var(--color-mist)]">
+      <h2 class="font-serif text-xl mb-3">Contact</h2>
+      <p class="text-[color:var(--color-ash)]">
+        Pour toute question institutionnelle (adoption en établissement, partenariat de recherche
+        action, subvention), passer par
+        <a href="https://airina-labs.github.io/" rel="noopener">AIRINA Labs</a>.
+        <br />
+        Pour les contributions techniques, les
+        <a href="https://github.com/AIRINA-Labs/lyceum/issues" rel="noopener">issues et PRs sur
+        le repo GitHub</a> sont le canal officiel.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

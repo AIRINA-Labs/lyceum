@@ -1,0 +1,205 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+const lang = 'fr' as const;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  lang={lang}
+  title="Pour les profs"
+  description="Comment utiliser Lyceum en classe : séquence de 90 min, prérequis, licence, et exemple pilote."
+  altLangHref={`${base}en/for-teachers/`}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+    <!-- Hero -->
+    <header class="mb-14">
+      <p class="inline-flex rounded-full bg-[color:var(--color-amber-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-amber)] mb-5">
+        Pour les enseignant·e·s
+      </p>
+      <h1 class="font-serif text-[clamp(2.2rem,5vw,3.75rem)] leading-tight mb-6">
+        Lyceum en classe, <span class="hero-accent">prêt à l'emploi.</span>
+      </h1>
+      <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
+        Vous enseignez les mathématiques, l'informatique, la physique ou les sciences numériques
+        au lycée. Lyceum vous donne de la matière pour vos séquences. Gratuit, open-source,
+        utilisable sans compte, sans publicité, sans RGPD compliqué.
+      </p>
+    </header>
+
+    <!-- Ce que c'est, ce que ce n'est pas -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-6">Ce que Lyceum est (et n'est pas)</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-[color:var(--color-teal-soft)]/50 p-5 border border-[color:var(--color-teal)]/20">
+          <strong class="block text-[color:var(--color-teal)] mb-2">C'est…</strong>
+          <ul class="text-sm space-y-2">
+            <li>Dix parcours, chacun prévu pour 12 à 15 micro-modules de 10 min.</li>
+            <li>Chaque module : exemple bébé → widget interactif → concept formel → exo challenge → pont vers la fac.</li>
+            <li>Bilingue FR/EN, mobile-first, 0 compte requis.</li>
+            <li>Contenu : CC BY-SA 4.0 (adaptable, remixable, à condition de citer et de partager pareil).</li>
+          </ul>
+        </div>
+        <div class="rounded-2xl bg-[color:var(--color-berry-soft)]/50 p-5 border border-[color:var(--color-berry)]/20">
+          <strong class="block text-[color:var(--color-berry)] mb-2">Ce n'est pas…</strong>
+          <ul class="text-sm space-y-2">
+            <li>Un remplacement du programme officiel. C'est un complément d'enrichissement.</li>
+            <li>Un MOOC noté avec tracking et certificats automatisés. Pas de login.</li>
+            <li>Un livre scolaire au sens institutionnel. Pas d'accréditation ministérielle.</li>
+            <li>Statique — le site évolue, donc les adresses d'ancres peuvent bouger. Signalez-nous.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prérequis par parcours -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Prérequis réels par parcours</h2>
+      <p class="mb-5 text-[color:var(--color-ash)]">
+        Les prérequis sont modestes — niveau programme officiel du lycée. Le pont vers la fac à
+        la fin de chaque module reste explicite : c'est <em>ce que l'élève verra en L1, L2…</em>,
+        pas <em>ce qu'il doit connaitre pour commencer</em>.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-left text-[color:var(--color-ash)] text-xs uppercase tracking-wider">
+            <tr class="border-b border-[color:var(--color-mist)]">
+              <th class="pb-2 pr-3">Parcours</th>
+              <th class="pb-2 pr-3">Niveau recommandé</th>
+              <th class="pb-2">Prérequis techniques</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[color:var(--color-mist)]">
+            <tr><td class="py-2.5 pr-3 font-medium">Python</td><td class="py-2.5 pr-3">2de – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Aucun.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Quantum</td><td class="py-2.5 pr-3">1re – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Trigo de base ; les complexes aident mais pas obligatoires.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">ML</td><td class="py-2.5 pr-3">1re – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Fonction affine ; notion de dérivée pour le module 2.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Renforcement</td><td class="py-2.5 pr-3">Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Probabilités de base ; esprit algorithmique.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">TDA</td><td class="py-2.5 pr-3">Tle spé maths</td><td class="py-2.5 text-[color:var(--color-ash)]">Repérage dans le plan ; notion de distance.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Réseaux</td><td class="py-2.5 pr-3">2de – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Aucun.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Probas</td><td class="py-2.5 pr-3">1re – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Fraction et proba élémentaire.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Calcul</td><td class="py-2.5 pr-3">1re – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Fonctions ; équations.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">Crypto</td><td class="py-2.5 pr-3">2de – Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Division euclidienne ; modulo pour le module 2 (RSA).</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium">IA générative</td><td class="py-2.5 pr-3">Tle</td><td class="py-2.5 text-[color:var(--color-ash)]">Idée de dérivée (lien avec ML/Calcul) ; moyenne.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Séquence pilote 90 min -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Séquence pilote de 90 min — ML Module 1</h2>
+      <p class="mb-5 text-[color:var(--color-ash)]">
+        Exemple de séquence pour la classe de 1re ou Tle (spé maths ou NSI). Module source :
+        <a href={`${base}${lang}/parcours/ml/meilleure-droite/`}><strong>La meilleure droite</strong></a>.
+      </p>
+
+      <div class="rounded-2xl border border-[color:var(--color-mist)] p-6 bg-[color:var(--color-paper)] space-y-5">
+        <div>
+          <div class="flex items-baseline justify-between mb-1">
+            <strong class="text-[color:var(--color-ink)]">0 – 10 min — Amorce</strong>
+            <span class="text-xs text-[color:var(--color-ash)] font-mono">10 min</span>
+          </div>
+          <p class="text-sm text-[color:var(--color-ash)]">
+            Projeter le nuage de 5 points du widget. Question ouverte : « dessinez, chacun·e sur
+            votre cahier, la droite qui résume ce nuage ». Collecter 3-4 réponses au tableau.
+            Constater qu'il n'y a pas unanimité.
+          </p>
+        </div>
+        <div>
+          <div class="flex items-baseline justify-between mb-1">
+            <strong class="text-[color:var(--color-ink)]">10 – 30 min — Exploration guidée</strong>
+            <span class="text-xs text-[color:var(--color-ash)] font-mono">20 min</span>
+          </div>
+          <p class="text-sm text-[color:var(--color-ash)]">
+            Chacun·e sur son téléphone ou en salle info, sur
+            <code>airina-labs.github.io/lyceum/fr/parcours/ml/meilleure-droite/</code>.
+            Lire jusqu'au widget, manipuler les poignées, essayer de minimiser le SSE. Noter sa
+            meilleure valeur.
+          </p>
+        </div>
+        <div>
+          <div class="flex items-baseline justify-between mb-1">
+            <strong class="text-[color:var(--color-ink)]">30 – 55 min — Mise en commun + formalisation</strong>
+            <span class="text-xs text-[color:var(--color-ash)] font-mono">25 min</span>
+          </div>
+          <p class="text-sm text-[color:var(--color-ash)]">
+            Qui a la plus petite SSE ? Comparer. Au tableau, introduire la formule
+            <code>SSE(a, b) = Σ(y_i − (a·x_i + b))²</code>. Expliquer pourquoi on carre (pour que
+            les erreurs ne s'annulent pas). Révéler la droite optimale a=1.16, b=0.92 dans le
+            widget. Ajuster vocabulaire : <em>pente</em>, <em>ordonnée à l'origine</em>,
+            <em>résidu</em>, <em>minimisation</em>.
+          </p>
+        </div>
+        <div>
+          <div class="flex items-baseline justify-between mb-1">
+            <strong class="text-[color:var(--color-ink)]">55 – 80 min — Exo challenge en binômes</strong>
+            <span class="text-xs text-[color:var(--color-ash)] font-mono">25 min</span>
+          </div>
+          <p class="text-sm text-[color:var(--color-ash)]">
+            Section « À toi » du module : trouver à l'œil une droite avec SSE &lt; 1, puis réfléchir
+            à l'effet d'un point aberrant. Travail à deux, échanges autorisés. Passage du prof pour
+            débloquer.
+          </p>
+        </div>
+        <div>
+          <div class="flex items-baseline justify-between mb-1">
+            <strong class="text-[color:var(--color-ink)]">80 – 90 min — Débrief + pont vers la fac</strong>
+            <span class="text-xs text-[color:var(--color-ash)] font-mono">10 min</span>
+          </div>
+          <p class="text-sm text-[color:var(--color-ash)]">
+            Lire ensemble le « Pont vers la fac » du module. Annoncer la suite : <em>comment
+            l'ordinateur trouve-t-il automatiquement la meilleure droite ?</em> → module 2
+            (descente de gradient), à voir en devoir ou en séance suivante.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matériel imprimable -->
+    <section class="mb-14 rounded-2xl bg-[color:var(--color-mist)]/40 p-6">
+      <h2 class="font-serif text-xl mb-3">Matériel imprimable</h2>
+      <p class="text-sm text-[color:var(--color-ash)] mb-3">
+        Chaque page web est imprimable directement (<em>Ctrl+P</em> → PDF). Les widgets
+        s'affichent alors figés sur leur état actuel — c'est suffisant pour un support papier
+        d'accompagnement.
+      </p>
+      <p class="text-sm text-[color:var(--color-ash)]">
+        Une version PDF formelle (fiches de synthèse, corrigés détachés, grille d'évaluation) est
+        en préparation. Vous pouvez contribuer via le repo GitHub, ou nous écrire pour nous
+        signaler vos besoins précis.
+      </p>
+    </section>
+
+    <!-- Licence -->
+    <section class="mb-14">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Droit d'adoption</h2>
+      <p class="mb-3">
+        Le contenu (textes, exercices, illustrations, séquence pédagogique) est sous
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener"><strong>CC BY-SA 4.0</strong></a>.
+        Vous pouvez :
+      </p>
+      <ul class="space-y-2 mb-4">
+        <li>Projetter le site en classe sans limite.</li>
+        <li>Imprimer et distribuer aux élèves.</li>
+        <li>Adapter un module pour votre contexte local (exemples, prénoms, références culturelles).</li>
+        <li>Reprendre dans vos cours ou polycopiés, à condition d'<strong>attribuer</strong> (« tiré de Lyceum / AIRINA Labs, CC BY-SA 4.0 ») et de <strong>partager dans les mêmes conditions</strong>.</li>
+      </ul>
+      <p>
+        Vous ne pouvez <strong>pas</strong> en faire un usage commercial sans accord explicite
+        (vente de polycopiés, inclusion dans un manuel vendu). Pour ces cas, écrivez-nous.
+      </p>
+    </section>
+
+    <!-- Contact -->
+    <section class="pt-10 border-t border-[color:var(--color-mist)]">
+      <h2 class="font-serif text-xl mb-3">Un retour, une question, un besoin ?</h2>
+      <p class="text-[color:var(--color-ash)]">
+        Nous accueillons les retours d'expérience des enseignant·e·s qui pilotent Lyceum en classe.
+        Qu'est-ce qui a bien fonctionné ? Qu'est-ce qui a loupé ? Quelle terminologie a bloqué ?
+        Ouvrez une issue sur
+        <a href="https://github.com/AIRINA-Labs/lyceum/issues" rel="noopener">le repo GitHub</a>
+        ou contactez AIRINA Labs directement.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

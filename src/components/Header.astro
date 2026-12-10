@@ -38,6 +38,18 @@ const sameLangHome = `${base}${lang}/`;
       >
         {t.nav.parcours}
       </a>
+      <a
+        href={`${base}${lang}${t.navPaths.profs}`}
+        class="hidden md:inline text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+      >
+        {t.nav.profs}
+      </a>
+      <a
+        href={`${base}${lang}${t.navPaths.about}`}
+        class="hidden md:inline text-[color:var(--color-ink)] no-underline hover:text-[color:var(--color-berry)]"
+      >
+        {t.nav.about}
+      </a>
 
       <!-- Segmented FR/EN pill — one data-nav-active per language -->
       <div

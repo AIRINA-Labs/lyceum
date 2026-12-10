@@ -7,6 +7,10 @@ export const strings = {
       profs: 'Pour les profs',
       about: 'À propos',
     },
+    navPaths: {
+      profs: '/pour-les-profs/',
+      about: '/a-propos/',
+    },
     home: {
       heroKicker: 'Pour les lycéen·ne·s d’Afrique',
       heroTitle: 'L’université, expliquée au lycée.',
@@ -81,6 +85,10 @@ export const strings = {
       parcours: 'Tracks',
       profs: 'For teachers',
       about: 'About',
+    },
+    navPaths: {
+      profs: '/for-teachers/',
+      about: '/about/',
     },
     home: {
       heroKicker: 'For high-schoolers across Africa',

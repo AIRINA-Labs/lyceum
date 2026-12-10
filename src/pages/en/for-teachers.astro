@@ -1,0 +1,63 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+const lang = 'en' as const;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  lang={lang}
+  title="For teachers"
+  description="How to use Lyceum in class: 90-min sequence, prerequisites, license, and pilot example."
+  altLangHref={`${base}fr/pour-les-profs/`}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+    <header class="mb-14">
+      <p class="inline-flex rounded-full bg-[color:var(--color-amber-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-amber)] mb-5">
+        For teachers
+      </p>
+      <h1 class="font-serif text-[clamp(2.2rem,5vw,3.75rem)] leading-tight mb-6">
+        Lyceum in your classroom, <span class="hero-accent">ready to use.</span>
+      </h1>
+      <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
+        If you teach math, CS, physics, or digital sciences at high-school level, Lyceum gives you
+        material for your lesson plans. Free, open-source, no login, no ads, no RGPD paperwork.
+      </p>
+    </header>
+
+    <div class="rounded-2xl border-l-4 border-[color:var(--color-amber)] bg-[color:var(--color-amber-soft)]/40 p-5 mb-10">
+      <p class="text-sm">
+        <strong>The full English version of this page is in progress.</strong>
+        The French version at
+        <a href={`${base}fr/pour-les-profs/`}><code>/fr/pour-les-profs/</code></a>
+        is the canonical source for now and contains: the 10-parcours prerequisites table, a 90-min
+        sample lesson plan for the ML pilot module, printing instructions, and licensing details.
+      </p>
+      <p class="text-sm mt-2">
+        Translators welcome — see
+        <a href="https://github.com/AIRINA-Labs/lyceum/blob/main/TRANSLATING.md" rel="noopener"><code>TRANSLATING.md</code></a>.
+      </p>
+    </div>
+
+    <section class="mb-10">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">Quick facts</h2>
+      <ul class="space-y-3">
+        <li><strong>Format:</strong> 10 parcours of 12–15 micro-modules of ~10 min each. 1–2 modules currently live per parcours, growing.</li>
+        <li><strong>Module anatomy:</strong> big question → interactive widget → formal concept → self-graded challenge → bridge to university.</li>
+        <li><strong>Target level:</strong> Grade 10 – Grade 12 (seconde to terminale). Prerequisites are modest; details in the French version.</li>
+        <li><strong>License:</strong> CC BY-SA 4.0. Print, project, adapt, remix — with attribution and share-alike.</li>
+        <li><strong>Printing:</strong> Every module prints to PDF cleanly via <kbd>Ctrl+P</kbd> / <kbd>Cmd+P</kbd>. Widgets freeze at their current state.</li>
+      </ul>
+    </section>
+
+    <section class="pt-10 border-t border-[color:var(--color-mist)]">
+      <h2 class="font-serif text-xl mb-3">Feedback</h2>
+      <p class="text-[color:var(--color-ash)]">
+        We'd love to hear from teachers piloting Lyceum. What worked, what didn't, which terminology
+        blocked students — open a
+        <a href="https://github.com/AIRINA-Labs/lyceum/issues" rel="noopener">GitHub issue</a>
+        or reach out via <a href="https://airina-labs.github.io/" rel="noopener">AIRINA Labs</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

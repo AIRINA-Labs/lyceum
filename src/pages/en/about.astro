@@ -1,0 +1,55 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+const lang = 'en' as const;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  lang={lang}
+  title="About"
+  description="Who makes Lyceum, why, and how to contribute."
+  altLangHref={`${base}fr/a-propos/`}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+    <header class="mb-14">
+      <p class="inline-flex rounded-full bg-[color:var(--color-berry-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--color-berry)] mb-5">
+        About
+      </p>
+      <h1 class="font-serif text-[clamp(2.2rem,5vw,3.75rem)] leading-tight mb-6">
+        The university comes to high school, <span class="hero-accent">not the other way around.</span>
+      </h1>
+      <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
+        Lyceum is a bilingual pedagogical platform that takes ten university-grade topics — Python,
+        quantum, machine learning, reinforcement, topology, networks, probability, calculus,
+        cryptography, generative AI — and brings them down to a curious high-schooler's level
+        without sacrificing rigour.
+      </p>
+    </header>
+
+    <div class="rounded-2xl border-l-4 border-[color:var(--color-amber)] bg-[color:var(--color-amber-soft)]/40 p-5 mb-10">
+      <p class="text-sm">
+        <strong>The full English version of this page is in progress.</strong>
+        The French version is the canonical source for now. Translators welcome — see
+        <a href="https://github.com/AIRINA-Labs/lyceum/blob/main/TRANSLATING.md" rel="noopener"><code>TRANSLATING.md</code></a>
+        for the workflow and the technical glossary.
+      </p>
+    </div>
+
+    <section class="mb-10">
+      <h2 class="font-serif text-2xl sm:text-3xl mb-4">In short</h2>
+      <ul class="space-y-3 mb-4">
+        <li><strong>Lead author:</strong> Yaé Ulrich Gaba, mathematician (topology, fixed-point theory), teacher-researcher at IMSP (Benin), affiliated with AIMS.</li>
+        <li><strong>Published by:</strong> <a href="https://airina-labs.github.io/" rel="noopener">AIRINA Labs</a> — the education / outreach arm.</li>
+        <li><strong>Audience:</strong> Curious 14–18 year-olds across Africa. Bilingual FR / EN today; open to Fon, Yoruba, Swahili, Hausa, Wolof and any other language.</li>
+        <li><strong>License:</strong> Content under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. Code under MIT.</li>
+        <li><strong>Source:</strong> Open repo at <a href="https://github.com/AIRINA-Labs/lyceum" rel="noopener">AIRINA-Labs/lyceum</a>.</li>
+      </ul>
+      <p>
+        The full French version at
+        <a href={`${base}fr/a-propos/`}><code>/fr/a-propos/</code></a> goes into depth on pedagogical
+        principles, the author's background, the AIRINA Labs ecosystem, and ways to contribute.
+      </p>
+    </section>
+  </article>
+</BaseLayout>
