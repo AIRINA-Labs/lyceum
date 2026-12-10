@@ -30,7 +30,7 @@ Modèle d'inspiration : [Exo7](https://exo7.emath.fr) et [OpenYourMath](https://
 1. **Mobile-first.** Lisible, scrollable, cliquable au doigt. Les PDF sont une sortie dérivée, pas le format primaire.
 2. **Illustré partout.** Un visuel SVG construit à la main par concept. Palette unique, style unique. Aucune IA générative dans les figures pédagogiques.
 3. **Interactif, pas vidéo.** Python tourne dans le navigateur (Pyodide). Circuits quantiques simulés dans la page. Modèles ML entraînés sur 50 points en direct.
-4. **Bilingue au niveau de la page.** Toggle FR/EN en haut à droite. Deux versions du contenu, un seul site, deux URL (`/fr/...` et `/en/...`).
+4. **Multilingue au niveau de la page.** Toggle de langue dans le header. Infrastructure Astro i18n prête pour N locales ; v1.0 cible FR + EN. Fon, Yoruba et autres langues ouest-africaines sont les bienvenues — voir [`TRANSLATING.md`](./TRANSLATING.md) pour contribuer.
 5. **Exemples bébé obligatoires.** Chaque concept s'introduit par la plus petite instance possible : 2 qubits max au premier contact, 5 points pour la régression, grille 4×4 pour le RL. L'extension universitaire est explicite en fin de module.
 6. **Volet prof intégré.** Chaque parcours expose une page « Pour les profs » : séquence de 90 min, exos imprimables PDF, corrigés, prérequis réels.
 
@@ -106,10 +106,10 @@ Le projet sert aussi d'argument pour un financement outreach (ANR éducation, Fo
 - [ ] Palette + typo dérivées de `phaseA-palette-system.md`
 
 ### v0.2 — pilote
-- [ ] Parcours #3 (ML) : 2 micro-modules bout-en-bout en FR
-- [ ] Même 2 micro-modules traduits en EN
-- [ ] Widget régression linéaire interactif (5 points, droite ajustable)
-- [ ] Déploiement GitHub Pages
+- [x] Parcours #3 (ML) : 2 micro-modules bout-en-bout en FR
+- [ ] Même 2 micro-modules traduits en EN *(en attente — voir `TRANSLATING.md`)*
+- [x] Widget régression linéaire interactif (5 points, droite ajustable)
+- [x] Déploiement GitHub Pages
 
 ### v0.3 — profondeur sur un parcours
 - [ ] Parcours #3 complet (12–15 micro-modules, FR+EN)
