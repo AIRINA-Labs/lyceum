@@ -1,0 +1,215 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'dictionnaires';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Comment stocker l'âge de 100 personnes <em>sans mélanger les noms et les nombres</em> ?
+  </BigQuestion>
+
+  <p>
+    Avec une liste, on pourrait écrire <code>[15, 16, 14, 17, ...]</code>. Mais quel âge
+    correspond à quel nom ? Il faudrait maintenir deux listes en parallèle (<code>noms</code> et
+    <code>ages</code>) et croiser les doigts pour qu'elles restent synchronisées. Mauvaise idée.
+  </p>
+
+  <p>
+    Python offre une structure dédiée à ça : le <strong>dictionnaire</strong>. Comme un vrai
+    dictionnaire, il associe des <em>clés</em> (les mots) à des <em>valeurs</em> (les
+    définitions). Ici : prénom → âge.
+  </p>
+
+  <PyCell code={`ages = {
+    "Amina": 15,
+    "Kofi": 16,
+    "Fatou": 14,
+    "Yao": 17,
+}
+
+print(ages["Amina"])       # 15
+print(ages["Yao"])         # 17
+print("Kofi" in ages)      # True
+print("Chidi" in ages)     # False`} rows={11} caption="On accède par clé avec [...]. in vérifie l'existence d'une clé." />
+
+  <p>
+    Comparons avec une liste : dans <code>notes = [12, 15, 8]</code>, on accède par
+    <strong>position</strong> (<code>notes[0]</code>). Dans <code>ages = {"{Amina: 15}"}</code>,
+    on accède par <strong>nom</strong> (<code>ages["Amina"]</code>). Choisis la structure selon
+    ce que tu veux pouvoir faire.
+  </p>
+
+  <BabyExample label="Ajouter, modifier, retirer">
+    <PyCell code={`capitales = {
+    "France": "Paris",
+    "Sénégal": "Dakar",
+    "Bénin": "Porto-Novo",
+}
+
+# Ajouter
+capitales["Côte d'Ivoire"] = "Yamoussoukro"
+
+# Modifier
+capitales["Bénin"] = "Cotonou"  # Correction : la capitale politique est Porto-Novo, mais ici on teste la syntaxe
+
+# Retirer
+del capitales["France"]
+
+print(capitales)`} rows={13} caption="Trois opérations essentielles, trois syntaxes différentes." />
+    <p>
+      Les trois opérations à retenir :
+    </p>
+    <ul>
+      <li><code>d[cle] = valeur</code> — ajoute ou modifie</li>
+      <li><code>del d[cle]</code> — retire</li>
+      <li><code>d[cle]</code> — accède (erreur si la clé n'existe pas)</li>
+    </ul>
+  </BabyExample>
+
+  <p>
+    Pour parcourir un dictionnaire, on peut itérer sur ses clés, ses valeurs, ou les deux :
+  </p>
+
+  <PyCell code={`ages = {"Amina": 15, "Kofi": 16, "Fatou": 14}
+
+# Parcourir les clés (par défaut)
+for nom in ages:
+    print(nom)
+
+print("---")
+
+# Parcourir les valeurs
+for age in ages.values():
+    print(age)
+
+print("---")
+
+# Parcourir les deux ensemble
+for nom, age in ages.items():
+    print(f"{nom} a {age} ans")`} rows={14} />
+
+  <QuickCheck prompt="Pourquoi ne peut-on pas utiliser une liste comme clé d'un dictionnaire ?">
+    <p>
+      Parce qu'une clé doit être <strong>immuable</strong> — elle ne peut pas changer après
+      création. Une liste peut être modifiée (<code>append</code>, <code>remove</code>), donc
+      Python l'interdit comme clé. Les types valides comme clés : <code>int</code>,
+      <code>float</code>, <code>str</code>, <code>bool</code>, et <code>tuple</code> (des listes
+      immuables).
+    </p>
+    <p>
+      Raison profonde : les dictionnaires fonctionnent grâce à une <strong>table de hachage</strong>.
+      Si la clé change après avoir été rangée dans la table, on ne la retrouve plus. Python
+      refuse ce piège à l'avance.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Dictionnaires et tables de hachage">
+    <p>
+      Techniquement, un dictionnaire Python est une <strong>table de hachage</strong> (hash map)
+      — une structure de données qui stocke les paires clé/valeur dans un tableau indexé par le
+      <em>hash</em> de la clé. Le résultat : les trois opérations principales sont en
+      <strong>temps constant</strong> en moyenne.
+    </p>
+    <table class="text-sm my-3">
+      <thead class="text-left text-[color:var(--color-ash)]">
+        <tr><th class="pr-6">Opération</th><th class="pr-6">Liste</th><th>Dictionnaire</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="pr-6">Accès par clé/index</td><td class="pr-6">O(1)</td><td>O(1)</td></tr>
+        <tr><td class="pr-6">Recherche (<code>x in</code>)</td><td class="pr-6">O(n)</td><td>O(1)</td></tr>
+        <tr><td class="pr-6">Ajout</td><td class="pr-6">O(1) à la fin</td><td>O(1)</td></tr>
+        <tr><td class="pr-6">Suppression</td><td class="pr-6">O(n)</td><td>O(1)</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Règle pratique : si tu dois souvent chercher si un élément est présent ou pas, un
+      dictionnaire (ou un <code>set</code>, qui est un dictionnaire sans valeurs) est bien plus
+      efficace qu'une liste dès que le nombre d'éléments dépasse quelques dizaines.
+    </p>
+    <p>Les méthodes utiles à connaître :</p>
+    <ul>
+      <li><code>d.get(cle, defaut)</code> — renvoie <code>defaut</code> si la clé n'existe pas (au lieu d'une erreur)</li>
+      <li><code>d.keys()</code>, <code>d.values()</code>, <code>d.items()</code> — vues sur les clés, valeurs, paires</li>
+      <li><code>d.update(autre_dict)</code> — fusionne un autre dictionnaire</li>
+      <li><code>d.pop(cle)</code> — retire et renvoie la valeur</li>
+    </ul>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Compte les occurrences de chaque lettre dans le mot <code>"abracadabra"</code>. Utilise
+        un dictionnaire où la clé est la lettre et la valeur est le nombre de fois qu'elle
+        apparaît. Résultat attendu : <code>{"{'a': 5, 'b': 2, 'r': 2, 'c': 1, 'd': 1}"}</code>.
+      </li>
+      <li>
+        Inverse un dictionnaire : à partir de <code>{"{'Amina': 15, 'Kofi': 16}"}</code>, obtiens
+        <code>{"{15: 'Amina', 16: 'Kofi'}"}</code>.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Que se passe-t-il à la question 2 si deux personnes ont le même
+        âge ? Modifie ton code pour gérer ce cas — par exemple en mettant une liste de noms en
+        valeur.
+      </li>
+    </ol>
+    <PyCell code={`# 1. Compter les lettres
+mot = "abracadabra"
+compte = {}
+# à toi
+
+# 2. Inverser un dictionnaire
+ages = {"Amina": 15, "Kofi": 16, "Fatou": 14}
+inverse = {}
+# à toi`} rows={12} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/`} linkLabel="Retour au parcours Python">
+    <p>
+      Les dictionnaires sont si centraux en Python qu'ils servent de brique à beaucoup d'autres
+      choses :
+    </p>
+    <ul>
+      <li>Les <strong>objets</strong> (classes) sont au fond des dictionnaires d'attributs.</li>
+      <li>Les <strong>fichiers JSON</strong> sont littéralement des dictionnaires sérialisés — le format d'échange de données le plus utilisé sur le web.</li>
+      <li>Les <strong>bases NoSQL</strong> (MongoDB, Firestore, Redis) stockent des documents qui sont essentiellement des dictionnaires imbriqués.</li>
+    </ul>
+    <p>
+      À la fac, les tables de hachage sont étudiées en détail en cours de structures de données
+      (L1-L2) : fonctions de hachage, collisions, resize, complexité amortie. Elles sont un des
+      ingrédients clés de l'informatique moderne — et un piège d'entretien d'embauche aussi
+      populaire que le FizzBuzz.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

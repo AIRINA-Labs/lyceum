@@ -1,0 +1,192 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'fonctions';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu veux calculer la moyenne de trois classes différentes. Trois fois le même code,
+    ou <em>une fonction appelée trois fois</em> ?
+  </BigQuestion>
+
+  <p>
+    Dans le module précédent, on a calculé une moyenne. Maintenant, imagine : la 6ᵉ A, la 6ᵉ B,
+    la 6ᵉ C. Trois listes de notes, trois moyennes à faire. Si on copie-colle trois fois le code,
+    on triple les chances d'une faute de frappe, et ajouter une 4ᵉ classe devient un cauchemar.
+  </p>
+
+  <p>
+    Python donne un meilleur outil : les <strong>fonctions</strong>. On met le code dans une
+    boîte, on lui donne un nom, et on l'appelle autant de fois qu'on veut, chaque fois avec des
+    données différentes.
+  </p>
+
+  <PyCell code={`def moyenne(notes):
+    return sum(notes) / len(notes)
+
+classe_A = [12, 15, 8, 17, 14]
+classe_B = [10, 11, 13, 14, 16, 12]
+classe_C = [18, 16, 15, 17]
+
+print("6e A :", moyenne(classe_A))
+print("6e B :", moyenne(classe_B))
+print("6e C :", moyenne(classe_C))`} rows={10} caption="Une fois définie, la fonction moyenne() marche pour n'importe quelle liste." />
+
+  <p>Décortiquons la fonction :</p>
+  <ul>
+    <li><code>def moyenne(notes):</code> — on <strong>définit</strong> (<code>def</code>) une fonction nommée <code>moyenne</code>, qui prend un <strong>paramètre</strong> appelé <code>notes</code>.</li>
+    <li>Le bloc indenté est le <strong>corps</strong> de la fonction.</li>
+    <li><code>return sum(notes) / len(notes)</code> — la fonction <strong>renvoie</strong> le résultat du calcul.</li>
+    <li><code>moyenne(classe_A)</code> — on <strong>appelle</strong> la fonction avec <code>classe_A</code> comme <strong>argument</strong>.</li>
+  </ul>
+
+  <BabyExample label="Plusieurs paramètres, aucun paramètre, pas de retour">
+    <PyCell code={`# Deux paramètres
+def rectangle(largeur, hauteur):
+    return largeur * hauteur
+
+print(rectangle(4, 5))     # 20
+print(rectangle(10, 3))    # 30
+
+# Aucun paramètre
+def salut():
+    return "Bonjour !"
+
+print(salut())
+
+# Pas de return explicite → renvoie None
+def afficher(x):
+    print("Valeur :", x)
+
+resultat = afficher(42)
+print("Ce que afficher a renvoyé :", resultat)`} rows={16} />
+    <p>
+      Une fonction peut prendre <strong>zéro, un, ou plusieurs</strong> paramètres. Si elle ne
+      contient pas <code>return</code>, elle renvoie <code>None</code> (littéralement « rien »)
+      — c'est le cas de <code>afficher()</code>.
+    </p>
+    <p>
+      <strong>Piège :</strong> <code>print(x)</code> affiche <code>x</code> mais ne le renvoie
+      pas. <code>return x</code> renvoie <code>x</code> mais ne l'affiche pas. Deux choses
+      différentes.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Quel est le résultat de ce code ? def double(x): return x * 2 ; print(double(double(3)))">
+    <p>
+      <code>12</code>. L'appel se lit de l'intérieur : <code>double(3)</code> renvoie 6, puis
+      <code>double(6)</code> renvoie 12. La sortie de la première est l'entrée de la seconde.
+    </p>
+    <p>
+      Plus généralement, une fonction qui <em>retourne</em> une valeur peut être utilisée
+      partout où on écrirait cette valeur à la main. On peut l'additionner, la multiplier, la
+      passer à une autre fonction. C'est ce qui rend les fonctions <strong>composables</strong>.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Fonctions en Python">
+    <p>Anatomie générale :</p>
+    <pre><code>def nom_de_la_fonction(parametre1, parametre2):
+    """Docstring optionnel qui explique ce que fait la fonction."""
+    # corps indenté
+    resultat = ...
+    return resultat</code></pre>
+    <ul>
+      <li><strong>Paramètre vs argument</strong> — « paramètre » = la variable nommée dans la définition. « argument » = la valeur passée à l'appel. Dans <code>moyenne(classe_A)</code>, <code>notes</code> est le paramètre, <code>classe_A</code> est l'argument.</li>
+      <li><strong>Portée locale</strong> — les variables définies <em>dans</em> une fonction n'existent qu'à l'intérieur. <code>notes</code> dans <code>moyenne</code> n'est pas accessible après le <code>return</code>.</li>
+      <li><strong>Valeurs par défaut</strong> — <code>def saluer(nom, langue="fr"):</code> permet d'appeler <code>saluer("Amina")</code> et d'avoir <code>langue</code> à <code>"fr"</code> automatiquement.</li>
+      <li><strong>Return multiple</strong> — <code>return x, y</code> renvoie un tuple. Pratique pour renvoyer plusieurs valeurs à la fois.</li>
+    </ul>
+    <p>
+      Nommer ses fonctions est un art : choisir des verbes ou des phrases qui disent exactement
+      ce que la fonction fait. <code>calculer_moyenne()</code> plutôt que <code>m()</code>.
+      Un lecteur (ou toi dans 6 mois) te remerciera.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Écris <code>est_pair(n)</code> qui renvoie <code>True</code> si <code>n</code> est pair,
+        <code>False</code> sinon. Astuce : le reste de la division par 2 s'obtient avec
+        <code>n % 2</code>.
+      </li>
+      <li>
+        Écris <code>maximum_de_trois(a, b, c)</code> qui renvoie le plus grand des trois. Sans
+        utiliser <code>max()</code> (c'est tricher).
+      </li>
+      <li>
+        <strong>Bonus.</strong> Écris <code>est_bissextile(annee)</code> qui renvoie
+        <code>True</code> si l'année est bissextile. Règle : divisible par 4, sauf si divisible
+        par 100, sauf si divisible par 400.
+      </li>
+    </ol>
+    <PyCell code={`def est_pair(n):
+    # à toi
+    pass
+
+def maximum_de_trois(a, b, c):
+    # à toi
+    pass
+
+def est_bissextile(annee):
+    # à toi
+    pass
+
+print(est_pair(42))             # True
+print(maximum_de_trois(3, 8, 5)) # 8
+print(est_bissextile(2000))      # True
+print(est_bissextile(1900))      # False (divisible par 100, pas par 400)`} rows={18} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/dictionnaires/`} linkLabel="Module suivant →">
+    <p>
+      Les fonctions sont la brique d'abstraction la plus utilisée en programmation. En les
+      combinant, on construit des programmes de plus en plus puissants sans que la complexité
+      explose. Trois notions avancées qu'on verra plus tard :
+    </p>
+    <ul>
+      <li><strong>Fonctions d'ordre supérieur</strong> — passer une fonction en argument à une autre fonction. <code>sorted(liste, key=abs)</code> trie par valeur absolue.</li>
+      <li><strong>Récursivité</strong> — une fonction qui s'appelle elle-même. On l'a frôlée au module 3 avec l'arbre fractal.</li>
+      <li><strong>Décorateurs</strong> — des fonctions qui modifient d'autres fonctions. Au cœur de Flask, Django, FastAPI.</li>
+    </ul>
+    <p>
+      À la fac, un semestre entier de <strong>programmation fonctionnelle</strong> (L2-L3)
+      approfondit l'idée : composer des fonctions pures, sans effet de bord, est le paradigme sur
+      lequel reposent Haskell, les systèmes distribués, et une bonne partie du machine learning
+      moderne (JAX, Flax).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

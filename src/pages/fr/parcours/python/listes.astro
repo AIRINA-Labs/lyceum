@@ -1,0 +1,176 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'listes';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu as les 30 notes de ta classe en maths. Comment calculer la moyenne
+    <em>sans écrire 30 lignes</em> ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules précédents, on a stocké un seul nombre dans une variable :
+    <code>age = 15</code>. Mais 30 notes ? Il faudrait 30 variables :
+    <code>note1</code>, <code>note2</code>, ..., <code>note30</code>. Impraticable.
+  </p>
+
+  <p>
+    La solution Python s'appelle une <strong>liste</strong>. Une boîte qui peut contenir plusieurs
+    valeurs, dans l'ordre, et à laquelle on peut ajouter ou retirer des éléments.
+  </p>
+
+  <PyCell code={`notes = [12, 15, 8, 17, 14, 11, 9, 16, 13, 10]
+print(notes)
+print("Nombre de notes :", len(notes))
+print("Somme :", sum(notes))
+print("Moyenne :", sum(notes) / len(notes))`} rows={6} caption="Quatre lignes. Essaie d'ajouter ou de retirer une note et relance." />
+
+  <p>
+    Observe : <code>len(notes)</code> renvoie 10 (le nombre d'éléments),
+    <code>sum(notes)</code> renvoie leur somme, la division donne la moyenne. On n'a jamais écrit
+    30 lignes. C'est l'intérêt des listes.
+  </p>
+
+  <BabyExample label="Accéder à un élément par sa position">
+    <p>
+      En Python, la numérotation commence à <strong>0</strong>. Le premier élément est à l'index
+      0, le deuxième à l'index 1, et ainsi de suite.
+    </p>
+    <PyCell code={`fruits = ["banane", "mangue", "ananas", "papaye"]
+
+print(fruits[0])     # banane
+print(fruits[2])     # ananas
+print(fruits[-1])    # papaye  (le dernier)
+print(fruits[1:3])   # ['mangue', 'ananas']  (une tranche)`} rows={6} />
+    <p>
+      <code>fruits[-1]</code> est un raccourci très utile : « le dernier élément », sans savoir
+      combien il y en a. Et <code>fruits[1:3]</code> est une <em>tranche</em> — un sous-bout de la
+      liste, du 1 inclus au 3 exclus.
+    </p>
+  </BabyExample>
+
+  <p>
+    Une liste n'est pas figée. On peut lui ajouter, lui retirer, modifier.
+  </p>
+
+  <PyCell code={`panier = []
+panier.append("pain")
+panier.append("lait")
+panier.append("œufs")
+print(panier)
+
+panier.remove("lait")
+print(panier)
+
+panier[0] = "baguette"
+print(panier)`} rows={10} caption="append ajoute à la fin, remove retire la première occurrence, panier[i] = ... modifie." />
+
+  <QuickCheck prompt="Que va afficher ce code ? notes = [10, 20, 30] ; notes.append(40) ; print(notes[1])">
+    <p>
+      <code>20</code>. La méthode <code>append(40)</code> ajoute 40 <strong>à la fin</strong> de
+      la liste, donc <code>notes</code> devient <code>[10, 20, 30, 40]</code>. L'index 1
+      pointe sur le <strong>deuxième</strong> élément, qui est 20.
+    </p>
+    <p>
+      Piège classique du débutant : confondre <code>notes[1]</code> (le deuxième élément) avec
+      « la note 1 ». Python compte à partir de 0. C'est déroutant au début, mais c'est le cas dans
+      la plupart des langages de programmation.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Opérations sur les listes">
+    <p>Les opérations de base qu'on utilise sans arrêt :</p>
+    <ul>
+      <li><code>len(liste)</code> — nombre d'éléments</li>
+      <li><code>sum(liste)</code> — somme (si éléments numériques)</li>
+      <li><code>min(liste)</code>, <code>max(liste)</code> — minimum, maximum</li>
+      <li><code>liste.append(x)</code> — ajoute <code>x</code> à la fin</li>
+      <li><code>liste.remove(x)</code> — retire la première occurrence de <code>x</code></li>
+      <li><code>liste.sort()</code> — trie en place (ordre croissant par défaut)</li>
+      <li><code>x in liste</code> — <code>True</code> si <code>x</code> est dans la liste</li>
+      <li><code>liste[i:j]</code> — tranche de l'index <code>i</code> inclus à <code>j</code> exclus</li>
+    </ul>
+    <p>
+      Parcourir une liste se fait avec une boucle <code>for</code> (vue au module 2) :
+    </p>
+    <pre><code>for note in notes:
+    print(note)</code></pre>
+    <p>
+      À la différence des <code>range</code>, ici <code>note</code> prend successivement chaque
+      valeur de la liste, pas son index.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Crée une liste avec les notes de cinq ami·e·s : <code>[14, 11, 16, 9, 13]</code>. Affiche
+        la plus grande, la plus petite, et la moyenne.
+      </li>
+      <li>
+        Modifie le code pour afficher <strong>uniquement les notes supérieures à 12</strong>.
+        Indice : utilise une boucle <code>for</code> et un <code>if</code>.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Compte le nombre de notes supérieures à la moyenne. Il faut
+        d'abord calculer la moyenne, puis compter.
+      </li>
+    </ol>
+    <PyCell code={`notes = [14, 11, 16, 9, 13]
+
+# 1. afficher max, min, moyenne
+
+# 2. afficher uniquement les notes > 12
+
+# 3. compter les notes au-dessus de la moyenne`} rows={9} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/dictionnaires/`} linkLabel="Module suivant →">
+    <p>
+      Les listes stockent plusieurs choses dans l'ordre, accessibles par <strong>position</strong>
+      (l'index 0, 1, 2…). Mais que faire quand tu veux accéder par <strong>nom</strong> — par
+      exemple l'âge d'une personne donnée ? C'est l'objet du <strong>dictionnaire</strong>, le
+      module suivant.
+    </p>
+    <p>
+      À la fac, ces structures sont étudiées plus en détail en cours de <strong>structures de
+      données</strong> en L1-L2. On y voit ce qui se cache derrière le sucre Python — tableaux
+      dynamiques, listes chaînées, complexité des opérations. En analyse numérique (L2-L3), la
+      liste Python disparaît pour laisser la place aux <em>tableaux NumPy</em>, bien plus rapides
+      pour le calcul scientifique (on y arrive au module 9 de ce parcours).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

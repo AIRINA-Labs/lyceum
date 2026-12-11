@@ -5,6 +5,46 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.21] — 2026-12-11
+
+### Added — Python modules 4, 5, 6 promoted from planned to live
+First batch of real content for the planned-module backlog. Three Python
+modules now have full pedagogy pages (BigQuestion → baby example → formal
+box → challenge → UniBridge) with PyCell interactive cells throughout.
+
+- **Python 4 — Les listes** (~12 min): sum/len/index/slice, append/remove,
+  for loop over a list, three graded challenges on class grades.
+- **Python 5 — Fonctions** (~13 min): def, parameter vs argument, scope,
+  default values, multiple return. Challenge: est_pair, maximum_de_trois,
+  est_bissextile.
+- **Python 6 — Dictionnaires** (~11 min): key-value, in-check, update, del,
+  iteration over keys/values/items. Formal box on hash tables + O(1) lookup
+  vs O(n) list search. Challenge: count letters in a word, invert a dict.
+
+Python parcours now 6/12 live (was 3/12). Site: still 150 pages total
+(the 3 new real pages replace their 3 skeleton siblings via the dynamic
+route's `status === 'planned'` filter).
+
+## [v0.20] — 2026-12-11
+
+### Added — full 120-module catalogue (15 live, 105 skeletons)
+See CHANGELOG from v0.20's commit message. modules.ts now carries every
+planned module with a fixed title, summary, duration, and bigQuestion.
+A dynamic route generates skeleton pages for the 105 planned modules,
+which show the intended big question honestly with an "en cours de
+rédaction" banner.
+
+## [v0.19] — 2026-12-11
+
+### Changed — landing closer to Schole/sahel-scholars reference
+- Body font: Inter → Figtree Variable.
+- New CSS tokens --color-subject-math/prog/ai (one color per thematic group).
+- New SubjectIcon component with inlined Lucide paths (sigma, code-xml,
+  sparkles, book-open, list-checks, timer, arrow-right).
+- Catalogue section: each group intro is a Schole-style bordered card with
+  subject-colored icon tile, subject-colored tagline, and a group-level
+  progress bar that hydrates from localStorage.
+
 ## [v0.18] — 2026-12-10
 
 ### Added
