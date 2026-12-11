@@ -5,6 +5,34 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.23] — 2026-12-11
+
+### Added — 4 more modules promoted to live (26/120 live now)
+Third batch. Reuses the existing widgets (RegressionWidget via PyCell with
+numpy, GridWorldWidget, TDAWidget, NetworkWidget).
+
+- **ML 3 — Et si les données ne sont pas en ligne droite ?** (~12 min):
+  polynomial regression via np.polyfit, degree 1 vs 2 vs 10, first contact
+  with overfitting. Formal box explains polynomial regression IS linear
+  regression on new features (φᵢ = xⁱ).
+- **Renforcement 2 — Grille plus grande, plus d'obstacles** (~12 min):
+  curse of dimensionality quantified (4×4 = 64 Q-values, 10×10 = 400,
+  50×50 = 10 000, real robot ≈ 10M). Sample complexity formal box with
+  Jin et al. 2018 bound. Three mitigations: generalization, hierarchy,
+  directed exploration.
+- **TDA 2 — Le diagramme de persistance** (~12 min): plot each hole as
+  (birth, death), persistence = distance from diagonal. Stability
+  theorem (Cohen-Steiner-Edelsbrunner-Harer 2007) with bottleneck
+  distance bound. Vectorization primers (landscapes, images).
+- **Réseaux 2 — Betweenness : les ponts d'un réseau** (~11 min):
+  dumbbell graph baby example makes the C vs A contrast crisp. Brandes
+  algorithm O(VE) complexity. PyCell shows networkx usage (illustrative,
+  requires loadPackage in Pyodide).
+
+Par-parcours: ML 2/12 → 3/12, Renforcement 1/12 → 2/12, TDA 1/12 → 2/12,
+Réseaux 1/12 → 2/12.
+Site: 26 modules live / 120.
+
 ## [v0.22] — 2026-12-11
 
 ### Added — 4 more planned modules promoted to live

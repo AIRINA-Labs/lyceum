@@ -1,0 +1,183 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'regression-polynomiale';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    La régression linéaire marche bien quand le vrai lien entre x et y est une droite.
+    <br />
+    Mais si les points dessinent clairement une courbe — <em>que faire ?</em>
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1 et 2, on a cherché la meilleure droite <Math tex={String.raw`y = ax + b`} />
+    pour un nuage de points. Marche parfaitement pour des données qui s'alignent. Mais imagine
+    la trajectoire d'un ballon lancé : elle n'est <em>pas</em> droite. Une droite n'approche
+    jamais bien une parabole.
+  </p>
+
+  <p>
+    L'astuce est bête et puissante : au lieu de chercher <Math tex={String.raw`y = a x + b`} />,
+    cherche <Math tex={String.raw`y = a_2 x^2 + a_1 x + a_0`} />. Trois coefficients à optimiser
+    au lieu de deux. On parle de <strong>régression polynomiale</strong>.
+  </p>
+
+  <PyCell code={`import numpy as np
+import matplotlib.pyplot as plt
+
+# Un ballon lancé : trajectoire parabolique
+x = np.array([0, 1, 2, 3, 4, 5])
+y = np.array([0, 4.9, 8.2, 9.3, 7.8, 3.5])
+
+# Fit de degré 2 (parabole)
+coeffs2 = np.polyfit(x, y, 2)
+print("Parabole : y =", coeffs2[0], "x² +", coeffs2[1], "x +", coeffs2[2])
+
+# Fit de degré 1 (droite) pour comparer
+coeffs1 = np.polyfit(x, y, 1)
+print("Droite  : y =", coeffs1[0], "x +", coeffs1[1])`} rows={13} caption="np.polyfit fait tout le travail. Essaie des degrés différents (1, 2, 3, 5)." />
+
+  <p>
+    <code>np.polyfit(x, y, d)</code> trouve le polynôme de degré <code>d</code> qui minimise la
+    même SSE qu'au module 1 — <strong>exactement le même critère</strong>, juste étendu aux
+    polynômes de degré supérieur.
+  </p>
+
+  <BabyExample label="Degré 1 vs degré 2 vs degré 10">
+    <p>
+      Prenons 10 points qui suivent une parabole + un peu de bruit aléatoire. Fittons trois
+      polynômes de degrés différents et comparons les SSE :
+    </p>
+    <PyCell code={`import numpy as np
+
+# Vraie relation : y = 2x² + 1, avec du bruit
+np.random.seed(42)
+x = np.linspace(-2, 2, 10)
+y = 2 * x**2 + 1 + np.random.normal(0, 1, 10)
+
+for degree in [1, 2, 10]:
+    coeffs = np.polyfit(x, y, degree)
+    y_pred = np.polyval(coeffs, x)
+    sse = np.sum((y - y_pred) ** 2)
+    print(f"Degré {degree:2d} : SSE = {sse:.3f}")`} rows={12} />
+    <p>
+      Résultat typique : degré 1 ≈ 50 (très mauvais, une droite ne colle pas), degré 2 ≈ 7 (le
+      meilleur), degré 10 ≈ 0,00 (<strong>parfait sur ces points</strong>).
+    </p>
+    <p>
+      Attends — degré 10 bat degré 2 sur la SSE. Ça veut dire que degré 10 est <em>meilleur</em> ?
+      <strong>Non.</strong> C'est le piège central du machine learning.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pourquoi un polynôme de degré 10 a SSE presque nulle sur nos 10 points ?">
+    <p>
+      Parce qu'un polynôme de degré 10 a 11 coefficients. Avec 10 points, il peut passer
+      <strong>exactement par chaque point</strong>. C'est de l'<em>interpolation</em>, pas de
+      la généralisation. Il mémorise au lieu d'apprendre.
+    </p>
+    <p>
+      Le problème : si tu lui donnes un 11ᵉ point à prédire, il va complètement rater. Parce
+      qu'entre les points connus, la courbe de degré 10 fait des ondulations folles — très
+      éloignées de la vraie parabole. C'est le <strong>surapprentissage</strong> (overfitting),
+      le sujet du module 5.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Régression polynomiale comme régression linéaire">
+    <p>
+      Petit secret : la régression polynomiale <em>est</em> de la régression linéaire. Simplement,
+      on change les variables d'entrée. Au lieu de modéliser <Math tex={String.raw`y = a x + b`} />,
+      on modélise :
+    </p>
+    <Math display tex={String.raw`y = \beta_0 + \beta_1 x + \beta_2 x^2 + \dots + \beta_d x^d`} />
+    <p>
+      Pose <Math tex={String.raw`\phi_i = x^i`} />. L'équation devient :
+    </p>
+    <Math display tex={String.raw`y = \beta_0 + \beta_1 \phi_1 + \beta_2 \phi_2 + \dots + \beta_d \phi_d`} />
+    <p>
+      C'est <em>exactement</em> une régression linéaire multiple avec les nouvelles variables
+      <Math tex={String.raw`\phi_1, \phi_2, \dots`} />. On minimise la même SSE, on utilise la
+      même formule fermée (Normal Equations) ou la même descente de gradient. Rien de nouveau
+      sous le soleil.
+    </p>
+    <p>
+      Cette idée — <strong>créer de nouvelles variables à partir des anciennes</strong> — se
+      généralise au <em>feature engineering</em> (ajouter <Math tex={String.raw`\log x`} />,
+      <Math tex={String.raw`\sqrt{x}`} />, <Math tex={String.raw`x \cdot y`} />), puis aux
+      <em>kernel methods</em> (SVM, régression à noyau) où l'on monte en dimension infinie sans
+      jamais calculer les features explicitement. Révolution des années 2000 en apprentissage.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Prends les points <code>(0, 1), (1, 2), (2, 5), (3, 10), (4, 17)</code>. À l'œil, quelle
+        est la vraie relation entre x et y ? Vérifie avec <code>np.polyfit</code> au bon degré.
+      </li>
+      <li>
+        <strong>Montée en degré.</strong> Fitte les mêmes points avec degré 1, 2, 3, 4. Compare
+        les SSE. À partir de quel degré la SSE est-elle « artificiellement » petite ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Génère 20 points aléatoires avec Python, fitte un polynôme de
+        degré 19, et trace la courbe entre <code>x = -1</code> et <code>x = 21</code>. Qu'arrive-t-il
+        en dehors des points d'entraînement ? Dessine-le.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Retour au parcours ML">
+    <p>
+      La régression polynomiale ouvre la porte au <strong>surapprentissage</strong>, le problème
+      central du machine learning. Trois modules à venir y répondent :
+    </p>
+    <ul>
+      <li>Module 5 : le piège du surapprentissage, formalisé.</li>
+      <li>Module 6 : validation croisée — comment détecter qu'on surapprend.</li>
+      <li>Module 12 : les métriques — comment mesurer honnêtement qu'un modèle marche.</li>
+    </ul>
+    <p>
+      À la fac, la régression polynomiale est le point d'entrée vers la <strong>théorie de
+      l'apprentissage statistique</strong> (Vapnik, 1995). On y démontre que la complexité du
+      modèle (nombre de paramètres, dimension VC) doit être calibrée par rapport à la taille
+      du jeu de données. Trop de paramètres = on apprend le bruit. Un résultat central qui a
+      guidé toute l'ère du deep learning.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

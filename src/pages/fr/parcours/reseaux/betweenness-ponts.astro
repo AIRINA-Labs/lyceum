@@ -1,0 +1,200 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import NetworkWidget from '~/components/widgets/NetworkWidget.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'reseaux';
+const moduleSlug = 'betweenness-ponts';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    PageRank te dit qui est le plus <em>populaire</em>.
+    <br />
+    Mais parfois, la personne clé n'est pas la plus populaire — c'est celle sans qui le réseau
+    se coupe en deux. Comment la trouver ?
+  </BigQuestion>
+
+  <p>
+    Imagine deux groupes d'ami·e·s qui ne se connaissent pas, sauf à travers une seule personne
+    qui connaît les deux. Cette personne a peut-être peu de connexions au total, mais son rôle
+    est <em>critique</em> : sans elle, les deux groupes n'échangent plus rien.
+  </p>
+
+  <p>
+    La métrique qui capture ça s'appelle la <strong>centralité d'intermédiarité</strong>
+    (<em>betweenness centrality</em>). Pour chaque nœud, on compte combien de plus courts
+    chemins entre d'autres paires de nœuds passent par lui.
+  </p>
+
+  <NetworkWidget id="net-bet" />
+
+  <p>
+    Dans le widget du module 1, PageRank identifie Chidi comme le plus central au sens populaire.
+    Avec la betweenness, le podium peut changer — notamment si certains nœuds servent de
+    <em>pont</em> entre sous-groupes.
+  </p>
+
+  <BabyExample label="Un petit graphe à la main">
+    <p>
+      Prends un graphe en forme de « haltère » : deux cliques de 3 nœuds chacune
+      (<code>{"{A, B, C}"}</code> et <code>{"{D, E, F}"}</code>), reliées par une seule arête
+      entre <code>C</code> et <code>D</code>.
+    </p>
+    <ul>
+      <li><code>A</code> a 2 voisins directs. Pas un pont.</li>
+      <li><code>C</code> a 3 voisins. Mais surtout, <strong>tout chemin</strong> entre les sommets du premier groupe et ceux du second doit passer par <code>C</code>.</li>
+      <li><code>D</code>, symétriquement.</li>
+    </ul>
+    <p>
+      Résultat : <code>C</code> et <code>D</code> ont une betweenness <strong>énorme</strong>,
+      même s'ils n'ont pas plus de voisins que les autres. Retire <code>C</code>, et le réseau se
+      coupe en deux. Retire <code>A</code>, et il ne change presque rien.
+    </p>
+  </BabyExample>
+
+  <p>
+    Python calcule ça en 3 lignes avec <code>networkx</code>. Voici l'idée appliquée au graphe du
+    module 1 :
+  </p>
+
+  <PyCell code={`# Ce code suppose que networkx est installé (pas dans Pyodide par défaut)
+# Il est donné pour illustration — ne le lance pas, lis-le.
+
+import networkx as nx
+
+# Les 10 personnes et leurs amitiés du module 1
+G = nx.Graph()
+edges = [
+    ("Amina", "Kofi"), ("Amina", "Yao"), ("Amina", "Chidi"),
+    ("Kofi", "Fatou"), ("Kofi", "Chidi"),
+    ("Fatou", "Mamadou"), ("Fatou", "Ngozi"),
+    ("Yao", "Chidi"), ("Yao", "Thierno"),
+    ("Chidi", "Ngozi"), ("Chidi", "Awa"),
+    ("Ngozi", "Kemi"), ("Ngozi", "Mamadou"),
+    ("Thierno", "Awa"),
+    ("Awa", "Kemi"),
+]
+G.add_edges_from(edges)
+
+print("Betweenness centrality :")
+for nom, score in sorted(nx.betweenness_centrality(G).items(),
+                         key=lambda x: -x[1]):
+    print(f"  {nom}: {score:.3f}")`} />
+
+  <p class="text-sm text-[color:var(--color-ash)] -mt-6">
+    <em>Note :</em> <code>networkx</code> n'est pas chargé par défaut dans Pyodide. Pour l'essayer
+    pour de vrai, il faudrait soit l'installer via <code>pyodide.loadPackage("networkx")</code>,
+    soit lancer le script sur ton ordinateur avec Python classique.
+  </p>
+
+  <QuickCheck prompt="Dans le graphe en haltère (deux cliques de 3 reliées par une arête C-D), quelle est la betweenness normalisée de C ?">
+    <p>
+      Il y a <Math tex={String.raw`\binom{6}{2} = 15`} /> paires de sommets. Entre les 3 sommets
+      d'un côté : aucun chemin ne passe par C. Entre les 3 de l'autre : non plus. Entre un
+      sommet de chaque côté : <strong>tous</strong> les plus courts chemins passent par C (et par
+      D). C'est <Math tex={String.raw`3 \times 3 = 9`} /> paires concernées.
+    </p>
+    <p>
+      La betweenness non-normalisée de C est donc <strong>9</strong> (ou 9 × fraction, selon la
+      convention). Normalisée sur 15 : <Math tex={String.raw`9/15 = 0{,}6`} />. Les autres sommets
+      ont une betweenness proche de 0. Le contraste est extrême — c'est ce qu'on voulait.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Betweenness centrality">
+    <p>
+      Pour un sommet <Math tex={String.raw`v`} /> d'un graphe <Math tex={String.raw`G = (V, E)`} /> :
+    </p>
+    <Math display tex={String.raw`C_B(v) \;=\; \sum_{s \ne v \ne t} \frac{\sigma_{st}(v)}{\sigma_{st}}`} />
+    <p>
+      où <Math tex={String.raw`\sigma_{st}`} /> est le nombre de plus courts chemins entre
+      <Math tex={String.raw`s`} /> et <Math tex={String.raw`t`} />, et
+      <Math tex={String.raw`\sigma_{st}(v)`} /> est le nombre de ceux qui passent par
+      <Math tex={String.raw`v`} />.
+    </p>
+    <p>
+      En clair : pour chaque paire de sommets <Math tex={String.raw`(s, t)`} />, on calcule
+      <em>la fraction de plus courts chemins</em> entre eux qui traversent
+      <Math tex={String.raw`v`} />. On somme sur toutes les paires.
+    </p>
+    <p>
+      <strong>Complexité</strong> : calcul en <Math tex={String.raw`O(|V| \cdot |E|)`} /> avec
+      l'algorithme de Brandes (2001). Pour un petit graphe (10 à 1000 nœuds), c'est
+      instantané. Pour un graphe à 100 millions de nœuds (Facebook), il faut des
+      approximations ou des échantillonnages.
+    </p>
+    <p>
+      <strong>Applications</strong> : détection de « pont » dans un réseau social,
+      identification de nœuds critiques dans un réseau de transport (coupure = ville isolée),
+      analyse de la propagation d'un virus (qui bloquer en priorité pour arrêter l'épidémie).
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dessine à la main un graphe en forme d'<strong>étoile</strong> (un centre + 5 branches,
+        chaque branche étant un chemin de 3 nœuds). Quelle est la betweenness du centre ? Et des
+        nœuds du bout ?
+      </li>
+      <li>
+        <strong>Petit vs grand.</strong> Un nœud avec 50 voisins a-t-il forcément une grande
+        betweenness ? Imagine un nœud central dans une clique de 51 (tout le monde connaît tout
+        le monde). Sa betweenness est 0 — pourquoi ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Si tu veux arrêter la propagation d'une rumeur dans un réseau,
+        tu bloques un nœud. Est-ce celui de plus haute betweenness ou celui de plus haut
+        PageRank ? Les deux métriques donnent-elles toujours le même nœud ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/reseaux/`} linkLabel="Retour au parcours Réseaux">
+    <p>
+      La betweenness est une des trois ou quatre <em>grandes</em> centralités du monde des
+      graphes, aux côtés de :
+    </p>
+    <ul>
+      <li><strong>Degré</strong> — nombre de voisins. Simple, rapide, parfois trompeuse.</li>
+      <li><strong>Closeness</strong> — distance moyenne aux autres. Mesure l'efficacité de propagation.</li>
+      <li><strong>Eigenvector / PageRank</strong> — popularité pondérée. Module 1.</li>
+      <li><strong>Betweenness</strong> — pont. Module actuel.</li>
+    </ul>
+    <p>
+      Choisir la bonne centralité, c'est choisir <em>quelle question on pose</em> sur le réseau.
+      Un cours L3 de science des réseaux consacre plusieurs semaines à cette taxonomie.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

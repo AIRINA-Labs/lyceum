@@ -1,0 +1,177 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import GridWorldWidget from '~/components/widgets/GridWorldWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'renforcement';
+const moduleSlug = 'grille-plus-grande';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    4×4, c'était jouable. Mais la vraie vie — Mario Bros, un robot dans un entrepôt, Alphastar
+    sur Starcraft — c'est des espaces d'états <em>énormes</em>.
+    <br />
+    À partir de quelle taille le Q-learning naïf s'effondre ?
+  </BigQuestion>
+
+  <p>
+    Dans le module 1, la souris apprenait une grille 4×4. Ça fait 16 cases × 4 actions = <strong>64
+    valeurs Q</strong> à apprendre. En 100 épisodes, chaque case est visitée des dizaines de fois.
+    Facile.
+  </p>
+
+  <p>
+    Passons à 10×10 : 100 cases × 4 actions = <strong>400 valeurs Q</strong>. Passons à 50×50 :
+    <strong>10 000 valeurs</strong>. Un robot industriel qui bouge en 3D avec capteurs : facilement
+    <strong>10 millions d'états</strong>. On ne peut plus visiter chaque case plusieurs fois —
+    certaines, jamais.
+  </p>
+
+  <GridWorldWidget id="gw-recap" />
+
+  <p>
+    Le widget au-dessus est le même que celui du module 1. Regarde comment la souris explore —
+    elle visite chaque case de nombreuses fois en 100 épisodes. C'est ce qui rend l'apprentissage
+    possible. Dès que les cases deviennent trop nombreuses, ce luxe disparaît.
+  </p>
+
+  <BabyExample label="Le fléau de la dimension">
+    <p>
+      Un tableau 4×4 a 16 cases. Un cube 4×4×4 a 64 cases. Un hypercube 4×4×4×4 en dimension 4 a
+      256 cases. En dimension 10, un simple 4^10 ≈ un million de cases.
+    </p>
+    <p>
+      Même avec 3 capteurs qui prennent 4 valeurs chacun et 3 actions possibles, on est à
+      <Math tex={String.raw`4^3 \times 3 = 192`} /> entrées de Q-table. Avec 10 capteurs : plus
+      de 3 millions. Avec 20 capteurs : plus de 10¹². <strong>Impossible à remplir</strong>, et
+      même à stocker en mémoire.
+    </p>
+    <p>
+      On appelle ce phénomène la <em>malédiction de la dimension</em> (curse of dimensionality).
+      Il ne vient pas du RL — c'est un fait mathématique général. L'espace « explose »
+      exponentiellement avec le nombre de variables.
+    </p>
+  </BabyExample>
+
+  <p>
+    Trois stratégies pour y faire face :
+  </p>
+  <ul>
+    <li>
+      <strong>Généralisation</strong>. Si deux états se ressemblent, ils devraient avoir des valeurs
+      Q similaires. Plutôt qu'une case par état, on apprend une <em>fonction</em> qui prend l'état
+      en entrée et sort une valeur Q. C'est ce que fait DQN avec un réseau de neurones (module 5).
+    </li>
+    <li>
+      <strong>Hiérarchie</strong>. Au lieu d'un agent qui choisit une action élémentaire à chaque
+      pas, deux niveaux : un chef qui dit « va à la pièce 7 » et un exécutant qui sait comment y
+      aller. Hierarchical RL.
+    </li>
+    <li>
+      <strong>Exploration dirigée</strong>. Ne pas explorer au hasard, mais en priorité les états
+      qu'on n'a pas encore visités. UCB, bonus intrinsèques — sujet du module 7.
+    </li>
+  </ul>
+
+  <QuickCheck prompt="Dans une grille 10×10, un épisode a 50 pas max. Combien d'épisodes faut-il, en ordre de grandeur, pour visiter chaque case au moins 10 fois ?">
+    <p>
+      Une grille 10×10 a 100 cases. Si l'épisode fait 50 pas, chaque épisode visite au plus 50
+      cases différentes (en pratique moins). Il faut donc <strong>au moins 20 épisodes</strong>
+      pour tout couvrir une fois, et <strong>au moins 200</strong> pour couvrir chaque case 10
+      fois — et ce avec une exploration parfaite, ce qui n'arrive jamais.
+    </p>
+    <p>
+      En pratique avec ε-greedy = 0,1, la plupart des pas sont « greedy » (vont là où Q est
+      déjà bon) et non exploratoires. Il faut souvent 10 à 100 fois plus d'épisodes que l'estimé
+      naïf. Et ça empire quadratiquement avec la taille de la grille.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Complexité d'échantillonnage">
+    <p>
+      En RL tabulaire, la <strong>complexité d'échantillonnage</strong> — le nombre d'interactions
+      nécessaires pour apprendre à ε près — est polynomial en la taille de l'espace d'états
+      <Math tex={String.raw`|\mathcal{S}|`} />, l'espace d'actions <Math tex={String.raw`|\mathcal{A}|`} />,
+      l'horizon <Math tex={String.raw`H`} />, et <Math tex={String.raw`1/\varepsilon`} /> :
+    </p>
+    <Math display tex={String.raw`\tilde{O}\Bigl(\frac{|\mathcal{S}|^2 |\mathcal{A}| H^3}{\varepsilon^2}\Bigr)`} />
+    <p>
+      (Résultat type pour Q-learning avec exploration optimiste, Jin et al. 2018.)
+    </p>
+    <p>
+      Donc doubler la taille de la grille = multiplier par 4 à 8 la complexité. C'est polynomial,
+      pas exponentiel — <em>mais</em> <Math tex={String.raw`|\mathcal{S}|`} /> est souvent déjà
+      exponentiel en le nombre de variables, donc le résultat net est exponentiel en pratique.
+    </p>
+    <p>
+      La solution en RL moderne : <strong>approximation de fonction</strong> (réseau de neurones).
+      La complexité devient polynomiale en la <em>complexité du réseau</em>, pas en
+      <Math tex={String.raw`|\mathcal{S}|`} />. C'est ce qui a rendu possible AlphaGo
+      (état = position de 361 pierres, soit ~3^361 ≈ 10^170 états) — impossible en tabulaire,
+      possible avec un réseau.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dans le widget du module 1, relance 100 épisodes 10 fois de suite (reset entre chaque).
+        La politique finale converge-t-elle toujours vers la même ? Note tes observations.
+      </li>
+      <li>
+        <strong>Mental.</strong> Combien de valeurs Q faut-il pour la grille 4×4 ? Pour une
+        grille 50×50 ? Pour un échiquier 8×8 avec 4 actions ?
+      </li>
+      <li>
+        <strong>Discussion.</strong> Si tu devais choisir entre « une grille plus grande » et
+        « des capteurs plus précis », lequel fait exploser Q plus vite ? Pourquoi ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/renforcement/`} linkLabel="Retour au parcours RL">
+    <p>
+      La complexité du RL est une des raisons pour lesquelles il faut souvent des millions
+      d'épisodes d'entraînement pour obtenir un agent « intelligent ». Pour AlphaGo : 29 millions
+      de parties. Pour les agents de Starcraft : 44 jours de jeu continu sur 100 000 GPU en
+      parallèle. Les techniques du module 5 (DQN) et plus loin (policy gradient, PPO) tentent
+      de réduire cette complexité par approximation.
+    </p>
+    <p>
+      À la fac, la complexité d'échantillonnage est un chapitre entier de la théorie du RL
+      (M1-M2), reliant <strong>théorie des processus de décision markoviens</strong>,
+      <strong>théorie des grandes déviations</strong>, et <strong>théorie de l'apprentissage
+      statistique</strong>.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

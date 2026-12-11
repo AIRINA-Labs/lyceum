@@ -1,0 +1,175 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import TDAWidget from '~/components/widgets/TDAWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'tda';
+const moduleSlug = 'diagramme-persistance';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un vrai trou topologique — l'anneau qu'on voit à l'œil — vit longtemps.
+    <br />
+    Un faux trou — causé par 3 points qui se touchent par hasard — meurt tout de suite.
+    <br />
+    Comment <em>mesurer</em> cette différence proprement ?
+  </BigQuestion>
+
+  <p>
+    Dans le module 1, on a vu qu'en augmentant le rayon <Math tex={String.raw`r`} />, des trous
+    apparaissent puis disparaissent. Chaque trou a donc <strong>deux rayons caractéristiques</strong> :
+    celui où il naît (<Math tex={String.raw`r_{\text{naît}}`} />) et celui où il meurt
+    (<Math tex={String.raw`r_{\text{meurt}}`} />).
+  </p>
+
+  <p>
+    L'idée du <strong>diagramme de persistance</strong> : tracer dans le plan un point par trou,
+    avec en abscisse <Math tex={String.raw`r_{\text{naît}}`} /> et en ordonnée
+    <Math tex={String.raw`r_{\text{meurt}}`} />. Loin de la diagonale = long trou = <em>vrai</em>.
+    Près de la diagonale = court trou = <em>bruit</em>.
+  </p>
+
+  <TDAWidget id="tda-persistence" />
+
+  <p>
+    Regarde le widget : à <Math tex={String.raw`r \approx 20`} />, un trou apparaît. À
+    <Math tex={String.raw`r \approx 90`} />, il meurt. Ce trou est donc représenté par le point
+    <Math tex={String.raw`(20, 90)`} /> dans le diagramme. Sa persistance :
+    <Math tex={String.raw`90 - 20 = 70`} />. Grosse persistance = très loin de la diagonale
+    <Math tex={String.raw`y = x`} />.
+  </p>
+
+  <BabyExample label="Comparer deux nuages">
+    <p>
+      Imagine deux nuages à comparer :
+    </p>
+    <ul>
+      <li>
+        <strong>Nuage A</strong> : 50 points parfaitement sur un cercle. Un trou qui vit entre
+        <Math tex={String.raw`r = 5`} /> et <Math tex={String.raw`r = 50`} />. Persistance = 45.
+      </li>
+      <li>
+        <strong>Nuage B</strong> : 50 points aléatoires uniformément dans un carré. Pendant la
+        filtration, quelques boucles aléatoires se forment et se referment vite. Persistances
+        toutes entre 1 et 5. Max : peut-être 7.
+      </li>
+    </ul>
+    <p>
+      Sur le diagramme, le nuage A a un point très au-dessus de la diagonale, isolé. Le nuage B
+      a une nuée de points proches de la diagonale. <strong>Un seul coup d'œil</strong> sépare
+      les deux.
+    </p>
+    <p>
+      C'est la force du diagramme de persistance : il résume une filtration complète (continue,
+      multi-dimensionnelle, bruitée) en une petite image lisible.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Un trou né à r=10 et mort à r=12. Un autre né à r=5 et mort à r=50. Lequel est le vrai signal ?">
+    <p>
+      Le second. Persistance = <Math tex={String.raw`50 - 5 = 45`} />, grosse persistance. Le
+      premier a persistance = 2, c'est presque sûrement du bruit.
+    </p>
+    <p>
+      Mathématiquement, le premier est très proche de la diagonale <Math tex={String.raw`y = x`} />
+      dans le diagramme, le second très au-dessus. Et si on secoue légèrement le nuage original,
+      le point « bruit » peut disparaître ou se déplacer — mais le vrai point restera là, à peu
+      près à la même place. C'est le <strong>théorème de stabilité</strong> de la TDA.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Diagramme de persistance et stabilité">
+    <p>
+      Soit <Math tex={String.raw`\{K_r\}_{r \ge 0}`} /> une filtration (par exemple Vietoris–Rips
+      sur un nuage de points). Pour chaque dimension <Math tex={String.raw`k`} />, l'homologie
+      persistante calcule un <strong>multi-ensemble</strong> de points
+      <Math tex={String.raw`(b, d) \in \mathbb{R}^2`} /> avec <Math tex={String.raw`b < d`} />,
+      où <Math tex={String.raw`b`} /> est le rayon de naissance et <Math tex={String.raw`d`} />
+      celui de mort d'une classe d'homologie de dimension <Math tex={String.raw`k`} />.
+    </p>
+    <p>
+      La <strong>persistance</strong> d'un point est <Math tex={String.raw`d - b`} />.
+    </p>
+    <p>
+      <strong>Théorème de stabilité</strong> (Cohen-Steiner, Edelsbrunner, Harer 2007) : si deux
+      nuages de points sont proches (distance de Hausdorff <Math tex={String.raw`\varepsilon`} />),
+      leurs diagrammes de persistance sont proches aussi (distance bottleneck <Math tex={String.raw`\le \varepsilon`} />).
+      Formellement :
+    </p>
+    <Math display tex={String.raw`d_B(\mathrm{Dgm}(X), \mathrm{Dgm}(Y)) \le d_H(X, Y)`} />
+    <p>
+      Résultat <em>magique</em> : les features topologiques sont automatiquement robustes au bruit
+      — en proportion exacte du bruit. C'est ce qui a rendu la TDA utile en biologie, physique,
+      neurosciences, où toutes les mesures sont bruitées.
+    </p>
+    <p>
+      Vectoriser le diagramme pour l'utiliser en ML : <em>persistence landscapes</em>,
+      <em>persistence images</em>, <em>Betti curves</em>. Chaque méthode a ses avantages selon
+      la tâche aval.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Dessine un diagramme de persistance pour le nuage « cercle parfait » et pour un nuage
+        aléatoire uniforme (sur papier). Montre où sont les points et pourquoi.
+      </li>
+      <li>
+        Si on ajoute un deuxième anneau au nuage (deux cercles emboîtés), à quoi ressemble le
+        diagramme ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Que donnerait le diagramme pour une sphère (3D) au lieu d'un
+        cercle (2D) ? Indice : une sphère a une cavité 2-dimensionnelle. Dans quel diagramme
+        (dimension 0, 1, ou 2) apparaîtrait-elle ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/tda/`} linkLabel="Retour au parcours TDA">
+    <p>
+      Le diagramme de persistance est l'objet central de la TDA. Autour de lui s'articule tout
+      l'écosystème moderne : la <strong>stabilité</strong> qui garantit la robustesse,
+      les <strong>vectorisations</strong> qui permettent d'alimenter des modèles ML, les
+      <strong>métriques entre diagrammes</strong> (bottleneck, Wasserstein) qui permettent de
+      comparer des topologies entre elles.
+    </p>
+    <p>
+      À la fac, la définition rigoureuse via les modules de persistance et la décomposition
+      d'Auslander–Reiten se voit en M1-M2 de topologie algébrique. En pratique, bibliothèques
+      Python <code>GUDHI</code> et <code>Ripser</code> calculent tout en quelques lignes (module
+      12).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
