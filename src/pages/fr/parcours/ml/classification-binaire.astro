@@ -1,0 +1,199 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'classification-binaire';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Spam ou pas spam. Chien ou chat. Malade ou sain.
+    <br />
+    Au lieu de prédire un <em>nombre</em>, on prédit une <em>étiquette</em>. Comment un algorithme
+    fait-il ça ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1 à 3, on a prédit des <strong>nombres</strong> — la valeur <code>y</code>
+    pour un <code>x</code> donné. On appelle ça la <em>régression</em>. Maintenant, imagine qu'on
+    veut juste répondre à une question binaire : cet email est-il un spam, oui ou non ? Cette
+    photo est-elle un chien, oui ou non ? C'est la <strong>classification</strong>.
+  </p>
+
+  <p>
+    L'astuce : on prédit quand même un nombre entre 0 et 1, interprété comme une
+    <em>probabilité</em>. Si la sortie est 0,87, on classe « spam ». Si 0,12, « pas spam ». Le
+    seuil est en général 0,5.
+  </p>
+
+  <PyCell code={`# Un modèle naïf : classer les emails selon le nombre de mots suspects
+MOTS_SUSPECTS = {"gratuit", "gagné", "urgent", "félicitations", "clique"}
+
+def score_spam(email):
+    mots = email.lower().split()
+    suspects = sum(1 for m in mots if m in MOTS_SUSPECTS)
+    total = len(mots)
+    # Proba entre 0 et 1
+    return suspects / max(total, 1)
+
+def est_spam(email, seuil=0.3):
+    return score_spam(email) >= seuil
+
+print(est_spam("Bonjour, je te confirme pour le rendez-vous de demain"))
+# -> False
+
+print(est_spam("Félicitations ! Tu as gagné un prix urgent, clique ici"))
+# -> True
+
+print(score_spam("Félicitations ! Tu as gagné un prix urgent, clique ici"))
+# -> 0.44 : 4 mots suspects sur 9`} rows={18} caption="Un classifieur jouet mais fonctionnel. Change les mots suspects, change le seuil." />
+
+  <p>
+    Deux ingrédients :
+  </p>
+  <ol>
+    <li>Un <strong>score</strong> entre 0 et 1 qui mesure combien le modèle « pense » que c'est la classe positive.</li>
+    <li>Un <strong>seuil</strong> (ici 0,3) qui transforme le score en décision binaire.</li>
+  </ol>
+
+  <BabyExample label="Du score à la frontière de décision">
+    <p>
+      En dimension 1 : les points à gauche d'une valeur <Math tex={String.raw`x_0`} /> sont de
+      classe 0, ceux à droite de classe 1. Simple.
+    </p>
+    <p>
+      En dimension 2 (deux variables en entrée) : la frontière de décision est une
+      <em>courbe</em> dans le plan. Pour la régression logistique (le modèle de classification
+      le plus simple), cette courbe est une <strong>droite</strong>.
+    </p>
+    <p>
+      Formulation : on cherche <Math tex={String.raw`w_1, w_2, b`} /> tels que :
+    </p>
+    <Math display tex={String.raw`\text{classe} \,=\, 1 \iff w_1 x_1 + w_2 x_2 + b \ge 0`} />
+    <p>
+      La frontière est la droite <Math tex={String.raw`w_1 x_1 + w_2 x_2 + b = 0`} />. Les points
+      au-dessus sont classés 1, en-dessous classés 0.
+    </p>
+    <p>
+      Entraîner le modèle = trouver les meilleurs <Math tex={String.raw`w_1, w_2, b`} /> — même
+      descente de gradient qu'au module 2, avec une fonction de coût différente.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Un modèle de spam renvoie un score de 0.49 sur un email, avec un seuil de 0.5. On le classe 'pas spam'. Si on baissait le seuil à 0.3, que se passerait-il ?">
+    <p>
+      Il serait classé <strong>spam</strong>. Baisser le seuil rend le modèle plus
+      <em>agressif</em> — il détecte plus de spams, au prix de plus de faux positifs (emails
+      normaux marqués spam par erreur). Monter le seuil fait l'inverse.
+    </p>
+    <p>
+      Le choix du seuil est une <strong>décision business</strong>, pas purement technique.
+      Pour un filtre anti-spam : un faux positif (mail légitime en spam) est pire qu'un faux
+      négatif → seuil élevé. Pour un test médical de cancer : un faux négatif (malade non
+      détecté) est pire → seuil bas. C'est ce qu'on étudie au module 12 (métriques).
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Régression logistique">
+    <p>
+      La régression logistique est à la classification ce que la régression linéaire est à la
+      régression. On modélise la probabilité d'être de classe 1 par :
+    </p>
+    <Math display tex={String.raw`P(y = 1 \mid x) \;=\; \sigma(w \cdot x + b) \;=\; \frac{1}{1 + e^{-(w \cdot x + b)}}`} />
+    <p>
+      où <Math tex={String.raw`\sigma`} /> est la fonction <strong>sigmoïde</strong> — une
+      courbe en S qui écrase n'importe quel réel vers un nombre entre 0 et 1.
+    </p>
+    <p>
+      La <strong>fonction de coût</strong> n'est plus la SSE mais la <em>log-vraisemblance
+      négative</em> (ou <em>cross-entropy binaire</em>) :
+    </p>
+    <Math display tex={String.raw`L(w, b) = -\sum_i \Bigl[\, y_i \log \hat{y}_i + (1 - y_i) \log(1 - \hat{y}_i) \,\Bigr]`} />
+    <p>
+      où <Math tex={String.raw`\hat{y}_i = \sigma(w \cdot x_i + b)`} />.
+    </p>
+    <p>
+      <strong>Trois choses remarquables</strong> :
+    </p>
+    <ul>
+      <li>La frontière de décision est <em>linéaire</em> (une droite / un hyperplan). Ça marche étonnamment bien dans énormément de cas réels.</li>
+      <li>La fonction de coût est <strong>convexe</strong> — pas de minima locaux, la descente de gradient converge toujours au minimum global.</li>
+      <li>Le modèle est <strong>interprétable</strong> : chaque poids <Math tex={String.raw`w_i`} /> dit « quand cette feature augmente, la proba d'être classe 1 augmente ou diminue de combien ».</li>
+    </ul>
+    <p>
+      Pour plus de deux classes : <em>softmax regression</em>, qui généralise avec un poids par
+      classe. C'est la base de toute classification d'image moderne — un ResNet-50 se termine
+      par une softmax sur 1000 classes.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Améliore le classifieur de spam : au lieu de la fraction de mots suspects, compte le
+        nombre absolu et compare à un seuil fixe (3 mots suspects = spam). Quel est l'avantage ?
+        Le défaut ?
+      </li>
+      <li>
+        <strong>Deux variables.</strong> Imagine qu'on classe des emails selon deux features :
+        (longueur de l'email, nombre de mots suspects). Dessine mentalement à quoi ressemblerait
+        la frontière de décision linéaire. À partir de quand un long email avec peu de mots
+        suspects pourrait quand même être spam ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi la cross-entropy est-elle préférée à la SSE pour la
+        classification ? Indice : si la vraie classe est 1 et la prédiction est 0,01, quelle
+        pénalité donne SSE ? Et cross-entropy ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Retour au parcours ML">
+    <p>
+      La régression logistique est le point d'entrée vers toute la classification moderne. Trois
+      extensions majeures :
+    </p>
+    <ul>
+      <li><strong>Softmax</strong> pour la multi-classes (modules 11-12).</li>
+      <li><strong>Arbres de décision</strong> pour une frontière non-linéaire interprétable (module 7).</li>
+      <li><strong>Réseaux de neurones</strong> pour une frontière arbitrairement complexe (modules 9-11).</li>
+    </ul>
+    <p>
+      À la fac, la régression logistique se voit en L3 de stats / data science, souvent couplée
+      avec les modèles linéaires généralisés (GLM). Le vrai sujet qu'on y explore :
+      <em>sous quelles conditions un classifieur linéaire est suffisant</em>, et quand il faut
+      aller plus loin.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

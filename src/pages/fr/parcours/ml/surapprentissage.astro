@@ -1,0 +1,208 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'surapprentissage';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un modèle qui réussit <em>parfaitement</em> à l'entraînement. Génial, non ?
+    <br />
+    Non. C'est souvent le signe qu'il va complètement échouer sur des données nouvelles.
+  </BigQuestion>
+
+  <p>
+    Au module 3, on a vu que degré 10 battait degré 2 sur la SSE d'entraînement. Et pourtant,
+    degré 10 était clairement <em>pire</em>. Ce qu'on a observé s'appelle le
+    <strong>surapprentissage</strong> (overfitting) — le piège le plus connu du machine learning.
+  </p>
+
+  <p>
+    Démonstration en direct :
+  </p>
+
+  <PyCell code={`import numpy as np
+
+# Vraie relation : y = 2x + 1, avec bruit
+np.random.seed(42)
+x_train = np.linspace(0, 10, 10)
+y_train = 2 * x_train + 1 + np.random.normal(0, 2, 10)
+
+# Points de test : hors de l'intervalle d'entraînement
+x_test = np.linspace(0, 10, 50)
+y_test = 2 * x_test + 1 + np.random.normal(0, 2, 50)
+
+print(f"{'Degré':>6} {'Erreur train':>14} {'Erreur test':>14}")
+for d in [1, 2, 5, 9]:
+    coeffs = np.polyfit(x_train, y_train, d)
+    sse_train = np.sum((y_train - np.polyval(coeffs, x_train))**2)
+    sse_test  = np.sum((y_test  - np.polyval(coeffs, x_test))**2)
+    print(f"{d:>6} {sse_train:>14.2f} {sse_test:>14.2f}")`} rows={16} caption="Observe : l'erreur train diminue toujours. L'erreur test, elle, baisse puis remonte." />
+
+  <p>
+    Résultat typique : à degré 1, les deux erreurs sont modérées. À degré 9, l'erreur
+    d'entraînement est ridiculement petite — mais l'erreur de test explose. Le modèle a
+    <strong>mémorisé</strong> les 10 points au lieu d'<em>apprendre</em> la relation sous-jacente.
+  </p>
+
+  <BabyExample label="Mémoriser vs apprendre">
+    <p>
+      Imagine un élève qui apprend par cœur toutes les corrections des annales. À l'examen, s'il
+      tombe sur une annale déjà vue : 20/20. S'il tombe sur un sujet légèrement différent : 2/20.
+      Il a <strong>mémorisé</strong> les réponses, pas <strong>appris</strong> à les trouver.
+    </p>
+    <p>
+      Un modèle qui surapprend fait exactement ça. Il mémorise le bruit aléatoire du jeu
+      d'entraînement — les <em>particularités</em> de ces 10 points — au lieu de capter la
+      <em>vraie</em> relation. Résultat : brillant sur ce qu'il a vu, catastrophique sur ce
+      qu'il n'a pas vu.
+    </p>
+    <p>
+      La preuve que c'est un piège : plus tu donnes de capacité au modèle (plus de paramètres,
+      plus de degrés), plus il devient <em>facile</em> de mémoriser plutôt que d'apprendre. Un
+      polynôme de degré 100 sur 10 points a la capacité de passer exactement par chaque point
+      <em>et</em> de faire des ondulations folles entre eux. C'est le <em>bon</em> modèle pour
+      perdre son jeu de test.
+    </p>
+  </BabyExample>
+
+  <p>
+    Le <strong>remède</strong> à ce piège, c'est la <strong>séparation entraînement / test</strong>.
+    On garde 20-30 % des données de côté, qu'on n'utilise JAMAIS pendant l'entraînement. À la
+    fin, on vérifie : est-ce que le modèle marche encore sur ces points inconnus ?
+  </p>
+
+  <PyCell code={`import numpy as np
+
+np.random.seed(42)
+x = np.linspace(0, 10, 50)
+y = 2 * x + 1 + np.random.normal(0, 2, 50)
+
+# Séparation 70/30
+indices = np.random.permutation(50)
+train_idx = indices[:35]
+test_idx = indices[35:]
+x_train, y_train = x[train_idx], y[train_idx]
+x_test, y_test = x[test_idx], y[test_idx]
+
+print(f"{'Degré':>6} {'MSE train':>12} {'MSE test':>12}")
+for d in [1, 2, 3, 5, 9, 15]:
+    coeffs = np.polyfit(x_train, y_train, d)
+    mse_train = np.mean((y_train - np.polyval(coeffs, x_train))**2)
+    mse_test  = np.mean((y_test  - np.polyval(coeffs, x_test))**2)
+    print(f"{d:>6} {mse_train:>12.3f} {mse_test:>12.3f}")`} rows={18} caption="Trouve le degré qui minimise l'erreur test. C'est le bon." />
+
+  <QuickCheck prompt="Si l'erreur d'entraînement est 0.1 et l'erreur de test est 50, que se passe-t-il ?">
+    <p>
+      Surapprentissage flagrant. Le modèle réussit parfaitement sur les données qu'il a vues
+      mais explose sur les nouvelles. Trois pistes pour corriger :
+    </p>
+    <ul>
+      <li><strong>Réduire la capacité</strong> du modèle (moins de degrés, moins de neurones).</li>
+      <li><strong>Ajouter de la régularisation</strong> — un terme qui pénalise les poids trop gros.</li>
+      <li><strong>Collecter plus de données</strong> — un modèle a besoin de ~10 fois plus d'exemples que de paramètres pour apprendre sans surapprendre.</li>
+    </ul>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Compromis biais-variance">
+    <p>
+      L'erreur totale d'un modèle sur de nouvelles données se décompose en trois termes :
+    </p>
+    <Math display tex={String.raw`\text{Erreur} \;=\; \text{Biais}^2 \;+\; \text{Variance} \;+\; \text{Bruit irréductible}`} />
+    <p>
+      <strong>Biais</strong> : l'écart systématique entre la prédiction moyenne du modèle et la
+      vraie valeur. Un modèle trop simple a un gros biais (ex : une droite sur des données
+      parabolliques).
+    </p>
+    <p>
+      <strong>Variance</strong> : la sensibilité du modèle aux variations de l'échantillon
+      d'entraînement. Un modèle trop complexe a une grosse variance (avec un autre jeu de 10
+      points, il donnerait des prédictions très différentes).
+    </p>
+    <p>
+      <strong>Bruit irréductible</strong> : l'incertitude inhérente aux données, qu'aucun
+      modèle ne peut éliminer.
+    </p>
+    <p>
+      Surapprentissage = <em>grosse variance</em>, petit biais. Sous-apprentissage = <em>gros
+      biais</em>, petite variance. Le bon modèle fait un compromis — c'est ce qu'on cherche.
+    </p>
+    <p>
+      Techniques pour contrôler la variance :
+    </p>
+    <ul>
+      <li><strong>Régularisation L1 / L2</strong> : pénaliser <Math tex={String.raw`\sum |w_i|`} /> ou <Math tex={String.raw`\sum w_i^2`} /> dans la fonction de coût.</li>
+      <li><strong>Dropout</strong> (réseaux de neurones) : désactiver aléatoirement 30-50 % des neurones à l'entraînement.</li>
+      <li><strong>Augmentation de données</strong> : générer des variations synthétiques (rotation, flip, bruit) pour agrandir le jeu d'entraînement.</li>
+      <li><strong>Early stopping</strong> : arrêter l'entraînement dès que l'erreur test commence à remonter.</li>
+    </ul>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Avec le code ci-dessus, trouve manuellement le <strong>meilleur degré</strong> (celui
+        qui minimise l'erreur test) pour nos données synthétiques. Est-ce 1 ? 2 ? 3 ?
+      </li>
+      <li>
+        <strong>Plus de données change-t-il la réponse ?</strong> Passe <code>50</code> à
+        <code>500</code> dans la génération des données. Observe comment le degré optimal
+        change.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Un modèle de ML en production (ex : une banque qui prédit la
+        fraude) voit des données inédites tous les jours. Pourquoi le surapprentissage est-il
+        encore plus dangereux en production qu'en recherche ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Retour au parcours ML">
+    <p>
+      Le surapprentissage est le concept central du ML. Trois extensions à connaître :
+    </p>
+    <ul>
+      <li><strong>Validation croisée</strong> (module 6) : au lieu de couper 70/30 une fois, faire 5 ou 10 découpes différentes et moyenner. Plus robuste.</li>
+      <li><strong>Double descent</strong> : phénomène étrange des réseaux de neurones ultra-paramétrés qui, <em>après</em> la zone de surapprentissage, redeviennent bons. Sujet chaud depuis 2019.</li>
+      <li><strong>Loi de scaling</strong> : pour les LLM, l'erreur test suit une loi de puissance en nombre de paramètres × nombre de données × calcul. Les lois découvertes par OpenAI et DeepMind qui pilotent la course au GPT-4, Gemini, etc.</li>
+    </ul>
+    <p>
+      À la fac, la décomposition biais-variance est un classique des cours de L3 / M1 de
+      statistique. La théorie de Vapnik–Chervonenkis (VC dimension, 1971) formalise le
+      compromis. Les lois de scaling (Kaplan et al. 2020, Hoffmann et al. 2022) sont de la
+      recherche active et ne sont pas encore dans les manuels.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

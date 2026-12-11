@@ -5,6 +5,32 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.24] — 2026-12-11
+
+### Added — Python 7-8 + ML 4-5 promoted to live (30/120 live now)
+Fourth batch. All reuse existing PyCell / numpy. No new widgets.
+
+- **Python 7 — Fichiers : lire et écrire sur disque** (~12 min):
+  `with open(…)`, read/write/append modes, iteration line-by-line for
+  memory efficiency. Formal box: encoding (UTF-8), CSV/JSON/Parquet
+  primer, bridge to data engineering.
+- **Python 8 — Erreurs : lire un message rouge sans paniquer** (~10 min):
+  the 5 beginner errors (IndexError, KeyError, TypeError, ZeroDivisionError,
+  NameError), try/except/finally, exception hierarchy, 3 rules of error
+  handling. Challenge: `lire_age` robust parser.
+- **ML 4 — Classification : oui ou non ?** (~13 min):
+  spam classifier toy with suspicious-word scoring, score → threshold →
+  decision pipeline, linear decision boundary intuition. Formal box:
+  logistic regression + sigmoid + cross-entropy, why not SSE.
+- **ML 5 — Le piège du surapprentissage** (~12 min):
+  polynomial fit on train vs test, degree sweep showing test error
+  bottoming then exploding, train/test split protocol, four remedies
+  (reduce capacity, regularization, more data, early stopping).
+  Formal box: bias-variance decomposition.
+
+Per-parcours: Python 6/12 → 8/12, ML 3/12 → 5/12.
+Site total: 30 modules live / 120.
+
 ## [v0.23] — 2026-12-11
 
 ### Added — 4 more modules promoted to live (26/120 live now)

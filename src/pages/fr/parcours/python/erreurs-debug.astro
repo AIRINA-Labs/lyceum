@@ -1,0 +1,209 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'erreurs-debug';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Le programme a planté avec un gros message rouge.
+    <br />
+    Par où <em>commence-t-on</em> pour comprendre, au lieu de paniquer ?
+  </BigQuestion>
+
+  <p>
+    Les messages d'erreur ont mauvaise réputation chez les débutants — intimidants, en anglais,
+    pleins de mots inconnus. En réalité, ils sont tes meilleurs amis : Python te dit
+    <em>exactement</em> où ça s'est cassé et <em>pourquoi</em>. Il faut juste apprendre à les
+    lire.
+  </p>
+
+  <PyCell code={`notes = [12, 15, 8]
+print(notes[10])`} rows={2} caption="Lance et lis le message." />
+
+  <p>
+    Trois informations essentielles dans toute trace d'erreur Python :
+  </p>
+  <ol>
+    <li>Le <strong>type</strong> d'erreur — ici <code>IndexError</code>.</li>
+    <li>Le <strong>message</strong> — ici <code>list index out of range</code>.</li>
+    <li>La <strong>ligne</strong> où ça a cassé — « ligne 2 ».</li>
+  </ol>
+  <p>
+    Traduction : l'index 10 d'une liste qui n'en a que 3. Fix immédiat.
+  </p>
+
+  <BabyExample label="Les 5 erreurs du débutant à connaître par cœur">
+    <PyCell code={`# 1. IndexError : liste
+notes = [12, 15]
+# print(notes[5])  # -> IndexError
+
+# 2. KeyError : dictionnaire
+ages = {"Amina": 15}
+# print(ages["Yao"])  # -> KeyError: 'Yao'
+
+# 3. TypeError : type incompatible
+# print("age : " + 15)  # -> TypeError: can only concatenate str to str
+
+# 4. ZeroDivisionError
+# print(10 / 0)  # -> ZeroDivisionError
+
+# 5. NameError : variable pas définie
+# print(variable_inexistante)  # -> NameError
+
+print("Décommente chaque ligne une par une pour voir chaque erreur.")`} rows={20} />
+    <p>
+      Les cinq que tu rencontreras 100 fois chacune dans tes 6 premiers mois de Python :
+    </p>
+    <ul>
+      <li><strong>IndexError</strong> → la liste n'est pas assez longue. Vérifie <code>len(ma_liste)</code> avant d'accéder à <code>ma_liste[i]</code>.</li>
+      <li><strong>KeyError</strong> → la clé n'existe pas dans le dictionnaire. Utilise <code>d.get(cle, defaut)</code> si tu veux une valeur par défaut au lieu d'une erreur.</li>
+      <li><strong>TypeError</strong> → tu mélanges les types. Souvent, un <code>int</code> est passé à une fonction qui attend un <code>str</code>, ou vice-versa.</li>
+      <li><strong>ZeroDivisionError</strong> → division par zéro. Vérifie le dénominateur avant.</li>
+      <li><strong>NameError</strong> → faute de frappe dans un nom de variable, ou variable utilisée avant d'être définie.</li>
+    </ul>
+  </BabyExample>
+
+  <p>
+    Parfois, on ne peut pas éviter une erreur — par exemple quand un utilisateur entre une valeur
+    qui peut être cassée. La bonne approche : <strong>attraper</strong> l'erreur avec
+    <code>try / except</code>.
+  </p>
+
+  <PyCell code={`def diviser(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError:
+        return "Erreur : division par zéro impossible"
+
+print(diviser(10, 2))
+print(diviser(10, 0))
+print(diviser(100, 4))`} rows={9} />
+
+  <QuickCheck prompt="Dans quel ordre Python exécute-t-il les trois lignes 'try ... except ... finally' ?">
+    <p>
+      Python essaie d'abord le bloc <code>try</code>. Si tout va bien, <code>except</code> est
+      sauté. Si une erreur du type attendu survient, <code>except</code> s'exécute.
+      <code>finally</code>, s'il est présent, s'exécute <em>toujours</em> — erreur ou pas.
+    </p>
+    <p>
+      Règle générale : <code>except</code> pour la gestion d'erreurs, <code>finally</code> pour
+      la libération de ressources (fichiers à fermer, connexions à relâcher).
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Hiérarchie des exceptions + bonnes pratiques">
+    <p>
+      En Python, toutes les erreurs sont des <strong>exceptions</strong> — des objets qui
+      « remontent » dans la pile d'appels jusqu'à être attrapées ou atteindre le haut (où elles
+      font planter le programme).
+    </p>
+    <p>
+      La <strong>hiérarchie</strong> ressemble à une arborescence :
+    </p>
+    <pre><code>Exception
+ ├── ArithmeticError
+ │    ├── ZeroDivisionError
+ │    └── OverflowError
+ ├── LookupError
+ │    ├── IndexError
+ │    └── KeyError
+ ├── TypeError
+ ├── ValueError
+ ├── NameError
+ └── ...</code></pre>
+    <p>
+      <code>except ArithmeticError</code> attrape aussi bien <code>ZeroDivisionError</code> que
+      <code>OverflowError</code>. <code>except Exception</code> attrape presque tout — à éviter
+      en général, trop général.
+    </p>
+    <p><strong>Trois règles de bonnes pratiques</strong> :</p>
+    <ol>
+      <li>Attraper le <strong>plus spécifique possible</strong>. <code>except ZeroDivisionError</code> plutôt que <code>except Exception</code>.</li>
+      <li>Ne <strong>jamais</strong> faire <code>except: pass</code>. C'est manger silencieusement toutes les erreurs — un cauchemar à déboguer.</li>
+      <li><strong>Réfléchir avant d'attraper</strong>. Beaucoup d'erreurs devraient être <em>évitées</em> en amont (vérifier avant) plutôt qu'<em>attrapées</em> après.</li>
+    </ol>
+    <p>
+      Pour la rédaction d'une erreur personnalisée : <code>raise ValueError("ton message")</code>.
+      C'est ce qu'on utilise quand on crée ses propres modules.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Écris une fonction <code>lire_age(texte)</code> qui prend une chaîne, essaie de la
+        convertir en <code>int</code> avec <code>int(texte)</code>, et renvoie :
+        <ul>
+          <li>l'âge si la conversion marche et qu'il est entre 0 et 120</li>
+          <li><code>None</code> sinon (soit conversion échouée, soit hors bornes)</li>
+        </ul>
+      </li>
+      <li>
+        <strong>Robust input.</strong> Écris une boucle qui demande un nombre à l'utilisateur
+        (<code>input()</code> dans un vrai programme, ici utilise des valeurs en dur) et
+        continue tant qu'il n'a pas entré un nombre valide. Utilise <code>try / except</code>.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Que donne <code>except Exception: pass</code> appliqué à un bug
+        de ton code ? Pourquoi c'est dangereux ? Imagine un programme bancaire qui attrape et
+        ignore silencieusement toutes les exceptions.
+      </li>
+    </ol>
+    <PyCell code={`def lire_age(texte):
+    # à toi
+    pass
+
+# Tests
+print(lire_age("15"))      # 15
+print(lire_age("200"))     # None
+print(lire_age("abc"))     # None
+print(lire_age("-3"))      # None`} rows={10} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/`} linkLabel="Retour au parcours Python">
+    <p>
+      Lire une trace d'erreur est <strong>la</strong> compétence qui sépare un débutant d'un
+      intermédiaire. Pas d'autre secret : regarder l'erreur, lire chaque ligne, comprendre où
+      ça a cassé, pourquoi, fixer. Les meilleurs devs ne sont pas ceux qui n'ont jamais d'erreur
+      — ils sont ceux qui les comprennent vite.
+    </p>
+    <p>
+      À la fac, la gestion d'erreurs s'étudie en profondeur en génie logiciel (L3-M1) :
+      distinction entre erreurs <em>attendues</em> (à attraper) et <em>bugs</em> (à corriger),
+      design par contrat, exceptions vs monades d'erreur (Haskell, Rust), testing. Mais la base
+      vue ici te servira dès la ligne 1 de ton premier projet.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

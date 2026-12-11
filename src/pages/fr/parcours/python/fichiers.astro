@@ -1,0 +1,185 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'fichiers';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu fermes ton programme. Toutes tes variables disparaissent avec.
+    <br />
+    Comment ton programme peut-il se souvenir de quelque chose entre deux lancements ?
+  </BigQuestion>
+
+  <p>
+    Jusqu'ici, nos données vivaient en mémoire — <code>notes = [12, 15, 8]</code>, puis
+    terminé. À la fin du programme, oubliées. Pour garder quelque chose, il faut l'écrire sur le
+    <strong>disque</strong>. C'est l'objet des fichiers.
+  </p>
+
+  <PyCell code={`# Écrire un fichier
+with open("notes.txt", "w") as f:
+    f.write("Amina: 15\\n")
+    f.write("Kofi: 16\\n")
+    f.write("Fatou: 14\\n")
+
+# Le relire
+with open("notes.txt", "r") as f:
+    contenu = f.read()
+print(contenu)`} rows={11} caption="Dans Pyodide, le fichier vit dans la mémoire virtuelle du navigateur, mais la logique est identique à un vrai disque." />
+
+  <p>
+    Trois choses à repérer :
+  </p>
+  <ul>
+    <li><code>open("notes.txt", "w")</code> — ouvre un fichier en mode <strong>écriture</strong>. Le <code>"w"</code> écrase ce qui existait. Le <code>"a"</code> aurait ajouté à la fin.</li>
+    <li><code>with ... as f:</code> — un <strong>gestionnaire de contexte</strong>. Garantit que le fichier est bien fermé même si une erreur se produit.</li>
+    <li><code>\n</code> — le caractère <em>retour à la ligne</em>. Sans lui, tout serait écrit sur une ligne unique.</li>
+  </ul>
+
+  <BabyExample label="Lire ligne par ligne">
+    <p>
+      Pour une liste de notes, on veut souvent les traiter une par une. Deux manières :
+    </p>
+    <PyCell code={`# Préparer le fichier
+with open("scores.txt", "w") as f:
+    for score in [12, 15, 8, 17, 14]:
+        f.write(f"{score}\\n")
+
+# Méthode 1 : readlines
+with open("scores.txt", "r") as f:
+    lignes = f.readlines()
+print("Toutes les lignes :", lignes)
+
+# Méthode 2 : itérer directement sur le fichier (plus mémoire-efficient)
+somme = 0
+with open("scores.txt", "r") as f:
+    for ligne in f:
+        somme += int(ligne.strip())  # strip retire le \\n
+print("Somme :", somme)`} rows={17} />
+    <p>
+      La méthode 2 est préférable pour les gros fichiers : elle lit <strong>une ligne à la
+      fois</strong>, sans jamais tout charger en mémoire. Pour un fichier de 10 Go, c'est la
+      différence entre « ça marche » et « ton ordinateur plante ».
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pourquoi utilise-t-on 'with open(...) as f' plutôt que 'f = open(...)' suivi de 'f.close()' à la fin ?">
+    <p>
+      Avec <code>with</code>, Python garantit que le fichier est fermé <strong>même si une erreur
+      se produit</strong> entre l'ouverture et la fermeture. Sans <code>with</code>, si une
+      exception interrompt le flux avant <code>f.close()</code>, le fichier reste ouvert en
+      mémoire. Sur un long programme, c'est une fuite de ressources.
+    </p>
+    <p>
+      Règle générale : <strong>toujours</strong> utiliser <code>with</code> pour les fichiers, les
+      connexions réseau, les connexions base de données. Python te remercie.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Modes d'ouverture et encodages">
+    <p>Les modes principaux pour <code>open()</code> :</p>
+    <ul>
+      <li><code>"r"</code> — <strong>read</strong> (par défaut). Erreur si le fichier n'existe pas.</li>
+      <li><code>"w"</code> — <strong>write</strong>. Crée le fichier, ou écrase s'il existe déjà.</li>
+      <li><code>"a"</code> — <strong>append</strong>. Ajoute à la fin, préserve ce qui existe.</li>
+      <li><code>"x"</code> — <strong>exclusive create</strong>. Erreur si le fichier existe déjà.</li>
+      <li><code>"b"</code> — suffixe pour le mode <strong>binaire</strong> (<code>"rb"</code>, <code>"wb"</code>). Utilisé pour les images, les PDFs, les archives.</li>
+    </ul>
+    <p>
+      <strong>Encodage</strong>. Un fichier texte n'est pas vraiment du texte — c'est une suite
+      d'octets qu'il faut <em>décoder</em>. En 2024, utilise toujours UTF-8 :
+      <code>open(fichier, "r", encoding="utf-8")</code>. Sans ça, les lettres accentuées
+      (<code>é, à, ç</code>) peuvent se retrouver corrompues selon ta plateforme.
+    </p>
+    <p>
+      <strong>Formats structurés</strong>. Au-dessus des fichiers bruts, trois formats dominent
+      le monde moderne :
+    </p>
+    <ul>
+      <li><strong>CSV</strong> (<em>Comma-Separated Values</em>) — tableaux. Module <code>csv</code> ou <code>pandas</code>.</li>
+      <li><strong>JSON</strong> — dictionnaires et listes imbriqués. Module <code>json</code>.</li>
+      <li><strong>Parquet</strong> — tableaux compressés et typés. <code>pyarrow</code>, <code>polars</code>.</li>
+    </ul>
+    <p>
+      En data science (voir le projet final, module 12), on passe 80 % de son temps à lire,
+      transformer, et écrire des fichiers. Maîtriser ces trois formats + <code>with open</code>,
+      c'est 80 % du socle Python-data.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Écris dans un fichier <code>"capitales.txt"</code> les capitales de 5 pays africains, une
+        par ligne (format : <code>"Pays: Capitale"</code>). Puis relis-le et affiche chaque ligne
+        avec une puce « • » devant.
+      </li>
+      <li>
+        <strong>Compteur de mots.</strong> Écris un programme qui lit un fichier texte et compte
+        le nombre total de mots. Indice : <code>ligne.split()</code> renvoie la liste des mots
+        d'une ligne.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Lis un fichier CSV (une ligne = <code>"nom,age,ville"</code>), et
+        construis un dictionnaire <code>{"{nom: {age, ville}}"}</code>. Utilise
+        <code>.split(",")</code>.
+      </li>
+    </ol>
+    <PyCell code={`# Préparer un CSV pour le test
+with open("personnes.csv", "w") as f:
+    f.write("Amina,15,Dakar\\n")
+    f.write("Kofi,16,Accra\\n")
+    f.write("Fatou,14,Bamako\\n")
+
+# À toi : lis ce fichier et construis le dictionnaire`} rows={9} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/`} linkLabel="Retour au parcours Python">
+    <p>
+      Les fichiers sont le pont entre ton programme et le reste du monde. Trois extensions
+      naturelles :
+    </p>
+    <ul>
+      <li><strong>Bases de données</strong> — au-delà d'un seul fichier, pour des millions de lignes avec recherche rapide. SQLite est le plus simple à commencer (module de la bibliothèque standard).</li>
+      <li><strong>API web</strong> — lire depuis un serveur distant plutôt qu'un fichier local. <code>requests</code> en Python.</li>
+      <li><strong>Streaming</strong> — traiter des fichiers trop grands pour la mémoire. C'est déjà ce qu'on fait avec <code>for ligne in f</code>.</li>
+    </ul>
+    <p>
+      À la fac, la gestion des fichiers est touchée en cours de systèmes d'exploitation (L2-L3) :
+      descripteurs de fichiers, buffers, synchronisation, permissions Unix. En data engineering
+      (M1-M2), on parle de volumétrie, de formats colonnaires, de streaming distribué.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
