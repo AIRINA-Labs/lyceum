@@ -1,0 +1,185 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'probas';
+const moduleSlug = 'independance-conjoint';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu lances deux dés. La probabilité d'obtenir deux 6 ?
+    <br />
+    Réponse : <Math tex={String.raw`\tfrac{1}{6} \times \tfrac{1}{6} = \tfrac{1}{36}`} />. Pourquoi
+    multiplier ? Parce que les deux lancers sont <em>indépendants</em>.
+  </BigQuestion>
+
+  <p>
+    La notion d'<strong>indépendance</strong> est au cœur des probabilités. Deux événements sont
+    indépendants si « savoir que l'un s'est produit ne change rien à la probabilité de l'autre ».
+    Lancer un dé ne change rien au résultat d'un autre dé — ils sont indépendants.
+  </p>
+
+  <p>
+    La règle qui en découle : pour deux événements indépendants <Math tex={String.raw`A`} /> et
+    <Math tex={String.raw`B`} />,
+  </p>
+  <Math display tex={String.raw`P(A \cap B) = P(A) \times P(B)`} />
+
+  <PyCell code={`import random
+
+# Vérifions P(deux 6) = 1/36 ≈ 0.0278
+total = 100000
+deux_six = 0
+for _ in range(total):
+    de1 = random.randint(1, 6)
+    de2 = random.randint(1, 6)
+    if de1 == 6 and de2 == 6:
+        deux_six += 1
+
+print(f"Fréquence empirique : {deux_six/total:.4f}")
+print(f"Prévu théoriquement : {1/36:.4f}")`} rows={13} caption="100 000 lancers de deux dés. La fréquence empirique doit converger vers 1/36." />
+
+  <BabyExample label="Quand les événements ne sont PAS indépendants">
+    <p>
+      Deux cartes tirées <strong>sans remise</strong> dans un paquet de 32. Première carte : as
+      de pique. Quelle est la probabilité que la deuxième soit aussi un as de pique ?
+    </p>
+    <p>
+      <strong>Zéro</strong>. L'as de pique a été retiré. Les deux tirages ne sont donc
+      <em>pas</em> indépendants — connaître le résultat du premier change radicalement les
+      probabilités du second.
+    </p>
+    <p>
+      Plus subtil : deux cartes avec remise (on remet l'as avant de tirer la deuxième). Là, les
+      tirages sont indépendants.
+      <Math tex={String.raw`P(\text{as pique}, \text{as pique}) = \tfrac{1}{32} \times \tfrac{1}{32}`} />.
+    </p>
+    <p>
+      Dépendance / indépendance n'est pas une propriété abstraite : elle dépend de l'expérience
+      exacte qu'on fait.
+    </p>
+  </BabyExample>
+
+  <p>
+    Quand on a besoin de parler de ce qui se passe <em>sachant que</em> quelque chose s'est
+    produit, on utilise la <strong>probabilité conditionnelle</strong>.
+  </p>
+
+  <FormalBox label="Concept formel — Probabilité conditionnelle, règle du produit, indépendance">
+    <p>
+      La <strong>probabilité conditionnelle</strong> de <Math tex={String.raw`A`} /> sachant
+      <Math tex={String.raw`B`} /> :
+    </p>
+    <Math display tex={String.raw`P(A \mid B) = \frac{P(A \cap B)}{P(B)}`} />
+    <p>
+      Traduction : parmi toutes les situations où <Math tex={String.raw`B`} /> s'est produit,
+      quelle fraction a aussi <Math tex={String.raw`A`} /> ?
+    </p>
+    <p>
+      D'où découle la <strong>règle du produit</strong> (qui est la définition retournée) :
+    </p>
+    <Math display tex={String.raw`P(A \cap B) = P(A \mid B) \cdot P(B)`} />
+    <p>
+      <strong>Indépendance</strong> : <Math tex={String.raw`A`} /> et <Math tex={String.raw`B`} />
+      sont indépendants ssi <Math tex={String.raw`P(A \mid B) = P(A)`} />, ou de manière
+      équivalente :
+    </p>
+    <Math display tex={String.raw`P(A \cap B) = P(A) \cdot P(B)`} />
+    <p>
+      Attention : « indépendant » ≠ « incompatible ». Deux événements incompatibles
+      (<Math tex={String.raw`A \cap B = \emptyset`} />) sont fortement <em>dépendants</em> — si
+      l'un se produit, on sait l'autre ne s'est pas produit, donc
+      <Math tex={String.raw`P(A \mid B) = 0 \ne P(A)`} /> en général.
+    </p>
+    <p>
+      <strong>Trois événements</strong> : <Math tex={String.raw`A, B, C`} /> sont mutuellement
+      indépendants ssi <Math tex={String.raw`P(A \cap B \cap C) = P(A) \cdot P(B) \cdot P(C)`} />
+      <em>et</em> chaque paire est indépendante. L'un n'implique pas l'autre — exemples
+      pathologiques existent.
+    </p>
+  </FormalBox>
+
+  <QuickCheck prompt="Dans une classe, 60 % sont filles. 70 % des filles aiment les maths. 50 % des garçons aussi. Quelle est la probabilité qu'un élève tiré au hasard soit une fille qui aime les maths ?">
+    <p>
+      <Math tex={String.raw`P(\text{fille} \cap \text{aime maths}) = P(\text{aime maths} \mid \text{fille}) \cdot P(\text{fille}) = 0{,}7 \times 0{,}6 = 0{,}42`} />.
+    </p>
+    <p>
+      42 % de la classe sont des filles qui aiment les maths. Note que les événements « être
+      une fille » et « aimer les maths » ne sont <em>pas</em> indépendants ici :
+      <Math tex={String.raw`P(\text{aime maths}) = 0{,}7 \times 0{,}6 + 0{,}5 \times 0{,}4 = 0{,}62`} />,
+      différent de <Math tex={String.raw`P(\text{aime maths} \mid \text{fille}) = 0{,}7`} />.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Tu lances trois dés. Quelle est la probabilité que les trois donnent le même numéro
+        (<em>ex: trois 4</em>) ?
+      </li>
+      <li>
+        Dans un paquet de 32 cartes, tu tires deux cartes <em>sans remise</em>. Quelle est la
+        probabilité d'obtenir deux as ? Compare avec <em>avec remise</em>.
+      </li>
+      <li>
+        <strong>Simulation.</strong> Vérifie empiriquement la question 1 par un programme qui
+        simule 100 000 lancers de trois dés.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Dans une famille de 2 enfants (chaque enfant garçon ou fille
+        avec proba 1/2, indépendamment), tu sais qu'<em>au moins un</em> est un garçon. Quelle
+        est la probabilité que les deux soient des garçons ?
+        <em>Attention, ce n'est pas 1/2 — c'est un piège classique de probabilité conditionnelle.</em>
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/probas/`} linkLabel="Retour au parcours Probas">
+    <p>
+      La probabilité conditionnelle est le pont vers Bayes (vu au module 1 avec Monty Hall), les
+      réseaux bayésiens (parcours Réseaux module 8), et toute la statistique inférentielle. Trois
+      questions qui en dépendent directement :
+    </p>
+    <ul>
+      <li>« Vu ces symptômes, quelle est la proba que la maladie soit X ? » — médecine diagnostique.</li>
+      <li>« Vu ces clics, quelle est la proba que l'utilisateur achète ? » — e-commerce et pub.</li>
+      <li>« Vu ces mots dans l'email, quelle est la proba que ce soit un spam ? » — ML, parcours ML module 4.</li>
+    </ul>
+    <p>
+      À la fac, la théorie mesure-théorique des probabilités (L3-M1) formalise tout ça en
+      espaces <Math tex={String.raw`(\Omega, \mathcal{F}, P)`} /> et tribus, en préparation à la
+      théorie des processus stochastiques et à la finance quantitative.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -1,0 +1,224 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'numpy-vecteurs';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Multiplier 10 000 nombres par 2. Avec une boucle Python classique : presque une seconde.
+    Avec NumPy : <em>moins d'une milliseconde</em>.
+    <br />
+    Comment est-ce possible ?
+  </BigQuestion>
+
+  <p>
+    Python est flexible, mais lent — quand tu fais <code>for i in range(10000)</code>, chaque
+    itération a un coût d'interprétation. NumPy résout ça en <strong>vectorisant</strong> : une
+    opération sur un tableau entier s'exécute en code C optimisé, sans boucle Python.
+  </p>
+
+  <PyCell code={`import numpy as np
+
+# Tableau classique vs NumPy array
+notes = np.array([12, 15, 8, 17, 14])
+print(type(notes))      # numpy.ndarray
+print(notes)            # [12 15 8 17 14]
+
+# Opération vectorisée : multiplier tout par 2
+print(notes * 2)        # [24 30 16 34 28]
+
+# Addition élément par élément
+bonus = np.array([1, 2, 1, 0, 2])
+print(notes + bonus)    # [13 17 9 17 16]
+
+# Statistiques natives
+print("Moyenne :", notes.mean())
+print("Max     :", notes.max())
+print("Somme   :", notes.sum())`} rows={16} caption="np.array transforme une liste en tableau NumPy. À partir de là, les opérations sont vectorisées." />
+
+  <p>
+    Observe : <code>notes * 2</code> n'est <strong>pas</strong> une multiplication de liste
+    (qui aurait doublé la liste : <code>[12, 15, 8, 17, 14, 12, 15, 8, 17, 14]</code>). C'est
+    une multiplication <em>élément par élément</em>. Toute la différence entre une liste Python
+    et un array NumPy.
+  </p>
+
+  <BabyExample label="La vitesse, chiffrée">
+    <PyCell code={`import numpy as np
+import time
+
+N = 100_000
+
+# Méthode 1 : boucle Python
+liste = list(range(N))
+t1 = time.time()
+double = [x * 2 for x in liste]
+t_python = time.time() - t1
+
+# Méthode 2 : NumPy
+arr = np.arange(N)
+t1 = time.time()
+double = arr * 2
+t_numpy = time.time() - t1
+
+print(f"Python  : {t_python*1000:.2f} ms")
+print(f"NumPy   : {t_numpy*1000:.2f} ms")
+print(f"Ratio   : NumPy est {t_python/t_numpy:.0f}x plus rapide")`} rows={17} />
+    <p>
+      Typiquement, le ratio tombe entre 10 et 100. Pour un cœur de code numérique, c'est la
+      différence entre « 1 seconde » et « 1 minute » — un facteur qui change si tu peux ou pas
+      itérer en interactif.
+    </p>
+  </BabyExample>
+
+  <p>
+    Au-delà de la vitesse, NumPy offre des <strong>opérations vectorielles mathématiques</strong>
+    directement :
+  </p>
+
+  <PyCell code={`import numpy as np
+
+# Créer des tableaux
+x = np.linspace(0, 10, 5)      # 5 points équidistants entre 0 et 10
+print("x :", x)                 # [0. 2.5 5. 7.5 10.]
+
+y = np.zeros(5)                 # tableau de zéros
+z = np.ones((3, 4))             # matrice 3x4 de uns
+print("y :", y)
+print("z :\\n", z)
+
+# Fonctions vectorielles
+print("sin(x) :", np.sin(x))
+print("exp(x) :", np.exp(x))
+print("x² :", x ** 2)
+
+# Filtre : les valeurs > 5
+grands = x[x > 5]
+print("Grandes valeurs :", grands)`} rows={16} />
+
+  <QuickCheck prompt="Pourquoi NumPy peut-il être 100x plus rapide que Python pur, alors que tous les deux utilisent le même ordinateur ?">
+    <p>
+      Trois raisons :
+    </p>
+    <ol>
+      <li><strong>Code compilé</strong>. NumPy est écrit en C et Fortran, compilé à l'avance. Python est interprété ligne par ligne.</li>
+      <li><strong>Mémoire contiguë</strong>. Un tableau NumPy stocke tous ses nombres les uns après les autres en mémoire. Une liste Python stocke des pointeurs vers des objets dispersés.</li>
+      <li><strong>Vectorisation CPU</strong>. Les CPU modernes peuvent faire 4, 8, ou 16 additions en <em>un seul cycle</em> grâce aux instructions SIMD. NumPy en profite ; une boucle Python non.</li>
+    </ol>
+    <p>
+      En d'autres termes : NumPy n'est pas Python rapide, c'est <em>C utilisable depuis Python</em>.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Les quatre règles d'or de NumPy">
+    <p><strong>1. Vectorise.</strong> Jamais de boucle Python sur un array quand tu peux faire l'opération vectorisée.</p>
+    <pre><code># Lent
+for i in range(len(x)):
+    y[i] = x[i] ** 2
+
+# Rapide
+y = x ** 2</code></pre>
+
+    <p><strong>2. Broadcast.</strong> Quand les dimensions sont compatibles, NumPy étend automatiquement les scalaires et petits arrays.</p>
+    <pre><code>a = np.array([[1, 2, 3], [4, 5, 6]])
+b = np.array([10, 20, 30])
+a + b  # broadcast : [[11, 22, 33], [14, 25, 36]]</code></pre>
+
+    <p><strong>3. Indexe par masque.</strong> <code>x[x &gt; 5]</code> extrait tous les éléments &gt; 5. Puissant, lisible, rapide.</p>
+
+    <p><strong>4. Reshape, ne copie pas.</strong> <code>a.reshape(3, 4)</code> ne crée pas un nouveau tableau — juste une nouvelle <em>vue</em> sur les mêmes données. Utilise ça pour transformer des 1D en 2D sans coût.</p>
+
+    <p>
+      <strong>L'écosystème</strong>. NumPy est la fondation de :
+    </p>
+    <ul>
+      <li><code>pandas</code> — tableaux hétérogènes (data frames) avec noms de colonnes</li>
+      <li><code>scipy</code> — optimisation, algèbre linéaire, statistiques</li>
+      <li><code>scikit-learn</code> — machine learning classique</li>
+      <li><code>PyTorch</code>, <code>JAX</code> — deep learning (tensors = NumPy arrays + GPU)</li>
+    </ul>
+    <p>
+      Tout l'écosystème scientifique Python parle NumPy. Le maîtriser = parler la lingua franca.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Crée un tableau <code>x</code> de 100 points équidistants entre -3 et 3.
+        Calcule <code>y = x² − 2x + 1</code>. Affiche les 10 premières valeurs. Confirme que
+        <code>y[50]</code> vaut environ 1 (puisque x[50] ≈ 0).
+      </li>
+      <li>
+        <strong>Matrice de multiplication.</strong> Crée une matrice 10×10 où l'élément
+        <code>(i, j)</code> vaut <code>i × j</code>. Affiche la ligne 7. Indice : utilise
+        <code>np.arange(10)</code> et broadcast.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Génère 10 000 points aléatoires entre 0 et 1 avec
+        <code>np.random.rand(10000)</code>. Calcule la fraction qui est &lt; 0,5. Ça doit être
+        proche de 0,5 par la loi des grands nombres (module Probas 2).
+      </li>
+    </ol>
+    <PyCell code={`import numpy as np
+
+# 1. parabole
+# à toi
+
+# 2. table de multiplication
+# à toi
+
+# 3. fraction aléatoire
+# à toi`} rows={10} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/`} linkLabel="Retour au parcours Python">
+    <p>
+      NumPy est la porte d'entrée au calcul scientifique Python. Trois extensions à connaître :
+    </p>
+    <ul>
+      <li><strong>pandas</strong> pour les données tabulaires (CSV, JSON, Excel). Utilisé partout en data science.</li>
+      <li><strong>matplotlib</strong> (module 10 à venir) pour visualiser ces tableaux.</li>
+      <li><strong>PyTorch / JAX</strong> pour mettre ces opérations sur GPU (10 à 100x plus rapide encore) et calculer les gradients automatiquement — base du deep learning.</li>
+    </ul>
+    <p>
+      À la fac, NumPy est pris comme acquis dès les premiers TP de physique, de stats, ou d'IA.
+      En calcul scientifique avancé (L3-M1), on étudie les subtilités : alignement mémoire,
+      stride vs copie, numerical stability (<code>np.float64</code> vs <code>np.float32</code>),
+      et BLAS (la bibliothèque sous le capot).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

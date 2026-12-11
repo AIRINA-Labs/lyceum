@@ -5,6 +5,31 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.25] — 2026-12-11
+
+### Added — Python 9, Probas 3-4, Réseaux 3 promoted to live (34/120)
+Fifth batch. Reuses PyCell + NetworkWidget, zero new widget.
+
+- **Python 9 — NumPy : calculer sur des tableaux** (~13 min):
+  vectorization vs Python loops (100x speedup demonstrated with timer),
+  broadcast, reshape as view not copy, mask indexing. Formal box: 4 rules
+  of NumPy + ecosystem (pandas, scipy, scikit, PyTorch).
+- **Probas 3 — Événements indépendants et conjoints** (~11 min):
+  P(A∩B) = P(A)P(B) if independent, conditional P(A|B) = P(A∩B)/P(B),
+  with/without replacement subtlety, 2-children puzzle in challenge.
+  Formal box: product rule + independence vs incompatible distinction.
+- **Probas 4 — Variables aléatoires** (~12 min):
+  discrete vs continuous, expectation and variance with formulas,
+  linearity of E (always), variance of sum (iid only), √n magic.
+  Challenge: biased die, sum of two dice.
+- **Réseaux 3 — Communautés : qui est avec qui** (~13 min):
+  modularity Q with Newman's formula, Louvain algorithm walkthrough,
+  brute force vs scalable approach, limitations (resolution limit,
+  instability). Challenge: compute Q on a 2-triangle dumbbell.
+
+Par-parcours: Python 8/12 → 9/12, Probas 2/12 → 4/12, Réseaux 2/12 → 3/12.
+Site total: 34 modules live / 120.
+
 ## [v0.24] — 2026-12-11
 
 ### Added — Python 7-8 + ML 4-5 promoted to live (30/120 live now)

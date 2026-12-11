@@ -1,0 +1,200 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import NetworkWidget from '~/components/widgets/NetworkWidget.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'reseaux';
+const moduleSlug = 'communautes';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Dans un réseau de 1 000 personnes, comment un algorithme trouve-t-il automatiquement les
+    « clans » — ces sous-groupes où tout le monde se connaît plus qu'avec le reste ?
+  </BigQuestion>
+
+  <p>
+    Dans la vraie vie, ton réseau Facebook a des structures : amis du lycée, famille, collègues
+    de l'ONG, partenaires de sport. Chacun est un sous-groupe dense — les gens à l'intérieur se
+    connaissent beaucoup, entre groupes moins. Détecter ces communautés automatiquement est une
+    des tâches les plus utiles de l'analyse de réseaux.
+  </p>
+
+  <NetworkWidget id="net-comm" />
+
+  <p>
+    À l'œil sur 10 personnes, les groupes se devinent. Sur 10 millions, un œil humain ne voit
+    plus rien — il faut un algorithme.
+  </p>
+
+  <BabyExample label="L'idée intuitive : densité intra vs inter">
+    <p>
+      Un « bon découpage » du graphe en communautés maximise une quantité simple :
+    </p>
+    <ul>
+      <li>Beaucoup d'arêtes <strong>à l'intérieur</strong> des communautés.</li>
+      <li>Peu d'arêtes <strong>entre</strong> communautés.</li>
+    </ul>
+    <p>
+      Formellement, on compare au réseau <em>aléatoire</em> qui aurait le même degré pour chaque
+      nœud. Si un découpage donne beaucoup plus d'arêtes intra-communautés que l'aléatoire le
+      prédirait, c'est un signal fort de communautés réelles.
+    </p>
+    <p>
+      La quantité qui mesure ça s'appelle la <strong>modularité</strong>, inventée par Newman en
+      2003. Entre -1 et 1. Proche de 0 : pas de structure communautaire. Au-dessus de 0,3 :
+      structure claire. 1 = cliques déconnectées (le cas extrême).
+    </p>
+  </BabyExample>
+
+  <PyCell code={`# Implémentation naïve : essayer toutes les partitions en 2 groupes et prendre la meilleure
+# (ne scale pas, juste illustratif)
+from itertools import combinations
+
+nodes = ["A", "B", "C", "D", "E", "F"]
+edges = [("A", "B"), ("A", "C"), ("B", "C"),
+         ("D", "E"), ("D", "F"), ("E", "F"),
+         ("C", "D")]  # un seul pont entre les deux groupes
+
+def coupe(partition):
+    """Nombre d'arêtes entre les deux sous-ensembles."""
+    return sum(1 for a, b in edges
+               if (a in partition) != (b in partition))
+
+# Essayer toutes les tailles de premier groupe
+meilleure_coupe = float('inf')
+meilleure_part = None
+for taille in range(1, len(nodes)):
+    for combo in combinations(nodes, taille):
+        c = coupe(set(combo))
+        if c < meilleure_coupe:
+            meilleure_coupe = c
+            meilleure_part = combo
+
+print("Meilleur découpage en 2 groupes :")
+print("  Groupe 1 :", meilleure_part)
+print("  Nombre d'arêtes coupées :", meilleure_coupe)`} rows={25} caption="Force brute : 2^n - 2 partitions possibles. Marche pour n ≤ 15. Pour plus, il faut un vrai algo." />
+
+  <p>
+    La force brute explose au-delà de ~15 nœuds. Les vrais algorithmes de détection de
+    communautés utilisent des méthodes approchées plus intelligentes — Louvain étant le plus
+    utilisé en pratique.
+  </p>
+
+  <FormalBox label="Concept formel — Modularité et algorithme de Louvain">
+    <p>
+      <strong>Modularité</strong> d'un découpage en communautés
+      <Math tex={String.raw`C_1, \dots, C_K`} /> :
+    </p>
+    <Math display tex={String.raw`Q = \frac{1}{2m} \sum_{i, j} \Bigl[\, A_{ij} - \frac{k_i k_j}{2m} \,\Bigr] \delta(c_i, c_j)`} />
+    <p>
+      où <Math tex={String.raw`A_{ij} = 1`} /> s'il y a une arête entre <Math tex={String.raw`i`} />
+      et <Math tex={String.raw`j`} />, <Math tex={String.raw`k_i`} /> est le degré de
+      <Math tex={String.raw`i`} />, <Math tex={String.raw`m`} /> est le nombre total d'arêtes,
+      et <Math tex={String.raw`\delta(c_i, c_j) = 1`} /> si <Math tex={String.raw`i`} /> et
+      <Math tex={String.raw`j`} /> sont dans la même communauté.
+    </p>
+    <p>
+      Le terme <Math tex={String.raw`k_i k_j / 2m`} /> est le nombre <em>attendu</em> d'arêtes
+      entre <Math tex={String.raw`i`} /> et <Math tex={String.raw`j`} /> dans un graphe aléatoire
+      ayant les mêmes degrés. On compare donc le réel à l'aléatoire.
+    </p>
+    <p>
+      <strong>Algorithme de Louvain</strong> (Blondel et al., 2008) :
+    </p>
+    <ol>
+      <li>Chaque nœud dans sa propre communauté (point de départ).</li>
+      <li>Pour chaque nœud : essayer de le déplacer dans la communauté d'un voisin qui augmenterait le plus Q. Si gain, le faire.</li>
+      <li>Répéter jusqu'à stabilité.</li>
+      <li><strong>Agréger</strong> : fusionner chaque communauté en un super-nœud, refaire au niveau au-dessus.</li>
+    </ol>
+    <p>
+      Complexité : <Math tex={String.raw`O(m \log n)`} /> en pratique. Scale à des milliards
+      d'arêtes. Utilisé par Twitter, Facebook, Pinterest pour segmenter leurs réseaux.
+    </p>
+    <p>
+      <strong>Limites</strong> : résolution limite (Louvain rate les petites communautés dans
+      un gros réseau), instabilité (change avec l'ordre d'itération). Alternatives modernes :
+      Leiden algorithm (Traag et al., 2019), Infomap.
+    </p>
+  </FormalBox>
+
+  <QuickCheck prompt="Si tu as un réseau de 10 personnes complètement disjoint (deux cliques de 5, aucune arête entre), quelle est la modularité du bon découpage en 2 communautés ?">
+    <p>
+      <Math tex={String.raw`Q = 1`} /> (le maximum). Le réseau est tellement « clairement
+      communautaire » qu'aucun modèle aléatoire ne prédirait ce qu'on voit.
+    </p>
+    <p>
+      À l'inverse, pour un graphe <em>complet</em> (tout le monde connaît tout le monde), aucun
+      découpage ne peut faire mieux que l'aléatoire : <Math tex={String.raw`Q = 0`} /> au mieux.
+      La modularité capture exactement cette intuition.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Prends un graphe de 8 nœuds : deux triangles (<code>{"{A, B, C}"}</code> et
+        <code>{"{F, G, H}"}</code>) reliés par un chemin <code>C — D — E — F</code>. Combien
+        y a-t-il de communautés visibles à l'œil ? Deux ? Trois ? Plus ?
+      </li>
+      <li>
+        <strong>Modularité à la main.</strong> Pour deux cliques de 3 nœuds reliées par une
+        arête, calcule <Math tex={String.raw`Q`} /> du découpage « deux communautés = les deux
+        cliques ». Utilise la formule.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi la modularité pure n'est pas suffisante en pratique
+        (pense au Super-Bowl : quelques millions de comptes Twitter créés au même moment
+        tweetent sur le match, formant une mega-communauté temporaire) ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/reseaux/`} linkLabel="Retour au parcours Réseaux">
+    <p>
+      La détection de communautés est à la croisée de la théorie des graphes, de la statistique
+      et du clustering ML. Trois extensions importantes :
+    </p>
+    <ul>
+      <li><strong>Communautés qui se chevauchent</strong>. Tu es dans la communauté « famille » ET « lycée » — pas exclusif. Algorithmes : clique percolation, OSLOM.</li>
+      <li><strong>Communautés dynamiques</strong>. Sur Twitter, les communautés changent en permanence (événements, trending topics). Tracking temporel.</li>
+      <li><strong>Graph Neural Networks</strong>. Apprendre des représentations de nœuds qui rendent les communautés détectables automatiquement (module 9 à venir).</li>
+    </ul>
+    <p>
+      À la fac, c'est un chapitre majeur de la <strong>science des réseaux</strong> en L3-M1 et
+      de la <strong>statistique sur graphes</strong>. L'outil principal reste la modularité
+      spectrale, basée sur les valeurs propres du Laplacien — qu'on étudie au module 12.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

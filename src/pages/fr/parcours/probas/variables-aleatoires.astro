@@ -1,0 +1,191 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'probas';
+const moduleSlug = 'variables-aleatoires';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    « Le résultat d'un lancer de dé » — ce n'est pas un nombre fixe, c'est une
+    <em>quantité qui change à chaque fois</em>.
+    <br />
+    Comment lui donner un nom et faire des calculs dessus ?
+  </BigQuestion>
+
+  <p>
+    Jusqu'ici, on a parlé d'<em>événements</em> — « obtenir pile », « avoir deux 6 ». Pour passer
+    à des calculs plus riches, les mathématiciens ont inventé la notion de <strong>variable
+    aléatoire</strong> : une fonction qui associe un nombre à chaque résultat possible de
+    l'expérience.
+  </p>
+
+  <p>
+    Pour un dé : la variable aléatoire <Math tex={String.raw`X`} /> renvoie le nombre affiché.
+    <Math tex={String.raw`X`} /> prend des valeurs dans <Math tex={String.raw`\{1, 2, 3, 4, 5, 6\}`} />,
+    chacune avec probabilité 1/6. On note :
+  </p>
+  <Math display tex={String.raw`P(X = 1) = P(X = 2) = \dots = P(X = 6) = \tfrac{1}{6}`} />
+
+  <PyCell code={`import random
+
+# X = résultat d'un dé à 6 faces
+def X():
+    return random.randint(1, 6)
+
+# Tirer 10 réalisations
+echantillon = [X() for _ in range(10)]
+print("10 tirages de X :", echantillon)
+
+# Est-ce que X prend-elle chaque valeur ~1/6 du temps ?
+from collections import Counter
+compte = Counter(X() for _ in range(60000))
+print("Fréquences sur 60 000 tirages :")
+for k in sorted(compte):
+    print(f"  X={k} : {compte[k]/60000:.4f}")`} rows={15} caption="Chaque fréquence doit tendre vers 1/6 ≈ 0.1667." />
+
+  <BabyExample label="Discret vs continu">
+    <p>
+      Deux grands types de variables aléatoires :
+    </p>
+    <ul>
+      <li>
+        <strong>Discrète</strong> — prend ses valeurs dans un ensemble dénombrable (ou fini).
+        Exemples : résultat d'un dé, nombre d'enfants dans une famille, nombre d'emails reçus
+        aujourd'hui. On la caractérise par sa <em>loi</em> :
+        <Math tex={String.raw`\{P(X = k)\}_k`} />.
+      </li>
+      <li>
+        <strong>Continue</strong> — prend ses valeurs dans un intervalle. Exemples : temps avant
+        qu'un bus arrive, taille d'une personne, temps de réaction. On la caractérise par sa
+        <em>densité de probabilité</em> <Math tex={String.raw`f(x)`} /> telle que :
+      </li>
+    </ul>
+    <Math display tex={String.raw`P(a \le X \le b) = \int_a^b f(x)\, dx`} />
+    <p>
+      <strong>Subtilité</strong> : pour une VA continue, <Math tex={String.raw`P(X = c) = 0`} />
+      pour tout <Math tex={String.raw`c`} />. La probabilité d'un <em>point exact</em> est
+      zéro ; seul un intervalle a une probabilité positive. Ça déroute au début, c'est
+      mathématiquement propre.
+    </p>
+  </BabyExample>
+
+  <FormalBox label="Concept formel — Variables aléatoires, espérance, variance">
+    <p>
+      Une <strong>variable aléatoire discrète</strong> <Math tex={String.raw`X`} /> est une
+      fonction <Math tex={String.raw`X : \Omega \to \mathbb{R}`} /> prenant un nombre fini ou
+      dénombrable de valeurs. Son <strong>espérance</strong> (valeur moyenne) :
+    </p>
+    <Math display tex={String.raw`\mathbb{E}[X] = \sum_k k \cdot P(X = k)`} />
+    <p>
+      Pour un dé : <Math tex={String.raw`\mathbb{E}[X] = 1 \cdot \tfrac{1}{6} + 2 \cdot \tfrac{1}{6} + \dots + 6 \cdot \tfrac{1}{6} = 3{,}5`} />.
+      Jamais observée directement (on ne tire pas 3,5), mais c'est la valeur vers laquelle la
+      moyenne empirique converge.
+    </p>
+    <p>
+      La <strong>variance</strong> mesure l'écart typique au carré par rapport à l'espérance :
+    </p>
+    <Math display tex={String.raw`\mathrm{Var}(X) = \mathbb{E}\bigl[(X - \mathbb{E}[X])^2\bigr] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2`} />
+    <p>
+      L'<strong>écart-type</strong> <Math tex={String.raw`\sigma = \sqrt{\mathrm{Var}(X)}`} />
+      est dans les mêmes unités que <Math tex={String.raw`X`} />. Pour un dé :
+      <Math tex={String.raw`\sigma \approx 1{,}71`} />.
+    </p>
+    <p>
+      <strong>Propriétés fondamentales</strong> :
+    </p>
+    <ul>
+      <li><strong>Linéarité de l'espérance</strong> : <Math tex={String.raw`\mathbb{E}[aX + bY] = a\mathbb{E}[X] + b\mathbb{E}[Y]`} />, toujours, indépendants ou pas.</li>
+      <li><strong>Variance d'une somme indépendante</strong> : <Math tex={String.raw`\mathrm{Var}(X + Y) = \mathrm{Var}(X) + \mathrm{Var}(Y)`} /> si <Math tex={String.raw`X, Y`} /> indépendantes.</li>
+      <li><strong>Pour une somme de <Math tex={String.raw`n`} /> copies iid</strong> : <Math tex={String.raw`\mathbb{E}[S_n] = n\mu`} />, <Math tex={String.raw`\mathrm{Var}(S_n) = n\sigma^2`} />, donc <Math tex={String.raw`\sigma_{S_n} = \sigma \sqrt{n}`} />. C'est la racine de n magique de la statistique.</li>
+    </ul>
+  </FormalBox>
+
+  <QuickCheck prompt="Tu lances un dé 100 fois et somme tous les résultats. Quelle est l'espérance de cette somme ? Son écart-type ?">
+    <p>
+      <Math tex={String.raw`\mathbb{E}[S_{100}] = 100 \times 3{,}5 = 350`} />.
+    </p>
+    <p>
+      <Math tex={String.raw`\mathrm{Var}(S_{100}) = 100 \times \mathrm{Var}(X) = 100 \times \tfrac{35}{12} \approx 292`} />,
+      donc <Math tex={String.raw`\sigma_{S_{100}} \approx 17{,}1`} />.
+    </p>
+    <p>
+      Donc la somme tombe <strong>typiquement entre 333 et 367</strong> (à 1 écart-type). Jamais
+      exactement 350, mais toujours proche. Plus on lance, plus la moyenne <em>relative</em> se
+      rapproche de 3,5 (loi des grands nombres) ; la somme <em>absolue</em> fluctue en
+      <Math tex={String.raw`\sqrt{n}`} />.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Soit <Math tex={String.raw`X`} /> le nombre affiché par un dé à 6 faces. Calcule
+        <Math tex={String.raw`\mathbb{E}[X^2]`} />. Puis déduis <Math tex={String.raw`\mathrm{Var}(X)`} />.
+      </li>
+      <li>
+        <strong>Dé pipé.</strong> Un dé truqué donne 6 avec probabilité 0,5, et chaque autre face
+        avec probabilité 0,1. Calcule <Math tex={String.raw`\mathbb{E}[X]`} />. Est-ce plus ou
+        moins que 3,5 ?
+      </li>
+      <li>
+        <strong>Simulation.</strong> Vérifie la question 1 par une simulation Python de 100 000
+        lancers.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Soit <Math tex={String.raw`Y = X_1 + X_2`} /> où
+        <Math tex={String.raw`X_1, X_2`} /> sont deux dés indépendants. Quel est le support de
+        <Math tex={String.raw`Y`} /> (valeurs possibles) ? Son espérance ? Trace la loi de
+        <Math tex={String.raw`Y`} /> par simulation. Quelle forme obtiens-tu ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/probas/`} linkLabel="Retour au parcours Probas">
+    <p>
+      Les variables aléatoires sont le langage formel de l'incertitude. Trois sujets qu'elles
+      débloquent :
+    </p>
+    <ul>
+      <li><strong>Lois usuelles</strong> — Bernoulli, binomiale, Poisson, normale. Chacune modélise une situation type.</li>
+      <li><strong>Loi des grands nombres</strong> (module 7) — formalisation du fait que la moyenne empirique converge vers l'espérance.</li>
+      <li><strong>Théorème central limite</strong> (module 8) — pourquoi la loi normale apparaît partout dans la somme de VA.</li>
+    </ul>
+    <p>
+      À la fac, la théorie des VA est le socle de L3 maths-stats. On y introduit la notion
+      de <em>distribution</em> comme objet abstrait (via les mesures), ce qui permet de traiter
+      VA discrètes et continues avec le même formalisme — la théorie de la mesure de Lebesgue.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
