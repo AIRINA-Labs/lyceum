@@ -5,6 +5,27 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.30] — 2026-12-11
+
+### Changed — Schole-aligned chrome refinement (no content change)
+Pure visual polish. All 50 live modules untouched.
+
+- **`.bg-weave`** now mask-fades at the bottom (linear-gradient mask-image
+  55 % → transparent) so the dot-grid dissolves before the section border,
+  stops the grid from fighting with content below. Density softened from
+  7 %/20 px to 6 %/22 px.
+- **Hero blobs** (`.hero-blob`): two blurred gradient circles (berry + teal,
+  80 px blur, ~0.3 opacity) positioned absolute behind the hero copy. The
+  signature Lovable/Schole "glow". Pure CSS, GPU-friendly, honours
+  prefers-reduced-motion. Applied to FR + EN landing + FR discover.
+- **Group headers** (3 subject tiles on landing): subject-tinted background
+  (5 % mix into paper), border lightened to 1 px, rounded-3xl, shadow-soft.
+  The panels feel like soft-tinted cards instead of hard-outlined blocks.
+- **Parcours cards**: shadow-soft by default (was only on hover). Cards no
+  longer sit flat on the page — subtle lift at rest, bigger lift on hover.
+
+Grid background handled with care per direction — mask-faded, not louder.
+
 ## [v0.29] — 2026-12-11
 
 ### Added — ML 7 + Réseaux 4 + Probas 5 + Calcul 5 (50/120 live)

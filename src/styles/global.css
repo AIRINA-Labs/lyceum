@@ -75,16 +75,52 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Weave: subtle dot-grid paper texture, used on hero sections */
+/* Weave: subtle dot-grid paper texture for hero surfaces.
+   Mask-fade at the bottom so the dots vanish before the next section — stops
+   the grid from fighting with content below. Lovable/Schole uses the same
+   technique. Keep density + opacity low, this is decoration, not texture. */
 .bg-weave {
+  position: relative;
   background-color: var(--color-cream);
   background-image: radial-gradient(
     circle,
-    color-mix(in oklab, var(--color-ink) 7%, transparent) 1px,
+    color-mix(in oklab, var(--color-ink) 6%, transparent) 1px,
     transparent 1.5px
   );
-  background-size: 20px 20px;
+  background-size: 22px 22px;
   background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+/* Blurred gradient blobs — the signature Lovable "glow" behind a hero.
+   Pure CSS, GPU-friendly (transform + filter: blur). Hidden from a11y tree.
+   Placed as inert children of the hero via two absolute spans. */
+.hero-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-blob--berry {
+  width: 420px;
+  height: 420px;
+  background: color-mix(in oklab, var(--color-berry) 60%, var(--color-cream));
+  top: -120px;
+  left: -140px;
+}
+.hero-blob--teal {
+  width: 360px;
+  height: 360px;
+  background: color-mix(in oklab, var(--color-teal) 55%, var(--color-cream));
+  bottom: -160px;
+  right: -120px;
+  opacity: 0.28;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-blob { opacity: 0.18; }
 }
 
 /* H1 accent utility — matches the hero color break */

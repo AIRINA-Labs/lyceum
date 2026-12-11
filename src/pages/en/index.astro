@@ -36,8 +36,10 @@ const groupParcoursKeys = Object.fromEntries(
 
 <BaseLayout lang={lang} altLangHref={`${base}fr/`}>
   <!-- Hero -->
-  <section class="bg-weave border-b border-[color:var(--color-mist)]">
-    <div class="mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
+  <section class="relative overflow-hidden bg-weave border-b border-[color:var(--color-mist)]">
+    <span class="hero-blob hero-blob--berry" aria-hidden="true"></span>
+    <span class="hero-blob hero-blob--teal" aria-hidden="true"></span>
+    <div class="relative z-10 mx-auto max-w-6xl px-6 pt-12 pb-16 sm:pt-20 sm:pb-24">
     <div class="grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
       <!-- Left: pitch -->
       <div>
@@ -110,8 +112,8 @@ const groupParcoursKeys = Object.fromEntries(
       return (
         <div class="mb-16 last:mb-0" data-group-section>
           <div
-            class="mb-8 rounded-2xl border-2 bg-[color:var(--color-paper)] p-6 sm:p-8"
-            style={`--subject: var(${viz.subjectVar}); border-color: color-mix(in oklab, var(${viz.subjectVar}) 25%, transparent);`}
+            class="mb-8 rounded-3xl border bg-[color:var(--color-paper)] p-6 sm:p-8 shadow-[var(--shadow-soft)]"
+            style={`--subject: var(${viz.subjectVar}); background: color-mix(in oklab, var(${viz.subjectVar}) 5%, var(--color-paper)); border-color: color-mix(in oklab, var(${viz.subjectVar}) 22%, transparent);`}
             data-group-header
             data-group-keys={gParcoursKeys}
             data-group-total={gTotal}
