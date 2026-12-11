@@ -5,6 +5,30 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.28] — 2026-12-11
+
+### Added — 4 modules across under-populated parcours (46/120 live)
+Eighth batch. Spread across Quantum, RL, TDA, IA gen.
+
+- **Quantum 4 — Téléportation quantique** (~14 min):
+  Bennett 1993 protocol in 4 steps (Bell prep → CNOT+H → 2-bit measurement
+  → correction). Why it respects relativity. Experimental records (Zeilinger
+  1997 lab, Pan 2017 China-satellite 1400 km).
+- **Renforcement 3 — Et si l'état était continu ?** (~13 min):
+  linear Q-function parameterization with 1D code, convergence to correct
+  policy in continuous space, limits of linear approximation, DQN three-
+  trick preview (replay buffer, target network, reward clipping).
+- **TDA 3 — Dimensions supérieures** (~12 min): Betti numbers b₀/b₁/b₂
+  explained intuitively, table of 7 canonical shapes (point, circle, sphere,
+  torus, 8, ...), Euler characteristic formula, genus classification.
+- **IA gen 3 — Variational Autoencoder** (~13 min): encode to (μ, σ) not
+  z, reparam trick for differentiability, ELBO = reconstruction + KL,
+  variants (β-VAE, VQ-VAE, conditional).
+
+Per-parcours: Quantum 3/12 → 4/12, RL 2/12 → 3/12, TDA 2/12 → 3/12,
+IA gen 2/12 → 3/12.
+Site total: 46 modules live / 120.
+
 ## [v0.27] — 2026-12-11
 
 ### Added — Python FULLY DONE + Calcul 4 + Crypto 4 (42/120 live)

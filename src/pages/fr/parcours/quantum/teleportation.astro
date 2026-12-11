@@ -1,0 +1,198 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import QubitWidget from '~/components/widgets/QubitWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'quantum';
+const moduleSlug = 'teleportation';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Alice veut envoyer un qubit à Bob, qui est à l'autre bout du monde.
+    <br />
+    Elle <em>ne peut pas</em> le mesurer (ça détruirait l'état). Elle <em>ne peut pas</em> le copier
+    (interdit par la mécanique quantique).
+    <br />
+    Comment faire ? Le mot « téléportation » n'est <em>pas</em> une métaphore.
+  </BigQuestion>
+
+  <p>
+    La téléportation quantique, découverte par Bennett et al. en 1993, n'envoie <strong>pas de
+    matière</strong>. Elle envoie un <em>état quantique</em> — l'information qui définit le qubit
+    — d'un qubit Alice à un qubit Bob. À la fin, le qubit d'Alice a perdu son état, et celui de
+    Bob l'a récupéré. Comme une photocopieuse qui détruit l'original.
+  </p>
+
+  <QubitWidget id="q-teleport" />
+
+  <p>
+    Imagine que l'état du widget au-dessus — ta boule entre |0⟩ et |1⟩ — est le qubit d'Alice.
+    Elle veut qu'un qubit identique arrive chez Bob. Trois ingrédients nécessaires :
+  </p>
+
+  <ol>
+    <li>Une paire de qubits intriqués, partagée à l'avance entre Alice et Bob.</li>
+    <li>Une mesure quantique sur les qubits d'Alice (le sien à téléporter + sa moitié de la paire).</li>
+    <li>Une transmission de <strong>2 bits classiques</strong> d'Alice à Bob (par téléphone, par exemple).</li>
+    <li>Une correction quantique appliquée par Bob selon ces 2 bits.</li>
+  </ol>
+
+  <BabyExample label="Le protocole, étape par étape">
+    <p>
+      État de départ : Alice a <Math tex={String.raw`|\psi\rangle = \alpha|0\rangle + \beta|1\rangle`} />
+      (qu'elle veut téléporter), et Alice + Bob partagent un état de Bell
+      <Math tex={String.raw`|\Phi^+\rangle = \tfrac{1}{\sqrt{2}}(|00\rangle + |11\rangle)`} />
+      (créé au préalable, vu au module 2).
+    </p>
+    <p>
+      État total (3 qubits : Alice-psi, Alice-Bell, Bob-Bell) :
+    </p>
+    <Math display tex={String.raw`|\psi\rangle \otimes |\Phi^+\rangle = \tfrac{1}{\sqrt{2}} (\alpha|0\rangle + \beta|1\rangle) \otimes (|00\rangle + |11\rangle)`} />
+    <p>
+      <strong>Étape 1</strong>. Alice applique un CNOT sur ses deux qubits (contrôle = psi, cible
+      = Bell), puis un Hadamard sur son qubit psi.
+    </p>
+    <p>
+      <strong>Étape 2</strong>. Alice mesure ses deux qubits. Elle obtient un résultat parmi
+      <Math tex={String.raw`\{00, 01, 10, 11\}`} />, chaque possibilité équiprobable (1/4).
+    </p>
+    <p>
+      <strong>Étape 3</strong>. Alice envoie ces 2 bits à Bob par Internet / téléphone / signal
+      optique — par un canal classique.
+    </p>
+    <p>
+      <strong>Étape 4</strong>. Bob applique une correction sur son qubit selon ce qu'il reçoit :
+    </p>
+    <ul>
+      <li>Résultat <code>00</code> : Bob ne fait rien.</li>
+      <li>Résultat <code>01</code> : Bob applique <strong>X</strong>.</li>
+      <li>Résultat <code>10</code> : Bob applique <strong>Z</strong>.</li>
+      <li>Résultat <code>11</code> : Bob applique <strong>X</strong> puis <strong>Z</strong>.</li>
+    </ul>
+    <p>
+      Résultat final : le qubit de Bob se retrouve dans l'état
+      <Math tex={String.raw`\alpha|0\rangle + \beta|1\rangle`} />, exactement l'état initial
+      d'Alice. L'état de son propre qubit a été détruit par la mesure.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pourquoi la téléportation quantique ne viole-t-elle pas la limite de la vitesse de la lumière ?">
+    <p>
+      Parce que <strong>Bob ne peut rien faire</strong> avec son qubit tant qu'il n'a pas reçu
+      les 2 bits classiques d'Alice. Et ces 2 bits voyagent à la vitesse de la lumière maximum
+      — pas plus vite. Avant de recevoir les 2 bits, le qubit de Bob est dans un état totalement
+      aléatoire, indiscernable du vide d'information.
+    </p>
+    <p>
+      L'intrication, aussi « instantanée » soit-elle, ne transmet <em>aucune information</em>
+      exploitable. L'information est dans les 2 bits classiques — et ceux-là respectent la
+      relativité. C'est une des beautés profondes du quantique : il préserve la causalité
+      d'Einstein tout en permettant des corrélations impossibles classiquement.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Téléportation quantique en équations">
+    <p>
+      État initial total (3 qubits) :
+    </p>
+    <Math display tex={String.raw`|\psi\rangle_A \otimes |\Phi^+\rangle_{AB}`} />
+    <p>
+      Après développement, en regroupant selon les résultats possibles de la mesure d'Alice sur
+      ses 2 qubits (base <Math tex={String.raw`|00\rangle, |01\rangle, |10\rangle, |11\rangle`} />) :
+    </p>
+    <Math display tex={String.raw`\tfrac{1}{2}\sum_{xy} |xy\rangle_A \otimes (\sigma^{xy} |\psi\rangle)_B`} />
+    <p>
+      où <Math tex={String.raw`\sigma^{00} = I, \sigma^{01} = X, \sigma^{10} = Z, \sigma^{11} = XZ`} />.
+      Après mesure d'Alice de <Math tex={String.raw`xy`} />, Bob applique l'inverse de
+      <Math tex={String.raw`\sigma^{xy}`} /> pour récupérer l'état.
+    </p>
+    <p>
+      <strong>Preuve de correction</strong>. Un calcul direct (3 lignes d'algèbre tensorielle)
+      montre que le qubit de Bob se retrouve toujours dans l'état original de
+      <Math tex={String.raw`|\psi\rangle`} /> après correction. L'état n'est jamais mesuré
+      directement, donc jamais « collapsé » dans une base donnée — c'est l'état complet qui
+      voyage, phase et amplitude.
+    </p>
+    <p>
+      <strong>Expérimental</strong> : première téléportation 1997 (Zeilinger, photons, labo).
+      Record actuel : téléportation entre la Chine et un satellite à 1400 km (Jian-Wei Pan,
+      2017). Utilisée dans les réseaux quantiques en construction (Internet quantique).
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        <strong>Reconstitue le circuit.</strong> Dessine le circuit de téléportation à 3 qubits :
+        les 3 qubits en entrée, la préparation de l'état de Bell, la mesure d'Alice, la
+        correction de Bob. Combien de portes au total ?
+      </li>
+      <li>
+        <strong>Pourquoi 2 bits et pas 1 ?</strong> Alice doit communiquer un résultat parmi 4
+        possibilités. Combien de bits classiques faut-il pour ça ? Pourquoi pas moins ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Si Alice et Bob n'ont <em>pas</em> de paire intriquée préparée,
+        quelle est la meilleure stratégie pour qu'Alice transmette son état inconnu à Bob ?
+        Pourquoi le résultat est obligatoirement <strong>très mauvais</strong> (théorème de
+        « no-cloning », à creuser).
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/quantum/`} linkLabel="Retour au parcours Quantum">
+    <p>
+      La téléportation quantique est au cœur de trois domaines modernes :
+    </p>
+    <ul>
+      <li>
+        <strong>Internet quantique</strong> — un réseau mondial de nœuds quantiques reliés par
+        intrication, qui s'échangent des qubits via téléportation. Projet européen SEQUR, chinois
+        QUESS.
+      </li>
+      <li>
+        <strong>Calcul quantique distribué</strong> — plusieurs petits ordinateurs quantiques qui
+        collaborent via téléportation, pour simuler un gros ordinateur.
+      </li>
+      <li>
+        <strong>Cryptographie BB84</strong> (module 11 à venir) — utilise des primitives
+        voisines de la téléportation pour l'échange de clés incassable.
+      </li>
+    </ul>
+    <p>
+      À la fac, la téléportation se voit en M1 d'info quantique — c'est l'un des exercices
+      canoniques du cours, parce qu'il réunit en un seul protocole tous les concepts : qubits,
+      intrication, mesure, communication classique, no-cloning.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

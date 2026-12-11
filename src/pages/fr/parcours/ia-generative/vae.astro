@@ -1,0 +1,179 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ia-generative';
+const moduleSlug = 'vae';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un autoencoder classique compresse et reconstruit — mais si tu tires un code au hasard et le
+    passes au décodeur, tu obtiens du bruit.
+    <br />
+    Comment le modifier pour qu'un code aléatoire produise une <em>vraie</em> nouvelle image ?
+  </BigQuestion>
+
+  <p>
+    Au module précédent, on a vu l'autoencoder : encodeur comprime, décodeur reconstruit. L'espace
+    latent, 50 dimensions, contient la « compression » apprise. Problème : les codes que
+    l'encodeur produit vivent dans une région <em>très particulière</em> de cet espace. Tirer un
+    code au hasard ailleurs donne un décodage sans sens.
+  </p>
+
+  <p>
+    Le <strong>Variational Autoencoder</strong> (VAE), publié en 2013 par Kingma & Welling,
+    corrige ça en forçant les codes à se répartir uniformément dans une zone connue (typiquement
+    une distribution gaussienne). Après entraînement, on peut tirer un code au hasard dans cette
+    distribution, décoder, et obtenir une image nouvelle et plausible.
+  </p>
+
+  <BabyExample label="L'astuce : encoder en distribution, pas en point">
+    <p>
+      Dans l'autoencoder classique, l'encodeur fait <Math tex={String.raw`x \to z \in \mathbb{R}^{50}`} />.
+      Un point dans l'espace latent.
+    </p>
+    <p>
+      Dans le VAE, l'encodeur fait <Math tex={String.raw`x \to (\mu, \sigma) \in \mathbb{R}^{50} \times \mathbb{R}^{50}`} />.
+      Une <em>moyenne</em> et un <em>écart-type</em>. On tire ensuite
+      <Math tex={String.raw`z`} /> aléatoirement selon une gaussienne de ces paramètres :
+    </p>
+    <Math display tex={String.raw`z \sim \mathcal{N}(\mu, \sigma^2)`} />
+    <p>
+      Puis le décodeur fait <Math tex={String.raw`z \to \hat{x}`} /> comme avant.
+    </p>
+    <p>
+      À l'entraînement, on minimise deux termes :
+    </p>
+    <ol>
+      <li><strong>Reconstruction</strong> : <Math tex={String.raw`\|x - \hat{x}\|^2`} /> comme l'autoencoder.</li>
+      <li><strong>Régularisation</strong> : on force la distribution encodée <Math tex={String.raw`(\mu, \sigma)`} /> à rester proche d'une gaussienne standard <Math tex={String.raw`\mathcal{N}(0, 1)`} />.</li>
+    </ol>
+    <p>
+      Résultat : après entraînement, toute la zone « gaussienne centrée en 0 » de l'espace
+      latent correspond à des images plausibles. Tirer un <Math tex={String.raw`z`} /> au
+      hasard là-dedans génère une nouvelle image.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pourquoi faut-il DEUX termes dans la fonction de coût du VAE ? Que se passe-t-il si on garde seulement le premier ?">
+    <p>
+      Avec seulement la reconstruction, le VAE dégénère en autoencoder classique : le modèle
+      apprend à encoder chaque image à un <em>point précis</em> (écart-type nul), parce que
+      c'est ce qui minimise au mieux l'erreur de reconstruction. L'espace latent redevient un
+      ensemble discret, et on perd la capacité de génération.
+    </p>
+    <p>
+      Avec seulement la régularisation, le VAE force toutes les images vers la même gaussienne
+      standard — on ne distingue plus rien. Reconstruction catastrophique.
+    </p>
+    <p>
+      Le <strong>compromis</strong> entre les deux termes est l'essence du VAE. C'est un
+      exemple canonique d'<em>objectif en tension</em>, qui se retrouve partout en ML :
+      précision vs généralisation, exploration vs exploitation, reconstruction vs
+      régularisation.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — ELBO et reparamétrisation">
+    <p>
+      La fonction de coût du VAE, <strong>Evidence Lower Bound</strong> (ELBO) :
+    </p>
+    <Math display tex={String.raw`\mathcal{L}(\theta, \phi; x) = \mathbb{E}_{z \sim q_\phi(z|x)}[\log p_\theta(x|z)] - \mathrm{KL}\bigl(q_\phi(z|x) \,\|\, p(z)\bigr)`} />
+    <p>
+      Premier terme : <strong>reconstruction</strong>. Espérance du log-vraisemblance de
+      <Math tex={String.raw`x`} /> sachant <Math tex={String.raw`z`} /> tiré de la distribution
+      encodée.
+    </p>
+    <p>
+      Deuxième terme : <strong>divergence de Kullback-Leibler</strong> entre la distribution
+      encodée <Math tex={String.raw`q_\phi(z|x)`} /> et le prior <Math tex={String.raw`p(z) = \mathcal{N}(0, I)`} />.
+      Mesure à quel point les deux distributions diffèrent.
+    </p>
+    <p>
+      <strong>Astuce de reparamétrisation</strong>. Tirer <Math tex={String.raw`z \sim \mathcal{N}(\mu, \sigma^2)`} />
+      n'est pas différentiable. Kingma & Welling contournent ça en réécrivant :
+    </p>
+    <Math display tex={String.raw`z = \mu + \sigma \odot \varepsilon, \quad \varepsilon \sim \mathcal{N}(0, I)`} />
+    <p>
+      Le bruit <Math tex={String.raw`\varepsilon`} /> est tiré en dehors du réseau. Le
+      <Math tex={String.raw`\mu`} /> et <Math tex={String.raw`\sigma`} /> restent dérivables.
+      La rétropropagation marche. Tour de force algorithmique qui a débloqué toute la famille
+      des générateurs latents.
+    </p>
+    <p>
+      <strong>Variantes</strong> :
+    </p>
+    <ul>
+      <li><strong>β-VAE</strong> — on pondère le terme KL par un <Math tex={String.raw`\beta > 1`} /> pour obtenir un espace latent plus « démêlé ».</li>
+      <li><strong>VQ-VAE</strong> — espace latent discret via un codebook. Base de la génération d'image moderne (DALL-E 1, Parti).</li>
+      <li><strong>VAE conditionnel</strong> — ajouter une étiquette à l'entrée pour contrôler le type d'image générée.</li>
+    </ul>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Après entraînement sur un dataset de visages, un VAE a appris une distribution dans
+        <Math tex={String.raw`\mathbb{R}^{50}`} />. Je tire 1000 codes <Math tex={String.raw`z`} />
+        dans cette distribution et les décode. Combien d'images <em>différentes</em> espère-t-on
+        obtenir ?
+      </li>
+      <li>
+        <strong>Interpolation.</strong> Je prends deux visages A et B, j'encode en
+        <Math tex={String.raw`z_A, z_B`} />, puis je décode <Math tex={String.raw`(1-t) z_A + t z_B`} />
+        pour <Math tex={String.raw`t`} /> allant de 0 à 1. Qu'obtient-on visuellement ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi les VAE génèrent des images un peu « floues » par
+        rapport aux GAN (module 4) ? Indice : regarder le terme de reconstruction en norme L2.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ia-generative/`} linkLabel="Retour au parcours IA générative">
+    <p>
+      Le VAE a été la première architecture générative probabiliste utilisable à grande échelle.
+      Ses successeurs :
+    </p>
+    <ul>
+      <li><strong>GAN</strong> (module 4, Goodfellow 2014) — approche radicalement différente, visuellement plus nette mais sans formulation probabiliste claire.</li>
+      <li><strong>Modèles de diffusion</strong> (module 1 déjà vu, puis module 5) — ont remplacé les deux depuis 2022 en qualité visuelle.</li>
+      <li><strong>VQ-VAE + diffusion</strong> — l'architecture derrière Stable Diffusion : un VQ-VAE pour l'espace latent compact, une diffusion dedans.</li>
+    </ul>
+    <p>
+      À la fac, le VAE s'étudie en M1-M2 ML, souvent couplé au cours de Bayesian deep learning.
+      La dérivation rigoureuse de l'ELBO passe par la théorie de l'inférence variationnelle, à
+      elle seule un semestre de maths.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

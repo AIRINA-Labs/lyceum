@@ -1,0 +1,196 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'tda';
+const moduleSlug = 'dimensions-superieures';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un cercle a 1 trou. Un donut en a 1 aussi. Mais un <em>ballon de plage</em> gonflé n'a
+    aucun trou — pourtant il a une « cavité » à l'intérieur.
+    <br />
+    Comment distinguer tout ça mathématiquement ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1-2, on a compté les trous en dimension 1 — les anneaux. Mais la topologie
+    comptabilise aussi des « trous » en dimensions supérieures. On formalise ça avec les
+    <strong>nombres de Betti</strong> : <Math tex={String.raw`b_0, b_1, b_2, \ldots`} />
+  </p>
+
+  <BabyExample label="Les 3 premiers nombres de Betti, à l'œil">
+    <p>
+      Pour un espace <Math tex={String.raw`X`} /> :
+    </p>
+    <ul>
+      <li>
+        <strong><Math tex={String.raw`b_0`} /></strong> = nombre de <strong>composantes
+        connexes</strong>. Un seul morceau → 1. Deux morceaux séparés → 2. Etc.
+      </li>
+      <li>
+        <strong><Math tex={String.raw`b_1`} /></strong> = nombre de <strong>trous
+        1-dimensionnels</strong> (anneaux). Un cercle → 1. Un 8 → 2. Un disque plein → 0 (pas de
+        trou).
+      </li>
+      <li>
+        <strong><Math tex={String.raw`b_2`} /></strong> = nombre de <strong>cavités 2-dimensionnelles</strong>
+        (coquilles vides). Un ballon gonflé → 1. Un œuf → 1. Un disque plat → 0.
+      </li>
+    </ul>
+    <p>
+      Pour <Math tex={String.raw`k \ge 3`} />, <Math tex={String.raw`b_k`} /> compte des « trous
+      k-dimensionnels » qu'il est difficile de visualiser mais qui ont un sens mathématique
+      précis. Ils apparaissent naturellement en analyse de données haute-dimension.
+    </p>
+  </BabyExample>
+
+  <p>
+    Les nombres de Betti permettent de <strong>caractériser</strong> un espace topologique.
+    Table d'exemples qu'il vaut la peine de mémoriser :
+  </p>
+
+  <div class="my-6 overflow-x-auto">
+    <table class="w-full text-sm font-mono">
+      <thead class="text-left text-[color:var(--color-ash)]">
+        <tr class="border-b border-[color:var(--color-mist)]">
+          <th class="pr-6 pb-2">Espace</th>
+          <th class="pr-4 pb-2 text-center">b₀</th>
+          <th class="pr-4 pb-2 text-center">b₁</th>
+          <th class="pr-4 pb-2 text-center">b₂</th>
+          <th class="pb-2">Interprétation</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[color:var(--color-mist)]">
+        <tr><td class="pr-6 py-2">Un point</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">0</td><td class="pr-4 text-center">0</td><td>connecté, pas de trou</td></tr>
+        <tr><td class="pr-6 py-2">Segment, disque</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">0</td><td class="pr-4 text-center">0</td><td>même topologie qu'un point</td></tr>
+        <tr><td class="pr-6 py-2">Cercle, anneau</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">0</td><td>un trou</td></tr>
+        <tr><td class="pr-6 py-2">Deux cercles disjoints</td><td class="pr-4 text-center">2</td><td class="pr-4 text-center">2</td><td class="pr-4 text-center">0</td><td>deux composantes, deux trous</td></tr>
+        <tr><td class="pr-6 py-2">Sphère (ballon)</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">0</td><td class="pr-4 text-center">1</td><td>une cavité</td></tr>
+        <tr><td class="pr-6 py-2">Tore (donut)</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">2</td><td class="pr-4 text-center">1</td><td>2 trous d'anneau + 1 cavité</td></tr>
+        <tr><td class="pr-6 py-2">« 8 » plat</td><td class="pr-4 text-center">1</td><td class="pr-4 text-center">2</td><td class="pr-4 text-center">0</td><td>deux boucles jointes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <QuickCheck prompt="Quel est le nombre de Betti b₁ pour la surface d'un double-donut (bretzel) ?">
+    <p>
+      <Math tex={String.raw`b_1 = 4`} />. Un donut simple a 2 trous d'anneau (passer autour du
+      trou central, ou passer par le trou). Deux donuts collés doublent ça. Plus généralement,
+      pour une surface à <Math tex={String.raw`g`} /> trous (genre <Math tex={String.raw`g`} />),
+      <Math tex={String.raw`b_1 = 2g`} />.
+    </p>
+    <p>
+      Cette observation est la classification des surfaces fermées orientables : elles sont
+      entièrement caractérisées par <Math tex={String.raw`g`} />, leur genre. Résultat
+      classique du 19ᵉ siècle dû à Riemann.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Nombres de Betti et caractéristique d'Euler">
+    <p>
+      Formellement, les nombres de Betti sont les dimensions des groupes d'homologie :
+    </p>
+    <Math display tex={String.raw`b_k(X) = \dim_{\mathbb{F}} H_k(X; \mathbb{F})`} />
+    <p>
+      où <Math tex={String.raw`\mathbb{F}`} /> est un corps (souvent
+      <Math tex={String.raw`\mathbb{F}_2 = \mathbb{Z}/2\mathbb{Z}`} /> en pratique).
+      Intuitivement, <Math tex={String.raw`b_k`} /> compte les « <Math tex={String.raw`k`} />-cycles
+      non remplissables » — des surfaces de dimension <Math tex={String.raw`k`} /> qui enveloppent
+      un trou.
+    </p>
+    <p>
+      <strong>Caractéristique d'Euler</strong>. Ces nombres se combinent dans une somme
+      alternée célèbre :
+    </p>
+    <Math display tex={String.raw`\chi(X) = b_0 - b_1 + b_2 - b_3 + \cdots`} />
+    <p>
+      Pour un polyèdre : <Math tex={String.raw`\chi = V - E + F`} /> (sommets - arêtes + faces).
+      Tétraèdre : <Math tex={String.raw`4 - 6 + 4 = 2`} />. Cube : <Math tex={String.raw`8 - 12 + 6 = 2`} />.
+      Icosaèdre : <Math tex={String.raw`12 - 30 + 20 = 2`} />. <strong>Toujours 2</strong> pour les
+      polyèdres convexes, parce que topologiquement ils sont tous des sphères.
+    </p>
+    <p>
+      <strong>Pour un nuage de points</strong>. On applique les nombres de Betti sur les
+      complexes de Vietoris–Rips (parcours TDA module 1) à chaque rayon <Math tex={String.raw`r`} />.
+      On obtient des <em>courbes de Betti</em> <Math tex={String.raw`b_k(r)`} /> et les diagrammes
+      de persistance du module 2 pour chaque dimension <Math tex={String.raw`k`} /> séparément.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Dessine à la main la <strong>lettre O</strong> stylisée (un anneau) et la lettre
+        <strong>H</strong> (deux traits verticaux joints). Donne <Math tex={String.raw`b_0, b_1`} />
+        pour chacune.
+      </li>
+      <li>
+        <strong>Chiffre et topologie.</strong> Pour chaque chiffre de 0 à 9 vu comme une surface
+        plate dessinée au trait épais, donne <Math tex={String.raw`b_0`} /> et
+        <Math tex={String.raw`b_1`} />. Est-ce que « 6 » et « 9 » ont la même signature
+        topologique ? « 8 » et « 0 » ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Vérifie que la caractéristique d'Euler d'un tore est 0 (regarde
+        la table). Puis trouve la formule pour une surface à <Math tex={String.raw`g`} /> trous.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/tda/`} linkLabel="Retour au parcours TDA">
+    <p>
+      Les nombres de Betti sont une fenêtre dans un monde riche :
+    </p>
+    <ul>
+      <li>
+        <strong>Classification des surfaces</strong>. Toute surface fermée est soit un tore à
+        <Math tex={String.raw`g`} /> trous (orientable), soit une somme connexe de plans
+        projectifs (non-orientable). Résultat du 19ᵉ, encore enseigné en M1.
+      </li>
+      <li>
+        <strong>Théorie de Morse</strong>. Relie la topologie d'un espace à l'analyse des
+        extremums d'une fonction définie dessus. Pont profond entre topologie et calcul
+        différentiel.
+      </li>
+      <li>
+        <strong>Reeb graph</strong>. Résume une fonction sur une surface par un graphe. Base
+        de Mapper (module 4 à venir).
+      </li>
+    </ul>
+    <p>
+      À la fac, les nombres de Betti et l'homologie se voient en L3-M1 de topologie algébrique.
+      Les modules 10-11 du parcours formalisent leur construction via les complexes simpliciaux.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

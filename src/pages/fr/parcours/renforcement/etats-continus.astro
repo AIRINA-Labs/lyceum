@@ -1,0 +1,209 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'renforcement';
+const moduleSlug = 'etats-continus';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Une grille 4×4, c'est 16 cases.
+    <br />
+    Un robot qui se déplace en mètres dans un entrepôt — c'est un <em>nombre réel</em> entre 0 et
+    100. Infini d'états possibles. Impossible d'en faire une table.
+  </BigQuestion>
+
+  <p>
+    La vraie vie n'est pas discrète. Position d'une voiture = (x, y) en mètres. Angle d'un bras
+    robotique = radians entre 0 et 2π. Vitesse = n'importe quel réel positif. Pour des états
+    continus comme ceux-là, la Q-table du module 1 est hors de question.
+  </p>
+
+  <p>
+    La solution : <strong>remplacer la table par une fonction</strong>. Au lieu de stocker
+    <Math tex={String.raw`Q[s][a]`} /> comme une entrée de tableau, on apprend une fonction
+    <Math tex={String.raw`Q_\theta(s, a)`} /> paramétrée par des poids
+    <Math tex={String.raw`\theta`} />. Si deux états se ressemblent, la fonction donne des
+    valeurs similaires. On <strong>généralise</strong> au lieu de mémoriser.
+  </p>
+
+  <BabyExample label="Du tableau à la régression linéaire">
+    <p>
+      Pour un espace d'états à 1 dimension (position <Math tex={String.raw`x`} />), on pourrait
+      modéliser <Math tex={String.raw`Q`} /> par une droite :
+    </p>
+    <Math display tex={String.raw`Q(x, a) = w_a \cdot x + b_a`} />
+    <p>
+      Deux paramètres par action. Si tu as 4 actions, 8 nombres à apprendre, <strong>peu importe
+      combien de positions différentes le robot visite</strong>. C'est la magie de la
+      généralisation.
+    </p>
+    <PyCell code={`import numpy as np
+
+# Robot 1D : position entre -5 et +5
+# But : atteindre x = 0 (origine)
+# 2 actions : avancer (+0.5), reculer (-0.5)
+
+# Paramètres de Q(x, a) = w_a * x + b_a
+w = np.zeros(2)   # une pente par action
+b = np.zeros(2)   # une ordonnée par action
+
+alpha = 0.01   # learning rate
+gamma = 0.9    # discount
+episodes = 200
+
+def Q(x, a):
+    return w[a] * x + b[a]
+
+for ep in range(episodes):
+    x = np.random.uniform(-5, 5)
+    for step in range(50):
+        # epsilon-greedy
+        if np.random.rand() < 0.1:
+            a = np.random.randint(2)
+        else:
+            a = int(np.argmax([Q(x, 0), Q(x, 1)]))
+
+        dx = 0.5 if a == 0 else -0.5
+        x_new = np.clip(x + dx, -5, 5)
+        r = -abs(x_new)  # reward = moins loin = mieux
+
+        # Mise à jour par gradient
+        target = r + gamma * max(Q(x_new, 0), Q(x_new, 1))
+        delta = target - Q(x, a)
+        w[a] += alpha * delta * x
+        b[a] += alpha * delta
+        x = x_new
+
+print("Après apprentissage :")
+for x in [-4, -2, 0, 2, 4]:
+    a = int(np.argmax([Q(x, 0), Q(x, 1)]))
+    direction = "avance" if a == 0 else "recule"
+    print(f"  x={x:+.1f} -> {direction}")`} rows={32} caption="Un modèle à 4 paramètres apprend une politique correcte sur tout l'espace continu." />
+  </BabyExample>
+
+  <p>
+    Le robot n'a jamais visité toutes les positions — il en a peut-être visité 500 sur un
+    continuum infini. Mais il a appris 4 nombres qui généralisent.
+  </p>
+
+  <QuickCheck prompt="Si la fonction Q est linéaire, à partir de quel type de problème ça ne marche plus ?">
+    <p>
+      Dès que la relation entre état et action optimale est <strong>non linéaire</strong>.
+      Exemple : un pendule inversé. Pour un petit angle, il faut pousser dans un sens. Pour un
+      grand angle, dans l'autre sens. Pas de droite ne peut modéliser ça.
+    </p>
+    <p>
+      Deux solutions pour le non-linéaire :
+    </p>
+    <ul>
+      <li>
+        <strong>Features manuelles.</strong> Transformer l'état en <Math tex={String.raw`(x, x^2, \sin x, \cos x, \ldots)`} />
+        avant de passer dans la régression linéaire. Marche pour des problèmes 2-3D.
+      </li>
+      <li>
+        <strong>Réseau de neurones.</strong> <Math tex={String.raw`Q_\theta`} /> devient un MLP
+        avec plusieurs couches. Apprend <em>lui-même</em> les features. C'est le DQN —
+        prochain module.
+      </li>
+    </ul>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Q-learning avec approximation de fonction">
+    <p>
+      Dans le cas tabulaire, la mise à jour Q-learning :
+    </p>
+    <Math display tex={String.raw`Q(s, a) \leftarrow Q(s, a) + \alpha \bigl[\, r + \gamma \max_{a'} Q(s', a') - Q(s, a) \,\bigr]`} />
+    <p>
+      Dans le cas paramétré par <Math tex={String.raw`\theta`} /> :
+    </p>
+    <Math display tex={String.raw`\theta \leftarrow \theta + \alpha \bigl[\, r + \gamma \max_{a'} Q_\theta(s', a') - Q_\theta(s, a) \,\bigr] \nabla_\theta Q_\theta(s, a)`} />
+    <p>
+      La différence : on ne met pas à jour une entrée de table, on met à jour <em>tous</em>
+      les paramètres selon leur contribution à la prédiction. C'est de la descente de gradient
+      (parcours ML, module 2 + parcours Calcul, module 7).
+    </p>
+    <p>
+      <strong>Instabilité connue</strong>. Combiner Q-learning avec un approximateur non-linéaire
+      (réseau de neurones) peut diverger. Trois astuces qui réparent ça — les trois ingrédients
+      du DQN de DeepMind (2013) :
+    </p>
+    <ol>
+      <li><strong>Experience replay</strong> : stocker toutes les transitions dans un buffer et apprendre sur des batches aléatoires. Casse les corrélations temporelles.</li>
+      <li><strong>Target network</strong> : utiliser une copie figée des poids pour calculer la cible. Évite les feedback loops.</li>
+      <li><strong>Reward clipping</strong> : saturer les récompenses entre -1 et 1 pour stabiliser les gradients.</li>
+    </ol>
+    <p>
+      Avec ces trois astuces, DQN a battu l'humain sur 29 des 49 jeux Atari en 2013. Retenir
+      ces 3 noms, c'est 80 % du Deep RL moderne.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Modifie le code ci-dessus pour un espace à 2 dimensions (position x, y). Combien de
+        paramètres faut-il maintenant (toujours 2 actions : avancer en x, avancer en y) ?
+      </li>
+      <li>
+        <strong>Pendule inversé mental.</strong> Un pendule peut être à n'importe quel angle
+        <Math tex={String.raw`\theta \in [-\pi, \pi]`} />. Pour la stabilité, il faut pousser
+        d'un côté ou de l'autre selon <em>la direction de la chute</em>, pas seulement selon
+        l'angle. Pourquoi une fonction linéaire de <Math tex={String.raw`\theta`} /> seul ne
+        peut pas capter ça ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Lis le papier original de DQN (DeepMind, 2013) — deux pages
+        seulement. Les 3 astuces sont expliquées avec clarté.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/renforcement/`} linkLabel="Retour au parcours Renforcement">
+    <p>
+      Passer du tabulaire au continu, c'est passer de « RL jouet » à « RL pour la vraie vie ».
+      Trois prochaines étapes :
+    </p>
+    <ul>
+      <li><strong>Deep Q-Network</strong> (module 5) — réseau de neurones + les 3 astuces DeepMind.</li>
+      <li><strong>Policy gradient</strong> (module 4) — apprendre directement la politique au lieu de la valeur. Souvent plus stable.</li>
+      <li><strong>Actor-critic</strong> — hybride des deux. Base des méthodes modernes (A3C, PPO, SAC).</li>
+    </ul>
+    <p>
+      À la fac, l'approximation de fonction en RL s'étudie en M1-M2 d'IA ou de maths appliquées.
+      Les garanties de convergence sont faibles (contrairement au tabulaire) et font l'objet
+      de recherche active.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
