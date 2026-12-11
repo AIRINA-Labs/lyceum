@@ -2,6 +2,7 @@
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import ParcoursCard from '~/components/ParcoursCard.astro';
 import HeroStack from '~/components/HeroStack.astro';
+import SubjectIcon from '~/components/SubjectIcon.astro';
 import { getParcoursForLang, groupParcours, GROUP_ORDER } from '~/data/parcours';
 import { modulesFor } from '~/data/modules';
 import { strings } from '~/i18n/strings';
@@ -14,6 +15,23 @@ const base = import.meta.env.BASE_URL;
 
 const openParcours = list.filter((p) => modulesFor(p.allSlugs.fr).length > 0).length;
 const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length, 0);
+
+const groupVisuals = {
+  math: { subjectVar: '--color-subject-math', iconName: 'sigma' as const },
+  prog: { subjectVar: '--color-subject-prog', iconName: 'code-xml' as const },
+  ai:   { subjectVar: '--color-subject-ai',   iconName: 'sparkles' as const },
+};
+
+const groupTotals = Object.fromEntries(
+  GROUP_ORDER.map((g) => [
+    g,
+    grouped[g].reduce((n, p) => n + modulesFor(p.allSlugs.fr).length, 0),
+  ])
+);
+
+const groupParcoursKeys = Object.fromEntries(
+  GROUP_ORDER.map((g) => [g, grouped[g].map((p) => p.allSlugs.fr).join(',')])
+);
 ---
 
 <BaseLayout lang={lang} altLangHref={`${base}fr/`}>
@@ -86,19 +104,55 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
     {GROUP_ORDER.map((groupKey) => {
       const info = t.home.groups[groupKey];
       const items = grouped[groupKey];
+      const viz = groupVisuals[groupKey];
+      const gTotal = groupTotals[groupKey];
+      const gParcoursKeys = groupParcoursKeys[groupKey];
       return (
-        <div class="mb-16 last:mb-0">
-          <div class="flex items-baseline gap-5 mb-6 pb-4 border-b border-[color:var(--color-mist)]">
-            <span class="font-serif text-4xl sm:text-5xl font-extrabold text-[color:var(--color-ink)]/15 shrink-0 leading-none">
-              {String(GROUP_ORDER.indexOf(groupKey) + 1).padStart(2, '0')}
-            </span>
-            <div class="flex-1">
-              <h3 class="font-serif text-2xl sm:text-3xl mb-1">{info.title}</h3>
-              <p class="text-[color:var(--color-ash)] text-sm sm:text-base">{info.tagline}</p>
+        <div class="mb-16 last:mb-0" data-group-section>
+          <div
+            class="mb-8 rounded-2xl border-2 bg-[color:var(--color-paper)] p-6 sm:p-8"
+            style={`--subject: var(${viz.subjectVar}); border-color: color-mix(in oklab, var(${viz.subjectVar}) 25%, transparent);`}
+            data-group-header
+            data-group-keys={gParcoursKeys}
+            data-group-total={gTotal}
+          >
+            <div class="flex items-start gap-5">
+              <span
+                class="flex size-12 sm:size-14 items-center justify-center rounded-2xl shrink-0 text-[color:var(--color-cream)]"
+                style="background: var(--subject);"
+              >
+                <SubjectIcon name={viz.iconName} class="size-6 sm:size-7" />
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="text-[0.7rem] uppercase tracking-[0.2em] text-[color:var(--color-ash)] font-semibold mb-1">
+                  World {String(GROUP_ORDER.indexOf(groupKey) + 1).padStart(2, '0')}
+                </p>
+                <h3 class="font-serif text-2xl sm:text-3xl font-extrabold mb-2 text-[color:var(--color-ink)]">
+                  {info.title}
+                </h3>
+                <p
+                  class="text-sm sm:text-base font-semibold mb-4"
+                  style="color: var(--subject);"
+                >
+                  {info.tagline}
+                </p>
+                <div class="max-w-md" data-group-progress-wrap>
+                  <div class="h-2 w-full overflow-hidden rounded-full bg-[color:var(--color-ink)]/10">
+                    <div
+                      class="h-full rounded-full transition-[width] duration-500"
+                      style="background: var(--subject); width: 0%;"
+                      data-group-progress-bar
+                    ></div>
+                  </div>
+                  <p class="mt-2 text-xs text-[color:var(--color-ash)] font-medium" data-group-progress-label>
+                    0 of {gTotal} micro-module{gTotal > 1 ? 's' : ''} done
+                  </p>
+                </div>
+              </div>
+              <span class="hidden sm:inline shrink-0 text-xs text-[color:var(--color-ash)] font-medium mt-1">
+                {items.length} tracks
+              </span>
             </div>
-            <span class="hidden sm:inline shrink-0 text-xs text-[color:var(--color-ash)] font-medium">
-              {items.length} tracks
-            </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -121,6 +175,31 @@ const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length,
         </div>
       );
     })}
+
+    <script>
+      function hydrateGroups() {
+        const api = window.lyceumProgress;
+        if (!api) return;
+        document.querySelectorAll('[data-group-header]').forEach((hdr) => {
+          const keys = (hdr.getAttribute('data-group-keys') || '').split(',').filter(Boolean);
+          const total = Number(hdr.getAttribute('data-group-total') || 0);
+          if (total <= 0) return;
+          let done = 0;
+          for (const k of keys) done += api.countFor(k);
+          const pct = Math.round((100 * done) / total);
+          const bar = hdr.querySelector('[data-group-progress-bar]');
+          const lbl = hdr.querySelector('[data-group-progress-label]');
+          if (bar) bar.style.width = pct + '%';
+          if (lbl) {
+            const plural = total > 1 ? 's' : '';
+            lbl.textContent = `${done} of ${total} micro-module${plural} done`;
+          }
+        });
+      }
+      hydrateGroups();
+      document.addEventListener('astro:page-load', hydrateGroups);
+      document.addEventListener('lyceum:progress-changed', hydrateGroups);
+    </script>
   </section>
 
   <!-- Philosophy -->

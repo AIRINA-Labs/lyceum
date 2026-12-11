@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
+@import "@fontsource-variable/figtree";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/jetbrains-mono";
@@ -24,11 +25,18 @@
   --color-mist: #e2e8f0;        /* slate-200, borders + rules */
 
   /* typography — self-hosted via @fontsource (RGPD-safe, no third-party fetch) */
-  /* Display = Bricolage Grotesque (variable 200-800, optical sizing 12-96):
-     bold grotesque suited to the 14-18 audience. Body = Inter. */
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Display = Bricolage Grotesque Variable 500..800. Body = Figtree
+     (friendlier, slightly rounder than Inter — matches the Lovable/Schole
+     reference aesthetic). Code = JetBrains Mono Variable. */
+  --font-sans: "Figtree Variable", "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* subject colors — one per thematic group (math / prog / ai). Used on the
+     group header icon tile, group tagline, progress bar fill, big CTA. */
+  --color-subject-math: #0d9488;  /* teal */
+  --color-subject-prog: #d97706;  /* amber */
+  --color-subject-ai:   #be185d;  /* berry */
 
   /* type scale */
   --text-step--1: clamp(0.83rem, 0.79rem + 0.2vw, 0.94rem);
