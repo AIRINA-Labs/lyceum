@@ -1,0 +1,180 @@
+# Changelog
+
+All notable changes to Lyceum, in reverse chronological order.
+
+Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions tag design iterations, not semver releases — all work is pre-1.0.
+
+## [v0.18] — 2026-12-10
+
+### Added
+- **Discovery quiz landing** at `/fr/decouvrir/` — 10 optional questions that score answers against the 10 parcours via weighted affinities (1–3 points per answer, mapping each answer to 1–3 parcours). Results screen shows the top 3 ranked parcours as clickable cards.
+  - Each question is a card with 4 answers. Auto-advance on click. Previous / skip buttons on every step. Progress bar at top.
+  - "Sauter et voir le catalogue" available at every step.
+  - No backend, no localStorage, resets on reload — intentional: no persistent profile from a quick quiz.
+- **EN stub** at `/en/discover/` — pointer to FR version, invites translation via `TRANSLATING.md`.
+- **Home FR**: link under the hero — *« Pas sûr·e par où commencer ? Fais le mini-quiz (2 min, 10 questions) → »*
+
+## [v0.17] — 2026-12-10
+
+### Added — progress tracking
+- `public/js/progress.js` exposing `window.lyceumProgress`: `getCompleted`, `isCompleted`, `setCompleted`, `toggleCompleted`, `countFor(parcoursSlug)`, `clearAll`. Fires `lyceum:progress-changed` event on writes.
+- `BaseLayout` loads the script once per visit (`is:inline` tag).
+- `MicroModuleLayout`: new `moduleSlug` prop, builds `moduleKey = "parcoursSlug:moduleSlug"`, renders a "Marquer comme terminé" button between content and prev/next nav. Toggle state reflects localStorage.
+- `ParcoursCard`: new `parcoursKey` prop, renders a thin accent-colored progress bar below the tagline + "X sur N faits" text. Hydrates on initial load, on `astro:page-load`, and on `lyceum:progress-changed`.
+- All 14 module pages updated to pass `moduleSlug`.
+
+### Added — Quantum Module 2
+- `TwoQubitWidget`: linear interpolation between product state `|++⟩` (t = 0) and Bell state `(|00⟩ + |11⟩)/√2` (t = 1). Four live probability bars, SVG with two qubits linked by thickening "entanglement" line, Measure and 100-mesures buttons with running A=B correlation counter.
+- `/fr/parcours/quantum/intrication/` (~14 min): covers product vs entangled states, EPR / Bell inequalities, Aspect / Clauser / Zeilinger Nobel 2022, no-faster-than-light communication (as a Challenge). FormalBox: tensor product, Bell basis.
+
+### Added — first EN translations
+- `/en/parcours/python/premier-programme/` — Python Module 1 "Make the computer talk".
+- `/en/parcours/ml/meilleure-droite/` — ML Module 1 "The best line".
+- `modules.ts`: `python/premier-programme` and `ml/meilleure-droite` now have `title.en` + `summary.en`.
+- `en/parcours/[slug].astro`: upgraded from stub to real module TOC when EN translations exist. Shows which modules are live in EN, flags how many more exist in FR with pointer to `TRANSLATING.md`.
+
+## [v0.16] — 2026-12-10
+
+### Changed — Schole-inspired polish
+- Primary hero CTA: **Commencer** deep-links to `/fr/parcours/python/premier-programme/` (first Python module). Secondary CTA keeps the anchor jump.
+- `ParcoursCard`: bottom "Ouvrir le parcours →" cue with arrow that translates on hover.
+- `ParcoursCard`: tagline rendered in the card's accent color at medium weight.
+- `ParcoursCard`: `focus-visible:ring-2` with accent color + offset for keyboard a11y.
+- Hero h1 max bumped from `~4.5rem` to `~5.25rem`.
+
+## [v0.15] — 2026-12-10
+
+### Added — Python Module 3
+- `TurtleCell` widget: Pyodide-backed Python cell with injected turtle shim (`forward`, `backward`, `left`, `right`, `penup`, `pendown`, `goto`, `home`, `color`). Moves recorded in Python, rendered side-by-side as SVG with auto-fit.
+- `/fr/parcours/python/dessiner-tortue/` (~12 min): square → loop → hexagon → spiral → parametrized polygon via function → star / rosette / fractal tree as challenges.
+- Inspired by Exo7's *Python au lycée* (Arnaud Bodin). License-aware attribution in `UniBridge` — their content is CC BY-NC-SA, we are CC BY-SA, so pedagogy is their lineage, prose and code written from scratch.
+
+## [v0.14] — 2026-12-10
+
+### Added — Crypto Module 2 (RSA)
+- `RSAWidget`: toy-RSA with `p = 11, q = 13` → `n = 143, φ = 120, e = 7, d = 103`. Encrypt + decrypt small messages. "Voir les étapes" expands modular exponentiation via repeated squaring.
+- `/fr/parcours/crypto/rsa-bout-de-papier/` (~14 min): asymmetric cryptography, Fermat-Euler correctness proof, factoring hardness, bridge to post-quantum.
+
+## [v0.13] — 2026-12-10
+
+### Added — institutional pages
+- `/fr/a-propos/` (full): mission, author bio (Y.U. Gaba, IMSP), AIRINA Labs ecosystem links, 5 pedagogical commitments, ways to contribute, contact.
+- `/fr/pour-les-profs/` (full): what Lyceum is vs isn't, prerequisites table per parcours, 90-min sample lesson plan on ML Module 1, printing instructions, CC BY-SA adoption rights, feedback.
+- `/en/about/` + `/en/for-teachers/` (stubs): acknowledge FR canonical for now, key facts in English, pointer to `TRANSLATING.md`.
+- Header: new nav entries "Pour les profs" and "À propos" (both locales), hidden on < md.
+
+## [v0.12] — 2026-12-10
+
+### Added — all 10 parcours now populated
+Five new FR modules, each with a signature widget:
+- **TDA** — Compte les trous (`TDAWidget`: Vietoris–Rips filtration on 8-point ring).
+- **Réseaux** — Qui est important dans ton groupe (`NetworkWidget`: 10 named people + PageRank).
+- **Calcul** — La pente d'une courbe (`DerivativeWidget`: parabola f(x) = x² − 2 + tangent).
+- **Crypto** — César et les Romains (`CaesarWidget`: live cipher + brute-force view).
+- **IA générative** — Le bruit qui devient image (`DenoiseWidget`: 3-canvas noise→target flower).
+
+Site reaches 10/10 parcours populated, 12 modules live, 10 interactive widgets.
+
+## [v0.11] — 2026-12-10
+
+### Changed — catalogue restructure
+- Hero eyebrow: dropped "francophone", now *« Pour les lycéen·ne·s d'Afrique »* / *« For high-schoolers across Africa »*.
+- Catalogue section: no more flat 10-card grid under "Les 10 parcours". Now three big thematic groups:
+  - 01 Mathématiques (Probas, Calcul, TDA, Réseaux)
+  - 02 Programmation (Python, Crypto)
+  - 03 IA & physique quantique (ML, RL, IA générative, Quantum)
+- Each group has its own bold numbered h3, tagline, card grid. Main h2 becomes *« Trois univers, dix parcours. »*
+- New `group` field on each parcours; new `groupParcours()` helper + `GROUP_ORDER` constant.
+
+## [v0.10] — 2026-12-10
+
+### Changed — Gen Z visual pivot
+- Display font: Instrument Serif → **Bricolage Grotesque Variable** (weights 500–800). Still self-hosted via `@fontsource`.
+- Default h1-h4 at `font-weight: 700`, `text-wrap: balance`, tighter letter-spacing. h1 at 800 with `-0.03em`.
+- Stat numbers: `text-4xl semibold` → `text-5xl extrabold`.
+- Philosophy section numerals: `text-[3rem] semibold` → `text-[3.5rem] extrabold`.
+- Hero CTAs: pill (`rounded-full`), larger padding, bolder type, hover lift.
+- `ParcoursCard`: `rounded-xl` → `rounded-2xl`, hover border snaps to accent.
+- Philosophy cards: `rounded-xl` → `rounded-2xl` with border-highlight on hover.
+- `LyceumMark`: SVG "L" at weight 800. Favicon synced.
+
+## [v0.9] — 2026-12-10
+
+### Added — identity chrome
+- `LyceumMark.astro`: rounded ink square with serif "L" and berry dot. In Header (left) and Footer.
+- `.bg-weave` — dot-grid paper texture via `radial-gradient`, scoped to hero.
+- Hero h1 split into `heroTitleStart` + `heroTitleAccent` with `.hero-accent` utility coloring the accent in berry.
+- Hero eyebrow pill text now audience-targeted.
+
+## [v0.8] — 2026-12-10
+
+### Added — Probas Module 1 (Monty Hall)
+- `MontyHallWidget`: 3-door state machine (pick → reveal → result). Stay/Switch buttons, running win/total per strategy, auto-play 100 games per strategy.
+- `/fr/parcours/probas/piege-intuitions/` (~12 min): Bayes-style decomposition of the 2/3 result, QuickCheck on the "host picks randomly" variant, 100-door generalization as Challenge.
+
+## [v0.7] — 2026-12-10
+
+### Added — Pyodide persistence + Schole-inspired chrome
+- `<ClientRouter />` in BaseLayout: in-site navigations become DOM swaps; `window.__lyceumPyodide` cache survives navigation. Python initializes once per visit, not per page.
+- `PyCell`: warm-up via `requestIdleCallback` as soon as any cell is present on the page.
+- `dns-prefetch` + `preconnect` to jsdelivr for faster first touch.
+- `astro:page-load` listener re-arms warm-up on ClientRouter navs.
+- Sticky header with `backdrop-blur-md`.
+- Language toggle becomes a segmented FR/EN pill.
+- `ParcoursIcon.astro`: 10 Lucide-inspired custom SVG icons, one per parcours.
+- Hero eyebrow becomes a rounded pill.
+- Philosophy section: 6 items in a numbered list with giant faded `01, 02, …` numerals.
+
+## [v0.6] — 2026-12-10
+
+### Added — RL Module 1 (Q-learning grid)
+- `GridWorldWidget`: 4×4 grid, mouse agent + cheese + cat obstacle. Deterministic transitions, ε-greedy with α = 0.3, γ = 0.9, ε = 0.1. Cells heat-colored by `max_a Q[s][a]`. Controls: 1 step, 1 episode, 100 episodes, reset. Rolling avg reward over last 20 episodes.
+- `/fr/parcours/renforcement/souris-fromage/` (~12 min): supervised vs reinforcement framing, Q-table update rule, exploration-exploitation, reward-shaping pitfall. FormalBox: Bellman-ish update, bridge to DQN.
+
+## [v0.5] — 2026-12-10
+
+### Changed — home polish
+- `HeroStack.astro`: 3 lightly rotated preview cards (Python snippet, ML best-line SVG, qubit state).
+- Stats `<dl>` under hero, computed from data (open/total parcours, total modules, languages).
+- `ParcoursCard`: status badge top-right — *"X modules dispo"* (teal, with dot) on populated parcours, *"Bientôt"* (muted) on stubs. Bilingual via `lang` prop.
+- Both FR and EN homes use 2-column hero at `lg+`.
+
+## [v0.4] — 2026-12-10
+
+### Added — Quantum Module 1
+- `QubitWidget`: draggable ball on a `|0⟩`–`|1⟩` track. Live state formula `α|0⟩ + β|1⟩` with θ readout. Two probability bars update live. Measure once (collapses with weighted random), 100 mesures batch, cumulative histogram.
+- `/fr/parcours/quantum/piece-qui-hesite/` (~12 min): bit vs qubit, superposition, measurement, amplitude vs probability. FormalBox defers complex-phase treatment to Module 2.
+
+## [v0.3] — 2026-12-10
+
+### Added — Python pilot (2 modules + Pyodide infra)
+- `PyCell` widget: textarea editor + Run/Reset buttons + captured stdout.
+- Pyodide 0.27.0 loaded lazily from jsdelivr on first run; runtime cached on `window.__lyceumPyodide` so subsequent cells on the same page run instantly.
+- `/fr/parcours/python/premier-programme/` (~10 min): `print`, variables, types.
+- `/fr/parcours/python/decider-repeter/` (~12 min): `if/else`, `for`, `while`, FizzBuzz, primes under 20.
+
+## [v0.2] — 2026-12-10
+
+### Added — ML pilot (2 modules + regression widget + pedagogy infra)
+- 6 pedagogy components: `BigQuestion`, `BabyExample`, `QuickCheck`, `FormalBox`, `Challenge`, `UniBridge`.
+- `MicroModuleLayout`: breadcrumb + module header + prev/next nav.
+- `Math.astro`: server-rendered KaTeX, zero client JS.
+- `RegressionWidget`: 5-point cloud, draggable line handles (pointer events), live SSE, best-line reveal, animated gradient descent (`mode='descent'`). Respects `prefers-reduced-motion`.
+- `/fr/parcours/ml/meilleure-droite/` (~10 min): regression as minimization of SSE.
+- `/fr/parcours/ml/ordinateur-cherche/` (~12 min): gradient descent, partial derivatives, learning rate.
+- ML parcours overview shows the 2-module TOC (others show "coming soon" stub).
+- `.github/workflows/deploy.yml` for Astro build + GitHub Pages. Pages enabled via `gh api` with `build_type=workflow`.
+
+## [v0.1] — 2026-12-10
+
+### Added — scaffold
+- README with mission, 10-track catalogue, roadmap.
+- Astro 5 + Tailwind 4 + KaTeX.
+- Bilingual FR/EN routing via Astro i18n (`prefixDefaultLocale: true`).
+- Lyceum design tokens: ink, berry, amber, teal on cream.
+- `BaseLayout`, `Header` with language toggle, `Footer`.
+- Home page per locale: hero + 10-card catalogue + philosophy grid.
+- Dynamic track pages per locale (stubs for all 10 parcours).
+- Palette doc, licenses: content CC BY-SA 4.0, code MIT.
+- Initial commit on `main`, identity `ai-technipreneurs <ai.technipreneurs@gmail.com>`.
