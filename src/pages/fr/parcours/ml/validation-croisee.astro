@@ -1,0 +1,191 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'validation-croisee';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Au module 5, on a coupé les données 70/30. Mais si notre coupe était chanceuse ou malchanceuse ?
+    <br />
+    Comment être <em>sûr</em> que le modèle marche, pas juste par hasard sur une seule coupe ?
+  </BigQuestion>
+
+  <p>
+    Une seule séparation train/test donne une seule estimation de l'erreur. Si on avait coupé
+    différemment, on aurait peut-être eu une erreur très différente. La <strong>validation
+    croisée</strong> (cross-validation) répète l'expérience sur plusieurs coupes et moyenne —
+    plus honnête, plus robuste.
+  </p>
+
+  <BabyExample label="K-fold en 4 étapes">
+    <p>
+      La version la plus utilisée : <strong>K-fold cross-validation</strong>. Avec K = 5 :
+    </p>
+    <ol>
+      <li>Découper les données en 5 « plis » (folds) de taille égale.</li>
+      <li>Pour chaque pli <code>i</code> de 1 à 5 : entraîner sur les 4 autres plis, tester sur le pli <code>i</code>, noter l'erreur.</li>
+      <li>Moyenner les 5 erreurs obtenues.</li>
+      <li>Cette moyenne est l'estimation finale de la performance du modèle.</li>
+    </ol>
+    <p>
+      Avantage : chaque point de donnée a servi exactement une fois comme test et quatre fois
+      comme entraînement. Aucune donnée n'est « gaspillée », et l'évaluation est plus stable
+      qu'une seule coupe.
+    </p>
+  </BabyExample>
+
+  <PyCell code={`import numpy as np
+
+# Vraies données : y = 2x + 1 + bruit
+np.random.seed(42)
+x = np.linspace(0, 10, 50)
+y = 2 * x + 1 + np.random.normal(0, 2, 50)
+
+# K = 5 folds
+K = 5
+n = len(x)
+indices = np.random.permutation(n)
+fold_size = n // K
+
+erreurs = []
+for k in range(K):
+    # Indices du pli k = test
+    test_idx = indices[k*fold_size:(k+1)*fold_size]
+    train_idx = np.setdiff1d(indices, test_idx)
+
+    # Entraînement (régression linéaire de degré 1) sur les plis autres que k
+    coeffs = np.polyfit(x[train_idx], y[train_idx], 1)
+
+    # Erreur quadratique moyenne sur le pli k (test)
+    y_pred = np.polyval(coeffs, x[test_idx])
+    mse = np.mean((y[test_idx] - y_pred) ** 2)
+    erreurs.append(mse)
+    print(f"Pli {k+1} : MSE test = {mse:.3f}")
+
+print(f"\\nMoyenne 5 plis : {np.mean(erreurs):.3f}")
+print(f"Écart-type     : {np.std(erreurs):.3f}")`} rows={25} caption="5 estimations de l'erreur. La moyenne est l'estimation finale, l'écart-type dit à quel point elle varie." />
+
+  <p>
+    L'écart-type dit à quel point ton estimation est fiable. Si les 5 erreurs varient entre 2 et
+    10, la vraie performance est très incertaine. Si elles varient entre 3,8 et 4,2, tu peux
+    citer « erreur ≈ 4 » avec confiance.
+  </p>
+
+  <QuickCheck prompt="Pourquoi K = 5 ou K = 10 plutôt que K = 2 ou K = 50 ?">
+    <p>
+      K trop petit (ex: K=2) : chaque entraînement utilise seulement la moitié des données, donc
+      le modèle est entraîné dans des conditions très différentes du cas réel où on utiliserait
+      tout. Mauvaise estimation.
+    </p>
+    <p>
+      K trop grand (ex: K=50) : chaque test est fait sur très peu de points (ici, 1 point), donc
+      très bruité. Et K entraînements à faire — coûteux en temps.
+    </p>
+    <p>
+      K = 5 ou 10 est un compromis empirique bien calibré. Trois versions spéciales méritent
+      d'être connues :
+    </p>
+    <ul>
+      <li><strong>LOOCV</strong> (Leave-One-Out) : K = n. Tous les points sont test une fois. Très peu de biais, mais très coûteux (n entraînements) et variance élevée.</li>
+      <li><strong>Stratified K-fold</strong> : préserve les proportions de classes dans chaque pli. Indispensable en classification déséquilibrée.</li>
+      <li><strong>Time Series Split</strong> : ne mélange pas les données temporelles — les pli test sont toujours <em>après</em> les plis train. Obligatoire pour la prédiction de séries temporelles.</li>
+    </ul>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Choix du modèle par validation croisée">
+    <p>
+      La validation croisée a deux usages distincts :
+    </p>
+    <p>
+      <strong>1. Estimation de performance</strong>. Une fois le modèle choisi, estimer son
+      erreur attendue sur de nouvelles données. C'est ce qu'on a fait ci-dessus.
+    </p>
+    <p>
+      <strong>2. Sélection de modèle</strong>. Comparer plusieurs modèles (ou hyperparamètres)
+      et choisir le meilleur. Protocole classique :
+    </p>
+    <ol>
+      <li>Pour chaque hyperparamètre candidat (ex: degré d'un polynôme, nombre de couches d'un réseau) : calculer l'erreur moyenne sur K plis.</li>
+      <li>Choisir l'hyperparamètre qui minimise cette moyenne.</li>
+      <li>Ré-entraîner le modèle final sur <strong>toutes</strong> les données disponibles avec ce meilleur hyperparamètre.</li>
+    </ol>
+    <p>
+      <strong>Piège très classique</strong> : si on utilise la validation croisée à la fois
+      pour choisir et pour estimer la performance finale, on sous-estime l'erreur. La solution
+      : garder un jeu de test <em>vraiment indépendant</em>, non utilisé pendant la sélection.
+      Protocole « train / val / test » à trois niveaux.
+    </p>
+    <p>
+      <strong>Bootstrap</strong> est une alternative à K-fold. Au lieu de découper, on tire
+      des échantillons avec remise. Plus moderne, souvent plus flexible, un peu plus complexe
+      à expliquer.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Modifie le code ci-dessus pour utiliser K = 10. Les erreurs sont-elles plus stables ?
+      </li>
+      <li>
+        <strong>Sélection de degré.</strong> Pour les données ci-dessus, fais une recherche sur
+        les degrés 1, 2, 3, 5, 9. Pour chaque degré, calcule la MSE moyenne sur 5 plis. Quel
+        degré est le meilleur ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Si tu avais 10 000 points au lieu de 50, la validation croisée
+        serait-elle encore nécessaire ? Pourquoi ? Dans quel cas une simple coupe 70/30 suffit ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Retour au parcours ML">
+    <p>
+      La validation croisée est l'un des outils de base du <strong>ML rigoureux</strong>. Trois
+      concepts voisins à connaître :
+    </p>
+    <ul>
+      <li><strong>Learning curves</strong> — tracer l'erreur en fonction de la taille du jeu d'entraînement. Révèle si plus de données aiderait.</li>
+      <li><strong>Grid search</strong> et <strong>random search</strong> — automatiser la recherche d'hyperparamètres (en scikit : <code>GridSearchCV</code>).</li>
+      <li><strong>Bayesian optimization</strong> — plus intelligent que la grille, utilisé pour de gros modèles (Optuna, Weights & Biases Sweeps).</li>
+    </ul>
+    <p>
+      À la fac, la validation croisée s'étudie en L3-M1 de statistique / ML. On y voit aussi
+      les biais théoriques (K-fold est légèrement pessimiste, bootstrap légèrement optimiste),
+      et les généralisations aux données non-iid (block CV pour géostatistique).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

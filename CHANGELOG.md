@@ -5,6 +5,29 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.26] — 2026-12-11
+
+### Added — Python 10, ML 6, Quantum 3, IA gen 2 promoted to live (38/120)
+Sixth batch.
+
+- **Python 10 — Matplotlib** (~12 min): plot / scatter / hist, subplots grid,
+  honest note about matplotlib in Pyodide (plots don't render inline but code
+  runs). Formal box: Figure/Axes anatomy, pyplot vs OO API, 7 commands to know,
+  seaborn / plotly / altair alternatives.
+- **ML 6 — Validation croisée** (~11 min): K-fold protocol in numpy, mean +
+  std over 5 folds, LOOCV / stratified / time-series-split variations, two
+  uses (estimation vs model selection), train/val/test trap explained.
+- **Quantum 3 — Portes quantiques** (~12 min): X, H, Z 1-qubit gates, CNOT
+  2-qubit, Bell state in 2 gates (H + CNOT), universality of {H, T, CNOT}.
+  Challenge: HZH = X derivation.
+- **IA gen 2 — Autoencoder** (~13 min): encoder/decoder architecture, latent
+  space, manifold hypothesis, bottleneck necessity, VAE / contrastive /
+  tokenizer variants. Challenge: latent-space arithmetic on faces.
+
+Per-parcours: Python 9/12 → 10/12, ML 5/12 → 6/12, Quantum 2/12 → 3/12,
+IA gen 1/12 → 2/12.
+Site total: 38 modules live / 120.
+
 ## [v0.25] — 2026-12-11
 
 ### Added — Python 9, Probas 3-4, Réseaux 3 promoted to live (34/120)

@@ -1,0 +1,201 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ia-generative';
+const moduleSlug = 'autoencoder';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Une image de ton chat fait 10 000 pixels. Peut-on la décrire avec seulement
+    <em>50 nombres</em> — et retrouver l'essentiel ?
+    <br />
+    Oui. C'est le principe de l'<strong>autoencoder</strong>, la brique de base de toute IA
+    générative moderne.
+  </BigQuestion>
+
+  <p>
+    Un autoencoder est deux réseaux de neurones collés par le ventre : un
+    <strong>encodeur</strong> qui compresse l'entrée en un petit vecteur (le <em>code latent</em>),
+    et un <strong>décodeur</strong> qui essaie de reconstruire l'entrée à partir de ce code.
+  </p>
+
+  <div class="my-6 rounded-xl border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-6 font-mono text-sm leading-relaxed">
+    <div class="text-[color:var(--color-ash)] mb-2 text-xs uppercase tracking-wider">Architecture</div>
+    <div>Image (10 000 pixels) → <span class="text-[color:var(--color-berry)]">Encodeur</span> → Code (50 nombres) → <span class="text-[color:var(--color-teal)]">Décodeur</span> → Image reconstruite (10 000 pixels)</div>
+  </div>
+
+  <p>
+    On entraîne les deux réseaux <em>ensemble</em>, avec un seul objectif : minimiser la
+    différence entre l'image d'entrée et l'image reconstruite. Si l'autoencoder y arrive, le
+    code latent de 50 nombres doit nécessairement contenir l'essentiel de l'image — sinon, la
+    reconstruction serait catastrophique.
+  </p>
+
+  <BabyExample label="Pourquoi 50 nombres peuvent suffire">
+    <p>
+      Une image de visage fait 256 × 256 pixels, soit 65 536 pixels — ou avec couleur, 196 608
+      valeurs. Mais toutes les combinaisons ne sont pas des visages. Un visage humain se
+      caractérise par :
+    </p>
+    <ul>
+      <li>Forme générale (ovale, rond, carré)</li>
+      <li>Position et taille des yeux, nez, bouche</li>
+      <li>Couleur de peau, de cheveux</li>
+      <li>Expression (sourire, froncement)</li>
+      <li>Angle, éclairage</li>
+    </ul>
+    <p>
+      Peut-être 50-100 paramètres suffisent à décrire la majorité des visages. L'autoencoder
+      <em>apprend</em> à trouver ces paramètres lui-même, sans qu'on lui dise lesquels.
+    </p>
+    <p>
+      Cette observation s'appelle l'<strong>hypothèse de la variété</strong> (manifold
+      hypothesis) : les données « naturelles » (visages, chats, phrases en français) vivent
+      sur une surface de petite dimension dans un espace de grande dimension. L'autoencoder
+      <em>paramètre</em> cette surface.
+    </p>
+  </BabyExample>
+
+  <p>
+    Une fois entraîné, l'autoencoder a deux super-pouvoirs :
+  </p>
+  <ol>
+    <li>
+      <strong>Compression</strong>. On peut stocker un visage dans 50 nombres au lieu de 65 000.
+      Base de JPEG, de MP3, et plus récemment de la compression neuronale.
+    </li>
+    <li>
+      <strong>Génération</strong>. On peut tirer un code aléatoire de 50 nombres et le passer au
+      décodeur. Si l'autoencoder est bien entraîné, on obtient une image plausible — un visage
+      jamais vu auparavant. C'est le point d'entrée dans la <strong>génération</strong>.
+    </li>
+  </ol>
+
+  <QuickCheck prompt="Pourquoi un autoencoder où le code a la même dimension que l'entrée (ex: 65 536 nombres pour une image 256×256) serait-il inutile ?">
+    <p>
+      Parce qu'il pourrait trivialement apprendre la fonction identité : encodeur et décodeur
+      font tous les deux « rien ». Reconstruction parfaite, mais aucune compression, aucune
+      compréhension.
+    </p>
+    <p>
+      Le <strong>goulot d'étranglement</strong> — le fait que le code soit plus petit que
+      l'entrée — <em>force</em> le réseau à trouver une représentation compacte. C'est cette
+      contrainte qui rend l'apprentissage intéressant.
+    </p>
+    <p>
+      Variantes : <strong>denoising autoencoder</strong> (on perturbe l'entrée et on demande
+      de retrouver l'original) force à apprendre la structure sans goulot d'étranglement.
+      <strong>Sparse autoencoder</strong> pénalise l'activation de la plupart des neurones du
+      code. Même idée, autres contraintes.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Autoencoder, espace latent, applications">
+    <p>
+      Formellement, un autoencoder apprend deux fonctions :
+    </p>
+    <Math display tex={String.raw`\text{encodeur} \;:\; f_\theta : \mathcal{X} \to \mathcal{Z} \qquad \text{décodeur} \;:\; g_\phi : \mathcal{Z} \to \mathcal{X}`} />
+    <p>
+      où <Math tex={String.raw`\mathcal{X} = \mathbb{R}^{10000}`} /> est l'espace des entrées et
+      <Math tex={String.raw`\mathcal{Z} = \mathbb{R}^{50}`} /> est l'<strong>espace latent</strong>.
+      L'objectif d'entraînement est de minimiser l'erreur de reconstruction :
+    </p>
+    <Math display tex={String.raw`\mathcal{L}(\theta, \phi) = \mathbb{E}_x \| x - g_\phi(f_\theta(x)) \|^2`} />
+    <p>
+      <strong>Variations majeures</strong> :
+    </p>
+    <ul>
+      <li>
+        <strong>Variational Autoencoder (VAE)</strong> — l'encodeur sort non pas un point, mais
+        une distribution dans l'espace latent (moyenne + variance). Permet de tirer de nouveaux
+        échantillons facilement. Base des générateurs d'images jusqu'en 2021.
+      </li>
+      <li>
+        <strong>Autoencoder contrastif</strong> — on apprend à ce que des entrées similaires
+        aient des codes proches, et les entrées différentes des codes éloignés. SimCLR, BYOL —
+        révolution de l'<em>apprentissage auto-supervisé</em>.
+      </li>
+      <li>
+        <strong>Autoencoder tokenisateur</strong> — utilisé dans Stable Diffusion. Au lieu de
+        compresser au bout, il transforme l'image en une grille de petits codes discrets,
+        chacun pris dans un <em>codebook</em>. Pivot central de la génération d'image moderne.
+      </li>
+    </ul>
+    <p>
+      <strong>L'espace latent</strong> est où les IA « pensent ». Dans celui d'un VAE
+      entraîné sur des visages, on peut faire des opérations arithmétiques :
+      <Math tex={String.raw`z(\text{homme avec lunettes}) - z(\text{homme}) + z(\text{femme}) = z(\text{femme avec lunettes})`} />.
+      La sémantique émerge directement dans la géométrie de l'espace latent. Fascinant.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Si l'espace latent a 50 dimensions et qu'on tire 1 000 codes aléatoires uniformes puis
+        qu'on les décode, combien d'images <strong>différentes</strong> obtient-on, en pratique ?
+        Toutes ? Seulement quelques-unes ?
+      </li>
+      <li>
+        <strong>Interpolation.</strong> On prend deux images (chat, chien), on les encode en
+        <Math tex={String.raw`z_1, z_2`} />, et on décode <Math tex={String.raw`(z_1 + z_2) / 2`} />.
+        Qu'obtient-on ? Pourquoi est-ce un résultat étonnant comparé à faire la moyenne pixel
+        par pixel ?
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pourquoi l'autoencoder « classique » (sans VAE) ne génère-t-il
+        pas facilement de nouveaux échantillons quand on tire un code au hasard ? Qu'est-ce qui
+        se passe dans l'espace latent ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ia-generative/`} linkLabel="Retour au parcours IA générative">
+    <p>
+      L'autoencoder est le point d'entrée à toute la famille des modèles génératifs modernes.
+      Trois lignées à partir d'ici :
+    </p>
+    <ul>
+      <li><strong>VAE</strong> (Kingma & Welling, 2013) — premier vrai générateur probabiliste. Encore utilisé en science (chimie, biologie).</li>
+      <li><strong>GAN</strong> (Goodfellow, 2014) — approche radicalement différente, deux réseaux adverses. Révolution 2015-2020 des visages synthétiques.</li>
+      <li><strong>Diffusion</strong> (Ho et al., 2020) — a remplacé les GAN. Un autoencoder sert d'<em>espace latent</em> dans Stable Diffusion, la diffusion y fait le vrai travail.</li>
+    </ul>
+    <p>
+      À la fac, les autoencoders s'étudient en M1-M2 ML, souvent couplés avec la théorie
+      bayésienne des espaces latents. Leur analyse mathématique rigoureuse (manifold learning)
+      est un sujet de recherche actif — on y mélange géométrie différentielle, topologie
+      algébrique (cf. parcours TDA), et stats.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -1,0 +1,185 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import QubitWidget from '~/components/widgets/QubitWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'quantum';
+const moduleSlug = 'portes-quantiques';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    En informatique classique, les portes logiques (AND, OR, NOT, XOR) suffisent à construire
+    n'importe quel circuit.
+    <br />
+    Quelles sont les <em>briques élémentaires</em> d'un calcul quantique ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1-2, on a vu ce qu'<em>est</em> un qubit, et comment deux qubits
+    s'intriquent. Mais on ne les a pas vraiment <em>manipulés</em>. Les
+    <strong>portes quantiques</strong> sont les opérations qu'on applique à un (ou plusieurs)
+    qubits pour les transformer. Quatre portes suffisent à faire absolument n'importe quel
+    calcul quantique.
+  </p>
+
+  <QubitWidget id="q-portes" />
+
+  <p>
+    Dans le widget, tu peux déjà <em>préparer</em> un qubit dans n'importe quelle superposition
+    en glissant la boule. Mathématiquement, chaque position correspond à l'application d'une
+    certaine porte à l'état initial <Math tex={String.raw`|0\rangle`} />.
+  </p>
+
+  <BabyExample label="Les 3 portes 1-qubit essentielles">
+    <p>
+      <strong>Porte X (NOT quantique)</strong> : renverse <Math tex={String.raw`|0\rangle`} /> en
+      <Math tex={String.raw`|1\rangle`} /> et vice-versa. L'équivalent du NOT classique.
+    </p>
+    <Math display tex={String.raw`X |0\rangle = |1\rangle, \quad X |1\rangle = |0\rangle`} />
+    <p>
+      <strong>Porte H (Hadamard)</strong> : la star absolue du quantique. Transforme
+      <Math tex={String.raw`|0\rangle`} /> en superposition 50-50.
+    </p>
+    <Math display tex={String.raw`H |0\rangle = \tfrac{1}{\sqrt{2}}(|0\rangle + |1\rangle) = |+\rangle`} />
+    <Math display tex={String.raw`H |1\rangle = \tfrac{1}{\sqrt{2}}(|0\rangle - |1\rangle) = |-\rangle`} />
+    <p>
+      Appliquer H deux fois ramène à l'état initial : <Math tex={String.raw`H \cdot H = I`} />.
+      La porte Hadamard est son propre inverse.
+    </p>
+    <p>
+      <strong>Porte Z (phase flip)</strong> : laisse <Math tex={String.raw`|0\rangle`} /> intact,
+      ajoute un signe moins à <Math tex={String.raw`|1\rangle`} />.
+    </p>
+    <Math display tex={String.raw`Z |0\rangle = |0\rangle, \quad Z |1\rangle = -|1\rangle`} />
+    <p>
+      Invisible à la mesure sur la base standard (les probabilités ne changent pas) mais
+      <em>cruciale</em> pour les algorithmes quantiques : c'est la phase qui permet aux
+      interférences de se produire. Sans Z et consorts, pas d'avantage quantique.
+    </p>
+  </BabyExample>
+
+  <p>
+    Les trois portes 1-qubit ci-dessus sont essentielles mais pas suffisantes. On ne peut pas
+    <em>intriquer</em> deux qubits avec des opérations 1-qubit. Il faut une porte à 2 qubits —
+    la <strong>CNOT</strong>.
+  </p>
+
+  <FormalBox label="Concept formel — CNOT et universalité">
+    <p>
+      La <strong>CNOT</strong> (Controlled-NOT) agit sur 2 qubits : le premier est le
+      <em>contrôle</em>, le second la <em>cible</em>. La cible est inversée si et seulement si
+      le contrôle est <Math tex={String.raw`|1\rangle`} />.
+    </p>
+    <Math display tex={String.raw`\text{CNOT} |00\rangle = |00\rangle, \quad \text{CNOT} |01\rangle = |01\rangle`} />
+    <Math display tex={String.raw`\text{CNOT} |10\rangle = |11\rangle, \quad \text{CNOT} |11\rangle = |10\rangle`} />
+    <p>
+      En matrice <Math tex={String.raw`4 \times 4`} /> sur la base
+      <Math tex={String.raw`\{|00\rangle, |01\rangle, |10\rangle, |11\rangle\}`} /> :
+    </p>
+    <Math display tex={String.raw`\text{CNOT} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 1 \\ 0 & 0 & 1 & 0 \end{pmatrix}`} />
+    <p>
+      <strong>Fabriquer un état de Bell en 2 portes</strong> (déjà vu au module 2, maintenant
+      décortiqué) :
+    </p>
+    <ol>
+      <li>Partir de <Math tex={String.raw`|00\rangle`} />.</li>
+      <li>Appliquer <strong>H</strong> au premier qubit → <Math tex={String.raw`\tfrac{1}{\sqrt{2}}(|00\rangle + |10\rangle)`} />.</li>
+      <li>Appliquer <strong>CNOT</strong> (contrôle = premier, cible = second) → <Math tex={String.raw`\tfrac{1}{\sqrt{2}}(|00\rangle + |11\rangle) = |\Phi^+\rangle`} />.</li>
+    </ol>
+    <p>
+      Deux portes pour obtenir une intrication maximale. C'est le point de départ du protocole
+      de téléportation quantique (module 4 à venir).
+    </p>
+    <p>
+      <strong>Universalité</strong>. L'ensemble <Math tex={String.raw`\{H, T, \text{CNOT}\}`} />
+      (avec <Math tex={String.raw`T = \mathrm{diag}(1, e^{i\pi/4})`} /> la « porte T ») est
+      <em>universel</em> : n'importe quel calcul quantique peut être approché avec une suite de
+      ces trois portes. C'est l'équivalent du théorème qui dit que <code>NAND</code> est
+      universelle en classique.
+    </p>
+  </FormalBox>
+
+  <QuickCheck prompt="Qu'obtient-on en appliquant H puis Z puis H à l'état |0⟩ ?">
+    <p>
+      Calcul étape par étape :
+    </p>
+    <ol>
+      <li><Math tex={String.raw`H |0\rangle = \tfrac{1}{\sqrt{2}}(|0\rangle + |1\rangle)`} /></li>
+      <li><Math tex={String.raw`Z \cdot \tfrac{1}{\sqrt{2}}(|0\rangle + |1\rangle) = \tfrac{1}{\sqrt{2}}(|0\rangle - |1\rangle)`} /></li>
+      <li><Math tex={String.raw`H \cdot \tfrac{1}{\sqrt{2}}(|0\rangle - |1\rangle) = |1\rangle`} /></li>
+    </ol>
+    <p>
+      Résultat : <Math tex={String.raw`HZH = X`} />. La combinaison H-Z-H renverse le qubit !
+      C'est la version quantique du fait classique que « NOT = conjugaison dans la base
+      diagonale ». Belle propriété algébrique.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Calcule le résultat de <Math tex={String.raw`XH |0\rangle`} />. Quel est l'état final ?
+      </li>
+      <li>
+        <strong>Produit tensoriel.</strong> On applique <Math tex={String.raw`H \otimes H`} /> à
+        l'état <Math tex={String.raw`|00\rangle`} />. Qu'obtient-on ? Astuce : utiliser
+        <Math tex={String.raw`H |0\rangle = |+\rangle`} /> et le produit tensoriel.
+      </li>
+      <li>
+        <strong>Bonus.</strong> L'ensemble <Math tex={String.raw`\{H, T, \text{CNOT}\}`} /> est
+        universel, mais chaque porte supplémentaire ajoutée au circuit coûte un petit peu de
+        bruit. Pourquoi les concepteurs d'ordinateurs quantiques cherchent-ils à minimiser le
+        nombre de portes utilisées ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/quantum/`} linkLabel="Retour au parcours Quantum">
+    <p>
+      Avec H, X, Z, CNOT (et T pour l'universalité), on peut construire n'importe quel circuit
+      quantique. Les prochains modules montrent ces briques en action :
+    </p>
+    <ul>
+      <li>Téléportation quantique (module 4) : 3 portes, 2 qubits de téléportés.</li>
+      <li>Deutsch (module 5) : premier exemple d'avantage quantique en 1 porte Hadamard bien placée.</li>
+      <li>Grover (module 6) : une porte « oracle » + une « diffusion » répétées <Math tex={String.raw`\sqrt{N}`} /> fois.</li>
+      <li>Shor (module 12) : transformation de Fourier quantique = beaucoup de portes bien orchestrées.</li>
+    </ul>
+    <p>
+      À la fac, le calcul quantique commence par l'algèbre linéaire sur
+      <Math tex={String.raw`\mathbb{C}^{2^n}`} /> en L3-M1 informatique ou physique. Les portes
+      sont des matrices unitaires ; un circuit est un produit de matrices unitaires. Tout le
+      reste en découle.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

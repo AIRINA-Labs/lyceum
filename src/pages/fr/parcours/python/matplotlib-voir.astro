@@ -1,0 +1,239 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'matplotlib-voir';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un fichier CSV de 10 000 lignes. Tu peux le lire avec les yeux, ou le <em>voir</em> en 1
+    seconde.
+    <br />
+    Un bon graphique vaut 1000 lignes de données.
+  </BigQuestion>
+
+  <p>
+    Matplotlib est la bibliothèque Python qui dessine des graphiques. Elle a été créée en 2003,
+    est utilisée partout — publications scientifiques, rapports d'entreprise, tableaux de bord.
+    Si tu en maîtrises 5 commandes, tu couvres 90 % des besoins.
+  </p>
+
+  <p>
+    Les cellules Python ci-dessous montrent le code exact. L'affichage visuel du graphique
+    nécessite une configuration matplotlib particulière dans le navigateur ; sur ton ordinateur
+    avec Python classique, ces mêmes 4 lignes afficheraient le graphique dans une fenêtre.
+  </p>
+
+  <PyCell code={`import numpy as np
+import matplotlib
+matplotlib.use("Agg")  # mode sans fenêtre, pour Pyodide
+import matplotlib.pyplot as plt
+
+# La parabole x -> x^2
+x = np.linspace(-3, 3, 100)
+y = x ** 2
+
+plt.plot(x, y)
+plt.xlabel("x")
+plt.ylabel("y = x^2")
+plt.title("Ma première parabole")
+plt.grid(True)
+# plt.savefig("parabole.png")  # sauvegarder en image
+print("Graphique créé (non affiché ici, mais valide).")`} rows={18} caption="Sur ton ordinateur, remplace la dernière ligne par plt.show()." />
+
+  <BabyExample label="Trois types de graphiques essentiels">
+    <p>
+      En data science, trois graphiques couvrent l'essentiel :
+    </p>
+    <ol>
+      <li>
+        <strong>Courbe</strong> (<code>plt.plot</code>) — une fonction, une série temporelle. Axe
+        X = temps/variable d'entrée, Y = valeur.
+      </li>
+      <li>
+        <strong>Nuage de points</strong> (<code>plt.scatter</code>) — relation entre deux
+        variables. Chaque point = une observation.
+      </li>
+      <li>
+        <strong>Histogramme</strong> (<code>plt.hist</code>) — distribution d'une variable.
+        Combien de fois chaque valeur apparaît.
+      </li>
+    </ol>
+    <PyCell code={`import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib
+matplotlib.use("Agg")
+
+# Trois sous-graphiques côte à côte
+fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+
+# 1. Courbe : sin(x)
+x = np.linspace(0, 2*np.pi, 100)
+axes[0].plot(x, np.sin(x))
+axes[0].set_title("Courbe : sin(x)")
+
+# 2. Scatter : 50 points aléatoires
+rng = np.random.default_rng(42)
+axes[1].scatter(rng.normal(size=50), rng.normal(size=50))
+axes[1].set_title("Scatter : 50 points")
+
+# 3. Histogramme : 1000 tirages normaux
+axes[2].hist(rng.normal(size=1000), bins=30)
+axes[2].set_title("Histogramme : N(0,1)")
+
+print("Trois graphiques créés.")`} rows={21} />
+    <p>
+      La fonction <code>plt.subplots(nrows, ncols)</code> crée une grille de graphiques.
+      Chaque case est un <em>axes</em> indépendant, qu'on manipule comme un petit graphique à part.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Quand utiliser plt.plot vs plt.scatter ?">
+    <p>
+      <code>plt.plot</code> relie les points par des segments — adapté quand l'ordre a un sens
+      (temps, position sur x). <code>plt.scatter</code> affiche des points isolés — adapté
+      quand il n'y a pas d'ordre naturel (nuage de données brutes).
+    </p>
+    <p>
+      Règle pratique : si tu doutes, trace les deux, choisis celui qui raconte l'histoire la
+      plus claire. Un graphique est <strong>une décision éditoriale</strong>, pas juste une
+      opération technique.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Anatomie d'un graphique matplotlib">
+    <p>
+      Un graphique matplotlib s'organise hiérarchiquement :
+    </p>
+    <ul>
+      <li>
+        <code>Figure</code> — la fenêtre entière, qui peut contenir plusieurs sous-graphiques.
+      </li>
+      <li>
+        <code>Axes</code> — un sous-graphique dans la figure (c'est <em>axes</em>, pas « les axes
+        x et y » — mauvais nommage historique de matplotlib).
+      </li>
+      <li>
+        <code>Axis</code> — un axe (x ou y) d'un Axes donné, avec ses ticks, labels, limites.
+      </li>
+      <li>
+        <code>Artist</code> — tout ce qui est dessiné : ligne, point, texte, légende.
+      </li>
+    </ul>
+    <p>
+      Deux API cohabitent dans matplotlib :
+    </p>
+    <ul>
+      <li>
+        <strong>API pyplot</strong> (<code>plt.plot</code>, <code>plt.xlabel</code>) — rapide,
+        implicite (opère sur le « graphique courant »). Idéal pour le quick & dirty.
+      </li>
+      <li>
+        <strong>API orientée-objet</strong> (<code>fig, ax = plt.subplots()</code>,
+        <code>ax.plot</code>) — explicite, scale à des graphiques complexes. Recommandée
+        dès qu'on a plusieurs sous-graphiques.
+      </li>
+    </ul>
+    <p>
+      <strong>Les 7 commandes à connaître par cœur</strong> :
+    </p>
+    <ol>
+      <li><code>plt.plot(x, y)</code>, <code>plt.scatter</code>, <code>plt.hist</code>, <code>plt.bar</code> — les 4 types de tracé.</li>
+      <li><code>plt.xlabel</code>, <code>plt.ylabel</code>, <code>plt.title</code> — toujours nommer les axes.</li>
+      <li><code>plt.legend()</code> — si plusieurs séries sur le même graphique.</li>
+      <li><code>plt.grid(True)</code> — lisibilité.</li>
+      <li><code>plt.xlim</code>, <code>plt.ylim</code> — fixer les bornes.</li>
+      <li><code>plt.savefig("fichier.png", dpi=150)</code> — exporter en image.</li>
+      <li><code>plt.show()</code> — afficher (ne fait rien dans Pyodide ; indispensable en local).</li>
+    </ol>
+    <p>
+      <strong>Styles</strong>. <code>plt.style.use("seaborn-v0_8")</code> change tout le look.
+      La bibliothèque <code>seaborn</code> (construite sur matplotlib) offre des styles plus
+      modernes et des graphiques statistiques tout faits (<code>sns.pairplot</code>,
+      <code>sns.heatmap</code>). Vaut d'être connue.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Trace les trois fonctions <code>x</code>, <code>x²</code>, <code>x³</code> sur le même
+        graphique, pour <code>x</code> entre -2 et 2. Ajoute une légende pour distinguer les
+        trois courbes.
+      </li>
+      <li>
+        <strong>Histogramme de notes.</strong> Génère 100 notes aléatoires entre 0 et 20 (loi
+        normale centrée sur 12 avec écart-type 3, puis clip entre 0 et 20). Trace l'histogramme
+        avec 20 bins.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Pour la question 2, ajoute une ligne verticale rouge à
+        <code>x = 12</code> (la moyenne attendue) avec <code>plt.axvline(12, color="red")</code>.
+      </li>
+    </ol>
+    <PyCell code={`import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib
+matplotlib.use("Agg")
+
+# À toi : les trois fonctions sur [-2, 2]`} rows={8} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/`} linkLabel="Retour au parcours Python">
+    <p>
+      Matplotlib est l'outil fondamental, pas forcément le plus beau. Trois extensions à
+      connaître :
+    </p>
+    <ul>
+      <li>
+        <strong>seaborn</strong> — graphiques statistiques élégants par défaut, pas-par-pas sur
+        matplotlib.
+      </li>
+      <li>
+        <strong>plotly</strong> — graphiques interactifs (zoom, hover, tooltips), rendent du
+        HTML/JS.
+      </li>
+      <li>
+        <strong>altair</strong> — syntaxe déclarative façon « grammaire des graphiques »,
+        basée sur Vega-Lite. Minimaliste et puissante.
+      </li>
+    </ul>
+    <p>
+      À la fac, la visualisation de données est une compétence centrale (data journalisme, UX
+      research, science ouverte). Le livre <em>The Visual Display of Quantitative Information</em>
+      de Tufte (1983) reste la référence — chaque graphique devrait maximiser le « data-ink
+      ratio » et minimiser le « chartjunk ».
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
