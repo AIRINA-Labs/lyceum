@@ -4,7 +4,7 @@ import ParcoursCard from '~/components/ParcoursCard.astro';
 import HeroStack from '~/components/HeroStack.astro';
 import SubjectIcon from '~/components/SubjectIcon.astro';
 import { getParcoursForLang, groupParcours, GROUP_ORDER } from '~/data/parcours';
-import { modulesFor } from '~/data/modules';
+import { modulesFor, liveModulesFor } from '~/data/modules';
 import { strings } from '~/i18n/strings';
 
 const lang = 'en' as const;
@@ -13,8 +13,8 @@ const list = getParcoursForLang(lang);
 const grouped = groupParcours(list);
 const base = import.meta.env.BASE_URL;
 
-const openParcours = list.filter((p) => modulesFor(p.allSlugs.fr).length > 0).length;
-const totalModules = list.reduce((n, p) => n + modulesFor(p.allSlugs.fr).length, 0);
+const openParcours = list.filter((p) => liveModulesFor(p.allSlugs.fr).length > 0).length;
+const totalModules = list.reduce((n, p) => n + liveModulesFor(p.allSlugs.fr).length, 0);
 
 const groupVisuals = {
   math: { subjectVar: '--color-subject-math', iconName: 'sigma' as const },
@@ -25,7 +25,7 @@ const groupVisuals = {
 const groupTotals = Object.fromEntries(
   GROUP_ORDER.map((g) => [
     g,
-    grouped[g].reduce((n, p) => n + modulesFor(p.allSlugs.fr).length, 0),
+    grouped[g].reduce((n, p) => n + liveModulesFor(p.allSlugs.fr).length, 0),
   ])
 );
 
@@ -167,7 +167,7 @@ const groupParcoursKeys = Object.fromEntries(
                 domain={p.domain}
                 accent={p.accent}
                 href={`${base}${lang}/parcours/${p.slug}/`}
-                moduleCount={modulesFor(p.allSlugs.fr).length}
+                moduleCount={liveModulesFor(p.allSlugs.fr).length}
                 lang={lang}
               />
             ))}

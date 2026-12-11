@@ -1,0 +1,53 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import PlannedModuleBody from '~/components/pedagogy/PlannedModuleBody.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+export function getStaticPaths() {
+  const paths: any[] = [];
+  for (const p of parcours) {
+    const mods = modulesFor(p.slug.fr);
+    for (const m of mods) {
+      if (m.status !== 'planned') continue; // live modules have their own hardcoded pages
+      paths.push({
+        params: { parcours: p.slug.fr, module: m.slug },
+        props: {
+          parcoursSlugFr: p.slug.fr,
+          moduleSlug: m.slug,
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+const { parcoursSlugFr, moduleSlug } = Astro.props;
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlugFr)!;
+const mod = modulesFor(parcoursSlugFr).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlugFr, moduleSlug);
+const base = import.meta.env.BASE_URL;
+
+function hrefOf(sibling: typeof prev): string | undefined {
+  if (!sibling) return undefined;
+  return `${base}fr/parcours/${p.slug.fr}/${sibling.slug}/`;
+}
+---
+
+<MicroModuleLayout
+  lang="fr"
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={hrefOf(prev)}
+  prevTitle={prev?.title.fr}
+  nextHref={hrefOf(next)}
+  nextTitle={next?.title.fr}
+>
+  <PlannedModuleBody parcoursSlug={p.slug.fr} moduleSlug={moduleSlug} />
+</MicroModuleLayout>

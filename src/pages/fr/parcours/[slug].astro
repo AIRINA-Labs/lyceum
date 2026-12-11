@@ -2,7 +2,7 @@
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { parcours } from '~/data/parcours';
 import { strings } from '~/i18n/strings';
-import { modulesFor } from '~/data/modules';
+import { modulesFor, liveModulesFor } from '~/data/modules';
 
 export function getStaticPaths() {
   return parcours.map((p) => ({
@@ -18,7 +18,8 @@ const base = import.meta.env.BASE_URL;
 const altLangHref = `${base}en/parcours/${p.slug.en}/`;
 
 const modules = modulesFor(p.slug.fr);
-const hasModules = modules.length > 0;
+const liveCount = liveModulesFor(p.slug.fr).length;
+const plannedCount = modules.length - liveCount;
 
 const accentColor: Record<typeof p.accent, string> = {
   berry: 'var(--color-berry)',
@@ -55,49 +56,59 @@ const accentColor: Record<typeof p.accent, string> = {
       <p class="text-[1.15rem] text-[color:var(--color-ash)] leading-relaxed">
         {p.tagline[lang]}
       </p>
-      {!hasModules && (
-        <div class="mt-8 inline-flex items-center gap-2 rounded-md bg-[color:var(--color-amber-soft)] px-3 py-1.5 text-xs font-medium text-[color:var(--color-amber)]">
-          <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--color-amber)]"></span>
-          {t.parcours.status}
-        </div>
-      )}
-      {hasModules && (
-        <div class="mt-8 flex flex-wrap gap-3 text-xs">
+      <div class="mt-8 flex flex-wrap gap-3 text-xs">
+        {liveCount > 0 && (
           <span class="inline-flex items-center gap-2 rounded-md bg-[color:var(--color-teal-soft)] px-3 py-1.5 font-medium text-[color:var(--color-teal)]">
             <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--color-teal)]"></span>
-            {modules.length} micro-module{modules.length > 1 ? 's' : ''} disponible{modules.length > 1 ? 's' : ''}
+            {liveCount} micro-module{liveCount > 1 ? 's' : ''} dispo
           </span>
-          <span class="inline-flex items-center gap-2 rounded-md border border-[color:var(--color-mist)] px-3 py-1.5 font-medium text-[color:var(--color-ash)]">
-            Le parcours complet comptera 12–15 modules
+        )}
+        {plannedCount > 0 && (
+          <span class="inline-flex items-center gap-2 rounded-md bg-[color:var(--color-amber-soft)] px-3 py-1.5 font-medium text-[color:var(--color-amber)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--color-amber)]"></span>
+            {plannedCount} à venir
           </span>
-        </div>
-      )}
+        )}
+      </div>
     </header>
 
-    {hasModules ? (
-      <section>
-        <h2 class="font-serif text-2xl mb-6">Les micro-modules</h2>
-        <ol class="space-y-3">
-          {modules.map((m) => (
+    <section>
+      <h2 class="font-serif text-2xl mb-6">Les {modules.length} micro-modules du parcours</h2>
+      <ol class="space-y-3">
+        {modules.map((m) => {
+          const isLive = m.status === 'live';
+          return (
             <li>
               <a
                 href={`${base}${lang}/parcours/${p.slug.fr}/${m.slug}/`}
-                class="group flex items-start gap-5 rounded-lg border border-[color:var(--color-mist)] bg-[color:var(--color-paper)] p-5 no-underline hover:border-[color:var(--color-berry)] transition-colors"
+                class:list={[
+                  'group flex items-start gap-5 rounded-lg border bg-[color:var(--color-paper)] p-5 no-underline transition-colors',
+                  isLive
+                    ? 'border-[color:var(--color-mist)] hover:border-[color:var(--color-berry)]'
+                    : 'border-dashed border-[color:var(--color-amber)]/40 hover:border-[color:var(--color-amber)] opacity-80 hover:opacity-100',
+                ]}
               >
                 <span
                   class="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-md font-serif text-sm font-semibold"
-                  style={`background: ${accentColor[p.accent]}1f; color: ${accentColor[p.accent]};`}
+                  style={`background: ${isLive ? accentColor[p.accent] + '1f' : 'var(--color-amber-soft)'}; color: ${isLive ? accentColor[p.accent] : 'var(--color-amber)'};`}
                 >
                   {String(m.order).padStart(2, '0')}
                 </span>
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-baseline justify-between gap-3 mb-1">
+                  <div class="flex items-baseline flex-wrap justify-between gap-2 mb-1">
                     <h3 class="font-serif text-lg text-[color:var(--color-ink)] group-hover:text-[color:var(--color-berry)] transition-colors">
                       {m.title.fr}
                     </h3>
-                    <span class="shrink-0 text-xs text-[color:var(--color-ash)] font-medium">
-                      ~{m.durationMin} min
-                    </span>
+                    <div class="flex items-center gap-2 shrink-0 text-xs">
+                      {!isLive && (
+                        <span class="rounded-full border border-[color:var(--color-amber)] px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[color:var(--color-amber)]">
+                          bientôt
+                        </span>
+                      )}
+                      <span class="text-[color:var(--color-ash)] font-medium">
+                        ~{m.durationMin} min
+                      </span>
+                    </div>
                   </div>
                   <p class="text-sm text-[color:var(--color-ash)] leading-relaxed">
                     {m.summary.fr}
@@ -105,27 +116,18 @@ const accentColor: Record<typeof p.accent, string> = {
                 </div>
               </a>
             </li>
-          ))}
-        </ol>
+          );
+        })}
+      </ol>
 
+      {plannedCount > 0 && (
         <p class="mt-10 text-sm text-[color:var(--color-ash)]">
-          Les prochains modules viendront s'ajouter ici au fur et à mesure.
+          Les modules <strong>bientôt</strong> ont déjà leur résumé et leur grande question figés —
+          tu peux cliquer pour voir ce qui vient. Le contenu complet arrive au fil des sessions
+          d'écriture ou via contribution sur
+          <a href="https://github.com/AIRINA-Labs/lyceum" rel="noopener">GitHub</a>.
         </p>
-      </section>
-    ) : (
-      <div class="prose">
-        <p class="text-[color:var(--color-ash)]">
-          {t.parcours.startingSoon}
-        </p>
-        <h2>Ce qui viendra ici</h2>
-        <ul>
-          <li>12 à 15 micro-modules de 8 à 12 min de lecture.</li>
-          <li>Un visuel SVG par concept.</li>
-          <li>Un exemple bébé interactif au début de chaque module.</li>
-          <li>Un exercice auto-corrigé en fin de module.</li>
-          <li>Un pont vers le cours universitaire correspondant.</li>
-        </ul>
-      </div>
-    )}
+      )}
+    </section>
   </article>
 </BaseLayout>

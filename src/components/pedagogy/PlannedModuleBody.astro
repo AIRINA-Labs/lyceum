@@ -1,0 +1,76 @@
+---
+/**
+ * Body used by the dynamic route that generates all planned modules.
+ * Shows the big question (so the roadmap is honest about intent) and a
+ * clear "en cours de rédaction" banner. Not a placeholder page — a real
+ * stated-intent page that converts to a full module when its content
+ * lands.
+ */
+import { moduleAt } from '~/data/modules';
+import { parcours } from '~/data/parcours';
+
+interface Props {
+  parcoursSlug: string;
+  moduleSlug: string;
+}
+
+const { parcoursSlug, moduleSlug } = Astro.props;
+const mod = moduleAt(parcoursSlug, moduleSlug);
+const p = parcours.find((x) => x.slug.fr === parcoursSlug);
+const bq = mod?.bigQuestion?.fr ?? mod?.summary?.fr ?? '';
+const base = import.meta.env.BASE_URL;
+---
+
+<div class="rounded-2xl border-l-4 border-[color:var(--color-amber)] bg-[color:var(--color-amber-soft)]/40 p-6 mb-10">
+  <div class="flex items-center gap-2 mb-2">
+    <span class="w-2 h-2 rounded-full bg-[color:var(--color-amber)]"></span>
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--color-amber)]">
+      En cours de rédaction
+    </p>
+  </div>
+  <p class="text-sm text-[color:var(--color-ink)] leading-relaxed">
+    Ce micro-module fait partie de la roadmap de Lyceum mais n'est pas encore écrit en détail.
+    Le résumé et la grande question ci-dessous sont déjà figés — ils disent exactement ce que ce
+    module couvrira. Reviens bientôt, ou contribue via
+    <a href="https://github.com/AIRINA-Labs/lyceum" rel="noopener">GitHub</a>.
+  </p>
+</div>
+
+<section class="my-12">
+  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--color-berry)] mb-4">
+    La grande question
+  </p>
+  <h2 class="font-serif text-[clamp(1.7rem,3vw,2.3rem)] leading-tight text-[color:var(--color-ink)]">
+    {bq}
+  </h2>
+</section>
+
+<section class="my-10">
+  <h3 class="font-serif text-xl mb-4 text-[color:var(--color-ink)]">Ce qui sera couvert</h3>
+  <p class="text-[color:var(--color-ash)] leading-relaxed mb-4">
+    {mod?.summary?.fr}
+  </p>
+  <p class="text-[color:var(--color-ash)] leading-relaxed">
+    Le format sera identique aux modules déjà écrits : <strong>grande question → exemple bébé →
+    widget interactif → petit check → concept formel → challenge → pont vers la fac</strong>.
+    Durée visée : <strong>~{mod?.durationMin} min</strong>.
+  </p>
+</section>
+
+{p && (
+  <section class="my-10 rounded-xl bg-[color:var(--color-mist)]/40 p-6">
+    <h3 class="font-serif text-lg mb-2 text-[color:var(--color-ink)]">
+      En attendant, explore le parcours
+    </h3>
+    <p class="text-[color:var(--color-ash)] text-sm mb-4">
+      Les modules du parcours <strong>{p.title.fr}</strong> déjà disponibles sont une bonne
+      préparation à celui-ci. Chaque micro-module est indépendant mais l'ordre a été pensé.
+    </p>
+    <a
+      href={`${base}fr/parcours/${p.slug.fr}/`}
+      class="inline-flex items-center gap-1.5 text-[color:var(--color-berry)] font-semibold text-sm"
+    >
+      Voir tous les modules de {p.title.fr} →
+    </a>
+  </section>
+)}
