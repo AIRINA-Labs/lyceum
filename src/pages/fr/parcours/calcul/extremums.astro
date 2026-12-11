@@ -1,0 +1,170 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import DerivativeWidget from '~/components/widgets/DerivativeWidget.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'calcul';
+const moduleSlug = 'extremums';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu as une feuille de carton carrée. Tu découpes des petits carrés aux coins pour faire une
+    boîte. Quelle taille de découpe donne <em>la plus grande boîte possible</em> ?
+  </BigQuestion>
+
+  <p>
+    Ce genre de question — maximiser ou minimiser quelque chose — est partout. Minimiser le
+    temps de trajet, maximiser le profit, trouver la meilleure combinaison. Toutes ces questions
+    ont la même structure : une fonction <Math tex={String.raw`f(x)`} /> qu'on veut rendre la
+    plus grande (ou la plus petite) possible.
+  </p>
+
+  <p>
+    L'outil pour ça, c'est <strong>la dérivée</strong>. L'idée est simple : au sommet d'une
+    colline, la pente est nulle. Au fond d'une vallée aussi. Donc on cherche les points où
+    <Math tex={String.raw`f'(x) = 0`} />.
+  </p>
+
+  <DerivativeWidget id="drv-extremums" />
+
+  <p>
+    Dans le widget, glisse jusqu'à <code>x = 0</code>. Lis la ligne « f'(x) = pente ». Elle vaut
+    <strong>0</strong>. Et c'est précisément là que la parabole atteint son minimum.
+  </p>
+
+  <BabyExample label="La boîte en carton, résolue">
+    <p>
+      La feuille fait 20 cm × 20 cm. On découpe un carré de côté <Math tex={String.raw`x`} /> à
+      chaque coin, et on plie. La boîte a pour dimensions
+      <Math tex={String.raw`(20-2x) \times (20-2x) \times x`} />.
+    </p>
+    <p>Volume : <Math tex={String.raw`V(x) = x(20-2x)^2 = 4x^3 - 80x^2 + 400x`} />.</p>
+    <p>
+      On dérive : <Math tex={String.raw`V'(x) = 12x^2 - 160x + 400`} />. On cherche les
+      <Math tex={String.raw`x`} /> où <Math tex={String.raw`V'(x) = 0`} />, c'est une équation du
+      second degré. Discriminant : <Math tex={String.raw`160^2 - 4 \cdot 12 \cdot 400 = 6400`} />.
+      Racines : <Math tex={String.raw`x = \frac{160 \pm 80}{24}`} />, soit
+      <Math tex={String.raw`x = 10`} /> ou <Math tex={String.raw`x = \tfrac{10}{3} \approx 3{,}33`} />.
+    </p>
+    <p>
+      <Math tex={String.raw`x = 10`} /> ne marche pas (la boîte aurait 0 cm de côté). Donc le
+      <strong>maximum est à <Math tex={String.raw`x = \tfrac{10}{3}`} /> cm</strong>, soit
+      environ 3 cm 33 mm. Un calcul de dérivée a transformé un problème géométrique en une
+      équation de 3 lignes.
+    </p>
+  </BabyExample>
+
+  <FormalBox label="Concept formel — Points critiques et classification">
+    <p>
+      Soit <Math tex={String.raw`f`} /> une fonction dérivable sur un intervalle. Les candidats à
+      être extremums (max ou min) sont :
+    </p>
+    <ol>
+      <li><strong>Les points critiques intérieurs</strong> : <Math tex={String.raw`x`} /> tels que <Math tex={String.raw`f'(x) = 0`} />.</li>
+      <li><strong>Les bords de l'intervalle</strong>, s'il y en a.</li>
+    </ol>
+    <p>
+      Pour <em>classer</em> un point critique (max ou min ?), deux méthodes :
+    </p>
+    <p><strong>Tableau de variations</strong> — étudier le signe de <Math tex={String.raw`f'`} /> à gauche et à droite du point.</p>
+    <ul>
+      <li>Si <Math tex={String.raw`f'`} /> passe de + à −, c'est un maximum.</li>
+      <li>Si <Math tex={String.raw`f'`} /> passe de − à +, c'est un minimum.</li>
+      <li>Si le signe ne change pas, c'est un <em>point d'inflexion</em> (ni max, ni min).</li>
+    </ul>
+    <p><strong>Dérivée seconde</strong> — calcule <Math tex={String.raw`f''(x_0)`} /> au point critique.</p>
+    <ul>
+      <li><Math tex={String.raw`f''(x_0) > 0`} /> → minimum local (la courbe est convexe, « sourit »)</li>
+      <li><Math tex={String.raw`f''(x_0) < 0`} /> → maximum local (la courbe est concave, « boude »)</li>
+      <li><Math tex={String.raw`f''(x_0) = 0`} /> → indéterminé, revenir au tableau de variations</li>
+    </ul>
+    <p>
+      <strong>Attention</strong> : un extremum <em>local</em> n'est pas forcément <em>global</em>.
+      Une fonction peut avoir plusieurs minima locaux, mais un seul (ou aucun) est le plus bas de
+      tous. En machine learning, c'est <em>le</em> cauchemar de la descente de gradient (voir
+      parcours ML module 2).
+    </p>
+  </FormalBox>
+
+  <QuickCheck prompt="Pour f(x) = x³ − 3x, trouve les extremums locaux.">
+    <p>
+      <Math tex={String.raw`f'(x) = 3x^2 - 3`} />. Points critiques : <Math tex={String.raw`3x^2 = 3`} />, soit <Math tex={String.raw`x = \pm 1`} />.
+    </p>
+    <p>
+      <Math tex={String.raw`f''(x) = 6x`} />. <Math tex={String.raw`f''(1) = 6 > 0`} /> → minimum
+      local. <Math tex={String.raw`f''(-1) = -6 < 0`} /> → maximum local.
+    </p>
+    <p>
+      Valeurs : <Math tex={String.raw`f(1) = 1 - 3 = -2`} />,
+      <Math tex={String.raw`f(-1) = -1 + 3 = 2`} />. Ces deux extremums ne sont que <em>locaux</em>
+      — la fonction tend vers <Math tex={String.raw`+\infty`} /> à droite et
+      <Math tex={String.raw`-\infty`} /> à gauche, donc pas de max/min global sur tout
+      <Math tex={String.raw`\mathbb{R}`} />.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={8}>
+    <ol>
+      <li>
+        Trouve les extremums de <Math tex={String.raw`f(x) = x^2 + \tfrac{4}{x}`} /> sur
+        <Math tex={String.raw`\mathbb{R}^*`} />. Calcule <Math tex={String.raw`f'`} />, résous
+        <Math tex={String.raw`f'(x) = 0`} />, classe.
+      </li>
+      <li>
+        <strong>Optimisation.</strong> Un trajet rectangulaire doit faire 100 m de périmètre.
+        Quelles dimensions maximisent la surface ? Pose <Math tex={String.raw`L`} /> et
+        <Math tex={String.raw`\ell`} />, écris la contrainte, exprime la surface en fonction
+        d'une seule variable, dérive.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Trouve les 3 extremums locaux de
+        <Math tex={String.raw`f(x) = x^4 - 4x^3 + 4x^2`} />. Attention, l'un d'eux est un cas
+        limite où <Math tex={String.raw`f'' = 0`} />.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/calcul/`} linkLabel="Retour au parcours Calcul">
+    <p>
+      La recherche d'extremums, cœur du module, s'étend naturellement à plusieurs variables :
+      <strong>gradient = 0</strong> (voir module 7). En optimisation convexe (module 8), on
+      ajoute une condition qui garantit un seul extremum, et des algorithmes (descente de
+      gradient) qui le trouvent toujours.
+    </p>
+    <p>
+      En ML (parcours ML, module 2 déjà vu), la fonction qu'on minimise est l'erreur du modèle.
+      La « boule qui descend » cherche exactement un extremum local (idéalement global). Toute
+      l'ère moderne de l'IA repose sur ce qu'on vient de voir, à une échelle énorme.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

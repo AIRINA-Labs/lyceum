@@ -1,0 +1,160 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'calcul';
+const moduleSlug = 'regles-derivation';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Dériver avec la limite marche, mais c'est long.
+    <br />
+    Existe-t-il un moyen de dériver <em>n'importe quelle fonction</em> sans refaire la limite à
+    chaque fois ?
+  </BigQuestion>
+
+  <p>
+    Dans le module précédent, on a défini la dérivée comme la pente de la tangente, calculable
+    par la limite du taux d'accroissement. Pour <Math tex={String.raw`f(x) = x^2 - 2`} />, on a
+    patiemment trouvé <Math tex={String.raw`f'(x) = 2x`} />.
+  </p>
+
+  <p>
+    Mais si tu veux dériver <Math tex={String.raw`g(x) = (3x^2 + 1) \cdot \sin(x)`} />, refaire
+    toute la limite est une perte de temps. Les mathématiciens ont donc trouvé des <strong>règles
+    algorithmiques</strong> qui, combinées, dérivent n'importe quelle fonction mécaniquement.
+  </p>
+
+  <BabyExample label="Les trois dérivées qu'on connaît par cœur">
+    <p>
+      À partir de la définition par la limite, on démontre une bonne fois pour toutes :
+    </p>
+    <Math display tex={String.raw`\frac{d}{dx}\bigl( x^n \bigr) = n x^{n-1}`} />
+    <Math display tex={String.raw`\frac{d}{dx}\bigl( \sin x \bigr) = \cos x`} />
+    <Math display tex={String.raw`\frac{d}{dx}\bigl( e^x \bigr) = e^x`} />
+    <p>
+      La première est la <strong>règle des puissances</strong>. Elle couvre tout polynôme :
+      <Math tex={String.raw`x^2 \to 2x`} />, <Math tex={String.raw`x^3 \to 3x^2`} />,
+      <Math tex={String.raw`x^{10} \to 10 x^9`} />. Et par extension, la constante disparaît :
+      <Math tex={String.raw`(3)' = 0`} /> (c'est <Math tex={String.raw`x^0`} /> fois 3, dont la
+      dérivée est 0).
+    </p>
+    <p>
+      Les deux autres — sinus et exponentielle — sont deux dérivées « magiques » qui se
+      souviennent d'elles-mêmes. Elles sont partout.
+    </p>
+  </BabyExample>
+
+  <FormalBox label="Concept formel — Les trois règles de combinaison">
+    <p>
+      Pour <Math tex={String.raw`f, g`} /> dérivables et <Math tex={String.raw`\lambda \in \mathbb{R}`} /> :
+    </p>
+    <p><strong>Linéarité.</strong> <Math tex={String.raw`(\lambda f + g)' = \lambda f' + g'`} /></p>
+    <p><strong>Produit.</strong></p>
+    <Math display tex={String.raw`(f \cdot g)' = f' \cdot g + f \cdot g'`} />
+    <p>
+      Ne pas se tromper : ce n'est <em>pas</em> <Math tex={String.raw`f' \cdot g'`} />. Il faut
+      dériver chacun à son tour et additionner.
+    </p>
+    <p><strong>Quotient.</strong></p>
+    <Math display tex={String.raw`\Bigl(\frac{f}{g}\Bigr)' = \frac{f' \cdot g - f \cdot g'}{g^2}`} />
+    <p><strong>Composition (chain rule).</strong></p>
+    <Math display tex={String.raw`\bigl( f \circ g \bigr)'(x) = f'\bigl(g(x)\bigr) \cdot g'(x)`} />
+    <p>
+      La règle de composition est <strong>la plus importante de toutes les règles de
+      dérivation</strong> : c'est elle qui alimente la rétropropagation dans les réseaux de
+      neurones, et c'est elle qu'on retrouve au module 10 du parcours.
+    </p>
+  </FormalBox>
+
+  <p>
+    Avec ces trois règles de combinaison et quelques dérivées de base, tu peux dériver
+    littéralement <em>tout</em> ce que tu rencontreras au lycée. Exemple :
+  </p>
+
+  <BabyExample label="Appliquer les règles en cascade">
+    <p>
+      Dérivons <Math tex={String.raw`h(x) = (3x^2 + 1) \cdot \sin(x)`} />.
+    </p>
+    <ol>
+      <li>C'est un produit <Math tex={String.raw`f \cdot g`} /> avec <Math tex={String.raw`f = 3x^2 + 1`} /> et <Math tex={String.raw`g = \sin x`} />.</li>
+      <li><Math tex={String.raw`f' = 6x`} /> (règle des puissances + constante).</li>
+      <li><Math tex={String.raw`g' = \cos x`} />.</li>
+      <li>Règle du produit : <Math tex={String.raw`h'(x) = 6x \cdot \sin x + (3x^2 + 1) \cdot \cos x`} />.</li>
+    </ol>
+    <p>
+      En une minute, à la main, sans aucune limite. C'est la force des règles : elles
+      transforment la dérivation en un exercice mécanique qu'une machine (ou un lycéen) peut
+      exécuter sans réfléchir.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Dérive f(x) = x³ + 4x² − 5x + 7.">
+    <p>
+      <Math tex={String.raw`f'(x) = 3x^2 + 8x - 5`} />. On applique la règle des puissances terme
+      à terme (linéarité), et la constante 7 disparaît.
+    </p>
+    <p>
+      Règle pratique à retenir : pour un polynôme, <strong>chaque terme perd un exposant et
+      multiplie son coefficient par l'exposant original</strong>. <Math tex={String.raw`4x^2 \to 8x`} />, <Math tex={String.raw`-5x \to -5`} />, <Math tex={String.raw`7 \to 0`} />.
+    </p>
+  </QuickCheck>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>Dérive <Math tex={String.raw`f(x) = 2x^4 - 3x^2 + x - 10`} />.</li>
+      <li>Dérive <Math tex={String.raw`g(x) = (x^2 + 1) \cdot e^x`} /> (règle du produit).</li>
+      <li>Dérive <Math tex={String.raw`h(x) = \sin(x^2)`} /> (règle de composition : extérieur <Math tex={String.raw`\sin`} />, intérieur <Math tex={String.raw`x^2`} />).</li>
+      <li>
+        <strong>Bonus.</strong> Dérive <Math tex={String.raw`k(x) = \frac{x+1}{x-1}`} />. Pourquoi
+        la dérivée s'écrit-elle beaucoup plus simplement que ce que tu obtiens en appliquant la
+        règle du quotient brute ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/calcul/extremums/`} linkLabel="Module suivant →">
+    <p>
+      Maintenant qu'on sait dériver mécaniquement, à quoi ça sert ? Trois applications
+      immédiates : <strong>trouver les extremums</strong> (max et min d'une fonction, module
+      suivant), <strong>comprendre la variation</strong> (où ça monte, où ça descend),
+      <strong>optimiser</strong> (dimensions d'une boîte, trajet le plus court).
+    </p>
+    <p>
+      À la fac, ces règles s'étendent naturellement aux fonctions de plusieurs variables (dérivées
+      partielles, module 6 de ce parcours), puis aux fonctions sur des courbes et des surfaces
+      (calcul différentiel sur les variétés en M1). La chain rule devient alors le
+      <em>théorème fondamental</em> qui fait tourner tout le calcul moderne.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

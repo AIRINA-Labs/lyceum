@@ -1,0 +1,216 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'crypto';
+const moduleSlug = 'vigenere';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    César se casse en 26 essais. Peut-on le réparer en utilisant un <em>décalage différent par
+    lettre</em> ? Pendant 300 ans, les cryptographes ont cru que oui.
+  </BigQuestion>
+
+  <p>
+    Le chiffre de <strong>Vigenère</strong> (vers 1553) étend César d'une idée simple. Au lieu
+    d'un seul décalage <code>k</code>, on utilise un <strong>mot-clé</strong>, dont chaque lettre
+    donne son propre décalage à la lettre correspondante du message.
+  </p>
+
+  <p>
+    Mot-clé : <code>SECRET</code>. Message : <code>BONJOUR</code>. On répète la clé
+    (<code>SECRETS</code>…) pour l'aligner au message, puis on fait la somme modulo 26 des
+    lettres (A = 0, B = 1, …, Z = 25).
+  </p>
+
+  <PyCell code={`def vigenere_chiffre(message, cle):
+    UC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    message = message.upper()
+    cle = cle.upper()
+    resultat = ""
+    i = 0  # position dans la clé
+    for lettre in message:
+        if lettre in UC:
+            m = UC.index(lettre)
+            k = UC.index(cle[i % len(cle)])
+            resultat += UC[(m + k) % 26]
+            i += 1
+        else:
+            resultat += lettre
+    return resultat
+
+print(vigenere_chiffre("BONJOUR LE MONDE", "SECRET"))`} rows={16} caption="Change le message et la clé, relance." />
+
+  <p>
+    Observe : la lettre <code>O</code> apparait deux fois dans <code>BONJOUR</code> mais est
+    chiffrée différemment la première et la deuxième fois, parce qu'elle tombe sur un décalage
+    différent de la clé à chaque occurrence. C'est <em>l'astuce</em> de Vigenère : les
+    statistiques d'une seule lettre sont noyées dans celles de la clé.
+  </p>
+
+  <BabyExample label="Déchiffrer : soustraire au lieu d'additionner">
+    <p>
+      Déchiffrer avec la clé : exactement la même opération, avec un <strong>moins</strong> à la
+      place du <strong>plus</strong>.
+    </p>
+    <PyCell code={`def vigenere_dechiffre(chiffre, cle):
+    UC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    chiffre = chiffre.upper()
+    cle = cle.upper()
+    resultat = ""
+    i = 0
+    for lettre in chiffre:
+        if lettre in UC:
+            c = UC.index(lettre)
+            k = UC.index(cle[i % len(cle)])
+            resultat += UC[(c - k) % 26]
+            i += 1
+        else:
+            resultat += lettre
+    return resultat
+
+# Test aller-retour
+clair = "RENDEZ-VOUS A MIDI AU PARC"
+chiffre = vigenere_chiffre(clair, "LYCEUM")
+print("Chiffré :", chiffre)
+print("Déchiffré :", vigenere_dechiffre(chiffre, "LYCEUM"))`} rows={18} />
+    <p>
+      Le modulo 26 avec un soustraction négative marche bien en Python : <code>(-5) % 26 = 21</code>.
+      Dans d'autres langages, on doit faire <code>(c - k + 26) % 26</code> pour être sûr.
+    </p>
+  </BabyExample>
+
+  <p>
+    Pendant 300 ans, Vigenère a passé pour « le chiffre indéchiffrable ». Jusqu'en 1863, quand
+    Friedrich Kasiski a publié la faille. En 1920, Friedman l'a formalisée. Idée : si on
+    <strong>connaît la longueur de la clé</strong>, on peut traiter le message comme plusieurs
+    chiffres de César indépendants, et casser chacun par analyse de fréquence.
+  </p>
+
+  <QuickCheck prompt="Pourquoi la longueur de la clé est-elle si importante pour casser Vigenère ?">
+    <p>
+      Si la clé fait 6 lettres, alors chaque 6ᵉ lettre du chiffré a été décalée par <em>la même
+      lettre de la clé</em>. Si tu prends les lettres 0, 6, 12, 18… du chiffré, c'est un chiffre
+      de César simple. Tu peux casser ce César par analyse de fréquence : la lettre qui apparait
+      le plus est probablement E (ou T en anglais).
+    </p>
+    <p>
+      Même chose pour les lettres 1, 7, 13, 19… puis 2, 8, 14, 20… Six chiffres de César à
+      casser séparément. Chacun prend quelques minutes à la main. Vigenère est
+      <strong>cassé</strong>.
+    </p>
+    <p>
+      Le test de <strong>Kasiski</strong> cherche des répétitions dans le chiffré : si « LMQ »
+      apparait aux positions 12 et 30, c'est probablement la même chose chiffrée avec la même
+      portion de clé — donc 30 − 12 = 18 est un multiple de la longueur de la clé. En répétant,
+      on trouve le PGCD = la longueur probable.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Vigenère mathématiquement">
+    <p>
+      Soit <Math tex={String.raw`m = (m_0, m_1, \dots, m_{n-1})`} /> le message en nombres (0-25)
+      et <Math tex={String.raw`k = (k_0, k_1, \dots, k_{\ell-1})`} /> la clé de longueur
+      <Math tex={String.raw`\ell`} />. Le chiffré :
+    </p>
+    <Math display tex={String.raw`c_i = (m_i + k_{i \bmod \ell}) \bmod 26`} />
+    <p>Le déchiffrement est symétrique :</p>
+    <Math display tex={String.raw`m_i = (c_i - k_{i \bmod \ell}) \bmod 26`} />
+    <p>
+      <strong>Espace des clés</strong> : pour une clé de longueur <Math tex={String.raw`\ell`} />,
+      il y a <Math tex={String.raw`26^{\ell}`} /> clés possibles. Avec <Math tex={String.raw`\ell = 10`} />,
+      c'est <Math tex={String.raw`\sim 10^{14}`} /> — trop pour une attaque par force brute humaine
+      mais <strong>trivial pour un ordinateur moderne</strong>.
+    </p>
+    <p>
+      C'est pour ça que la vraie casse de Vigenère n'utilise pas la force brute : elle attaque
+      les propriétés <em>statistiques</em> du message en clair (la lettre E est la plus fréquente
+      en français, ~15 % ; la lettre T en anglais, ~9 %). Analyse de fréquence par rapport à
+      26 classes de positions dans la clé — et tout tombe.
+    </p>
+    <p>
+      La leçon généralise : un bon chiffre doit <strong>uniformiser la distribution des
+      sorties</strong>. Un chiffré sûr est statistiquement indistinguable d'une suite de
+      lettres tirées au hasard. C'est le critère qui a guidé la conception d'AES, le standard
+      moderne (module 5 à venir).
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Chiffre le message <code>"RETROUVE-MOI A LA BIBLIOTHEQUE"</code> avec la clé
+        <code>"LYCEUM"</code>. Vérifie en déchiffrant.
+      </li>
+      <li>
+        <strong>Longueur de clé = longueur de message.</strong> Si tu prends une clé aussi longue
+        que le message et totalement aléatoire, qu'obtiens-tu ? C'est le <em>masque jetable</em>
+        (one-time pad) — on en reparle au module 4.
+      </li>
+      <li>
+        <strong>Attaque Kasiski simplifiée.</strong> Écris un programme qui cherche toutes les
+        répétitions de 3 lettres dans un chiffré et affiche les distances entre elles. Les
+        distances pointent vers la longueur de la clé.
+      </li>
+    </ol>
+    <PyCell code={`def distances_repetitions(chiffre, longueur=3):
+    # Pour chaque séquence de 'longueur' lettres, trouve toutes ses positions
+    # et affiche les distances entre positions successives.
+    # À toi.
+    pass
+
+# Teste sur un long chiffré avec une clé courte
+cle = "AB"
+clair = "TOUTE LITTERATURE EST UNE LITTERATURE DE SOI"
+chiffre = vigenere_chiffre(clair, cle)
+print(chiffre)
+distances_repetitions(chiffre)`} rows={13} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/crypto/`} linkLabel="Retour au parcours Crypto">
+    <p>
+      Vigenère illustre une vérité éternelle en crypto : un chiffre peut sembler sûr pendant des
+      siècles, jusqu'au jour où quelqu'un trouve la bonne perspective pour l'attaquer. La casse
+      de Kasiski-Friedman a motivé des générations de recherche sur ce qu'est vraiment la
+      <em>sécurité</em> cryptographique — formalisée au 20ᵉ siècle par Claude Shannon avec la
+      notion d'<strong>entropie</strong> et de <strong>sécurité parfaite</strong>.
+    </p>
+    <p>
+      Le one-time pad (module 4) est l'aboutissement logique de Vigenère : clé aussi longue que
+      le message et vraiment aléatoire. Mathématiquement prouvé <em>incassable</em> — mais
+      pratiquement, comment distribue-t-on des clés aussi longues sans les recycler ? C'est là
+      que la crypto moderne (AES, RSA, courbes elliptiques) prend le relais.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

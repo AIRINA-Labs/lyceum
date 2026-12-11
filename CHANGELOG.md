@@ -5,6 +5,29 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.22] — 2026-12-11
+
+### Added — 4 more planned modules promoted to live
+Second batch. No new widget — reuses DerivativeWidget, PyCell, Math.
+
+- **Calcul 2 — Les règles de dérivation** (~12 min): règle des puissances,
+  linéarité, produit, quotient, composition (chain rule). Baby example:
+  dériver (3x² + 1) · sin(x). Challenge sur polynômes, produit, composition.
+- **Calcul 3 — Trouver les maximums et minimums** (~12 min): points
+  critiques, tableau de variations vs dérivée seconde, local vs global.
+  Baby example: la boîte en carton 20×20 → découpe optimale x = 10/3.
+  Challenge sur optimisation géométrique + cas limite f'' = 0.
+- **Probas 2 — Pile ou face** (~10 min): fréquence vs probabilité, loi
+  des grands nombres empirique, PyCell simulant 10 à 1 000 000 lancers.
+  FormalBox axiomes de Kolmogorov + interprétation fréquentiste.
+- **Crypto 3 — Vigenère** (~12 min): chiffre + déchiffre codés en Python,
+  casse de Kasiski (longueur de clé par distances de répétitions),
+  pourquoi 26^ℓ clés n'est pas une sécurité. Lien vers AES et masque
+  jetable (modules à venir).
+
+Par parcours: Calcul 1/12 → 3/12, Probas 1/12 → 2/12, Crypto 2/12 → 3/12.
+Site total: 22 modules live sur 120 (était 18/120 en v0.21).
+
 ## [v0.21] — 2026-12-11
 
 ### Added — Python modules 4, 5, 6 promoted from planned to live

@@ -1,0 +1,177 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'probas';
+const moduleSlug = 'pile-ou-face';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Quand on dit « la probabilité d'un pile vaut 50 % », qu'est-ce que ça veut dire
+    <em>concrètement</em> ?
+  </BigQuestion>
+
+  <p>
+    Après Monty Hall (module 1), reprenons les bases. Une probabilité, c'est un nombre entre 0 et
+    1 qui dit « combien de fois sur 100 (ou 1000, ou 1 000 000) cet événement se produit ». Zéro
+    = jamais. Un = toujours. Entre les deux, c'est la fraction de fois où ça arrive.
+  </p>
+
+  <p>
+    Le mot-clé est <strong>fréquence</strong>. On dit <Math tex={String.raw`P(\text{pile}) = 0{,}5`} />
+    parce que si on lance une pièce normale 10 000 fois, on va obtenir pile à peu près 5000 fois.
+    Pas exactement — mais de plus en plus proche de 5000 à mesure qu'on lance.
+  </p>
+
+  <PyCell code={`import random
+
+# Lance une pièce 10 000 fois et compte les piles
+total = 10000
+piles = 0
+for i in range(total):
+    if random.random() < 0.5:  # tombe sous 0.5 = pile
+        piles += 1
+
+print(f"Piles : {piles} sur {total}")
+print(f"Fréquence : {piles / total}")`} rows={11} caption="Relance plusieurs fois. La fréquence varie, mais toujours autour de 0,5." />
+
+  <p>
+    À chaque exécution, le nombre de piles change — 5023, 4987, 5012... Jamais exactement 5000.
+    Mais toujours proche. Augmente <code>total</code> à 100 000 pour voir la fréquence se
+    rapprocher encore plus de 0,5.
+  </p>
+
+  <BabyExample label="Loi des grands nombres, à l'œil nu">
+    <p>
+      Fais tourner ce code qui affiche la fréquence à mesure que le nombre de lancers grandit :
+    </p>
+    <PyCell code={`import random
+
+piles = 0
+for n in [100, 1000, 10000, 100000, 1000000]:
+    piles = sum(1 for _ in range(n) if random.random() < 0.5)
+    print(f"Sur {n:>7} lancers : {piles/n:.4f}")`} rows={7} />
+    <p>
+      Avec 100 lancers, tu peux voir 0,47 ou 0,53 — un écart de 3%. Avec un million, tu seras à
+      0,5001 ou 0,4997. La fréquence <strong>converge</strong> vers la vraie probabilité quand on
+      lance suffisamment. C'est la <em>loi des grands nombres</em>, qu'on démontrera formellement
+      au module 7 de ce parcours.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Tu lances une pièce 10 fois et obtiens 7 piles. Peut-on conclure que la pièce est truquée ?">
+    <p>
+      <strong>Non</strong>. Avec seulement 10 lancers, 7 piles est tout à fait possible sur une
+      pièce normale (environ 12 % des cas). Pour conclure qu'une pièce est truquée, il faut
+      beaucoup plus de lancers. Avec 1000 lancers, obtenir 700 piles aurait une probabilité
+      astronomiquement petite — <em>là</em> on pourrait conclure.
+    </p>
+    <p>
+      Règle intuitive : plus l'échantillon est grand, plus on peut détecter de petits écarts.
+      C'est le cœur des tests statistiques (module 9).
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Probabilité, événements, règles">
+    <p>
+      Formellement, on travaille sur un <strong>univers</strong>
+      <Math tex={String.raw`\Omega`} /> (l'ensemble de tous les résultats possibles). Pour une
+      pièce : <Math tex={String.raw`\Omega = \{\text{pile}, \text{face}\}`} />. Un
+      <strong>événement</strong> est un sous-ensemble de <Math tex={String.raw`\Omega`} /> —
+      par exemple « obtenir pile ».
+    </p>
+    <p>
+      Une <strong>probabilité</strong> <Math tex={String.raw`P`} /> associe à chaque événement
+      un nombre entre 0 et 1, avec trois axiomes (Kolmogorov, 1933) :
+    </p>
+    <ol>
+      <li><Math tex={String.raw`P(A) \ge 0`} /> pour tout événement <Math tex={String.raw`A`} />.</li>
+      <li><Math tex={String.raw`P(\Omega) = 1`} /> (quelque chose se produit forcément).</li>
+      <li>Si <Math tex={String.raw`A`} /> et <Math tex={String.raw`B`} /> sont incompatibles (ne peuvent pas se produire ensemble), alors <Math tex={String.raw`P(A \cup B) = P(A) + P(B)`} />.</li>
+    </ol>
+    <p>
+      Deux conséquences immédiates :
+    </p>
+    <ul>
+      <li><strong>Événement contraire</strong> : <Math tex={String.raw`P(\bar{A}) = 1 - P(A)`} />.</li>
+      <li><strong>Union générale</strong> : <Math tex={String.raw`P(A \cup B) = P(A) + P(B) - P(A \cap B)`} />.</li>
+    </ul>
+    <p>
+      Interprétation <em>fréquentiste</em> de <Math tex={String.raw`P(A)`} /> : la fréquence
+      limite de l'événement <Math tex={String.raw`A`} /> quand on répète l'expérience un très
+      grand nombre de fois. C'est ce qu'on a vérifié empiriquement avec la pièce. Il existe
+      d'autres interprétations (bayésienne, par exemple), qu'on verra plus tard.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Avec un dé à 6 faces, quelle est la probabilité d'obtenir un nombre pair ? Un nombre
+        multiple de 3 ? Un nombre à la fois pair ET multiple de 3 ?
+      </li>
+      <li>
+        <strong>Simulation.</strong> Écris un programme qui simule 10 000 lancers de dés à 6
+        faces et vérifie empiriquement les trois probabilités ci-dessus.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Si tu lances deux dés et que tu sommes les résultats, quelle est
+        la somme la plus probable ? La moins probable ? Fais tourner une simulation pour vérifier.
+      </li>
+    </ol>
+    <PyCell code={`import random
+
+# 1. Simulation de 10 000 lancers d'un dé 6 faces
+total = 10000
+# compte les pairs, les multiples de 3, les deux
+# à toi
+
+# 2. Somme de deux dés
+# fais 10 000 simulations, trace la distribution des sommes 2..12`} rows={10} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/probas/`} linkLabel="Retour au parcours Probas">
+    <p>
+      Les probabilités sont à la fois extrêmement intuitives (tout le monde comprend 50-50) et
+      extrêmement contre-intuitives (Monty Hall, paradoxe des anniversaires, Bertrand). La
+      différence vient de <em>combien d'événements imbriqués il faut tracer</em>.
+    </p>
+    <p>
+      À la fac, la théorie des probabilités s'étudie en L1 pour l'intuition, puis en L3-M1 pour
+      la rigueur mesure-théorique (espaces probabilisés, tribus, intégration de Lebesgue). C'est
+      le socle de la statistique, de la finance quantitative, de l'apprentissage automatique
+      bayésien, et de la physique statistique.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
