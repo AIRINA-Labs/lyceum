@@ -1,0 +1,236 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'projet-final';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Qu'est-ce qu'un <em>vrai</em> travail de data science ?
+    <br />
+    Voici 20 lignes de code qui en forment un — avec de vraies données sur les populations
+    africaines.
+  </BigQuestion>
+
+  <p>
+    Ce dernier module Python te fait traverser le pipeline complet du data scientist : lire des
+    données, les nettoyer, les explorer, les visualiser, en tirer une conclusion. Tu as tous les
+    outils des 11 modules précédents, maintenant on les enchaîne.
+  </p>
+
+  <PyCell code={`# Données : population et PIB par habitant de 10 pays africains (approximatif, 2024)
+pays_data = [
+    {"pays": "Nigeria",       "population_M": 220, "pib_hab": 2500},
+    {"pays": "Égypte",        "population_M": 110, "pib_hab": 4200},
+    {"pays": "Éthiopie",      "population_M": 125, "pib_hab": 1100},
+    {"pays": "Afrique du Sud","population_M": 60,  "pib_hab": 6800},
+    {"pays": "Kenya",         "population_M": 55,  "pib_hab": 2100},
+    {"pays": "Ghana",         "population_M": 34,  "pib_hab": 2400},
+    {"pays": "Sénégal",       "population_M": 18,  "pib_hab": 1700},
+    {"pays": "Côte d'Ivoire", "population_M": 28,  "pib_hab": 2600},
+    {"pays": "Maroc",         "population_M": 38,  "pib_hab": 3800},
+    {"pays": "Algérie",       "population_M": 46,  "pib_hab": 4200},
+]
+
+# 1. Combien de pays, quelle population totale ?
+n = len(pays_data)
+pop_totale = sum(p["population_M"] for p in pays_data)
+print(f"{n} pays analysés, population totale : {pop_totale} millions")
+
+# 2. Qui a le plus gros PIB/habitant ?
+plus_riche = max(pays_data, key=lambda p: p["pib_hab"])
+print(f"Plus riche : {plus_riche['pays']} ({plus_riche['pib_hab']}$/hab)")
+
+# 3. PIB/habitant moyen pondéré par la population
+pib_total_absolu = sum(p["pib_hab"] * p["population_M"] for p in pays_data)
+pib_moyen_pondere = pib_total_absolu / pop_totale
+print(f"PIB/hab moyen pondéré : {pib_moyen_pondere:.0f}$")`} rows={27} caption="Pipeline mini mais complet : charger, agréger, interroger." />
+
+  <BabyExample label="Le vrai geste data science : explorer avant de modéliser">
+    <p>
+      Un data scientist ne saute pas sur le modèle. Avant tout, il <strong>explore</strong>. Les
+      questions qu'il se pose en premier :
+    </p>
+    <ul>
+      <li>Combien d'entrées ? De quelles variables ?</li>
+      <li>Y a-t-il des valeurs manquantes ? Des aberrantes ?</li>
+      <li>Quelle distribution pour chaque variable (min, max, moyenne, médiane) ?</li>
+      <li>Quelles corrélations à l'œil nu entre variables ?</li>
+    </ul>
+    <PyCell code={`pays_data = [
+    {"pays": "Nigeria",       "population_M": 220, "pib_hab": 2500},
+    {"pays": "Égypte",        "population_M": 110, "pib_hab": 4200},
+    {"pays": "Éthiopie",      "population_M": 125, "pib_hab": 1100},
+    {"pays": "Afrique du Sud","population_M": 60,  "pib_hab": 6800},
+    {"pays": "Kenya",         "population_M": 55,  "pib_hab": 2100},
+    {"pays": "Ghana",         "population_M": 34,  "pib_hab": 2400},
+    {"pays": "Sénégal",       "population_M": 18,  "pib_hab": 1700},
+    {"pays": "Côte d'Ivoire", "population_M": 28,  "pib_hab": 2600},
+    {"pays": "Maroc",         "population_M": 38,  "pib_hab": 3800},
+    {"pays": "Algérie",       "population_M": 46,  "pib_hab": 4200},
+]
+
+# Exploration : distribution du PIB/hab
+pibs = [p["pib_hab"] for p in pays_data]
+pibs_tries = sorted(pibs)
+print(f"Min      : {pibs_tries[0]}")
+print(f"Max      : {pibs_tries[-1]}")
+print(f"Moyenne  : {sum(pibs)/len(pibs):.0f}")
+print(f"Médiane  : {pibs_tries[len(pibs)//2]}")
+
+# Qui est au-dessus de la moyenne ?
+moyenne = sum(pibs)/len(pibs)
+au_dessus = [p["pays"] for p in pays_data if p["pib_hab"] > moyenne]
+print(f"\\nAu-dessus de la moyenne : {au_dessus}")`} rows={24} />
+    <p>
+      Résultat : 4 pays au-dessus de la moyenne, 6 au-dessous. La <em>moyenne</em> seule cache
+      cette dispersion. Un bon data scientist regarde toujours plusieurs résumés en même temps.
+    </p>
+  </BabyExample>
+
+  <QuickCheck prompt="Pourquoi la 'médiane' et la 'moyenne' peuvent donner deux images très différentes de la richesse africaine ?">
+    <p>
+      Si un seul pays a un PIB/hab très élevé (ex : l'Afrique du Sud avec 6800$) et que les
+      autres sont plus modestes, la moyenne est <em>tirée vers le haut</em> par ce pays — elle
+      ne représente pas « le pays typique ». La médiane, elle, reste le pays du milieu quand
+      on trie, et n'est pas affectée par les extrêmes.
+    </p>
+    <p>
+      Règle : pour une distribution asymétrique (revenus, tailles de ville, nombres de
+      followers), utilise la <strong>médiane</strong>. Pour une distribution symétrique,
+      moyenne et médiane coïncident de toute façon. Tu l'as vu au parcours Probas, module 2.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Pipeline data science complet — les 5 étapes">
+    <ol>
+      <li>
+        <strong>Charger</strong>. Lire un fichier (CSV, JSON, Excel), une API, ou une base de
+        données. En pratique : <code>pandas.read_csv()</code>. Dans Pyodide : <code>open</code>
+        + <code>csv</code> ou <code>json</code>.
+      </li>
+      <li>
+        <strong>Nettoyer</strong>. Enlever les doublons, gérer les valeurs manquantes, uniformiser
+        les formats (dates, unités, casse). 80 % du temps d'un vrai projet.
+      </li>
+      <li>
+        <strong>Explorer</strong>. Statistiques descriptives, graphiques (histogramme, scatter).
+        But : construire une intuition sur les données avant de modéliser.
+      </li>
+      <li>
+        <strong>Modéliser</strong> (optionnel). Si tu veux prédire une variable à partir des
+        autres : régression, classification, clustering. Parcours ML pour approfondir.
+      </li>
+      <li>
+        <strong>Communiquer</strong>. Un graphique bien choisi + une phrase. Un rapport. Un
+        tableau de bord. Si personne ne comprend ton résultat, il n'existe pas.
+      </li>
+    </ol>
+    <p>
+      <strong>Trois outils à connaître absolument</strong> :
+    </p>
+    <ul>
+      <li><code>pandas</code> — dataframes (tableaux étiquetés). Standard de l'industrie.</li>
+      <li><code>matplotlib</code> + <code>seaborn</code> — visualisation.</li>
+      <li><code>scikit-learn</code> — ML classique (régression, classification, clustering).</li>
+    </ul>
+    <p>
+      <strong>Sources de données ouvertes pour s'entraîner</strong> :
+    </p>
+    <ul>
+      <li><a href="https://data.worldbank.org/" rel="noopener">Banque mondiale</a> — indicateurs économiques par pays.</li>
+      <li><a href="https://www.insee.fr/" rel="noopener">INSEE</a> — données France.</li>
+      <li><a href="https://data.gouv.fr/" rel="noopener">data.gouv.fr</a> — portail open data français.</li>
+      <li>Kaggle — datasets pour pratiquer.</li>
+      <li>AJMDS, les projets de ton école, les statistiques du gouvernement de ton pays.</li>
+    </ul>
+  </FormalBox>
+
+  <Challenge title="Ton projet final" minutes={15}>
+    <p>
+      Choisis <strong>un</strong> des trois projets ci-dessous (ou invente le tien). Chacun se
+      résout en ~20-30 lignes de Python en utilisant tout ce qu'on a vu.
+    </p>
+    <ol>
+      <li>
+        <strong>Notes de classe.</strong> Simule les notes de 30 élèves sur 10 matières.
+        Calcule la moyenne par élève, par matière, identifie le meilleur élève et la matière
+        la mieux réussie. Trace un histogramme des moyennes.
+      </li>
+      <li>
+        <strong>Météo.</strong> Trouve un CSV de températures journalières sur un an (ex :
+        données AgroMeteo du pays). Calcule min/max/moyenne par mois. Trace l'évolution.
+      </li>
+      <li>
+        <strong>Suivi d'entraînement sportif.</strong> Enregistre tes temps de course (1 km)
+        sur 20 séances. Trace la courbe de progression. Ajuste une droite de régression (module
+        ML 1) et extrapole : quand battras-tu le temps de 4 min au km ?
+      </li>
+    </ol>
+    <PyCell code={`# Projet 1 : notes de classe simulées
+import random
+
+# Génère 30 élèves × 10 matières
+notes = {}
+for i in range(1, 31):
+    notes[f"Élève {i}"] = [random.randint(5, 20) for _ in range(10)]
+
+# À toi : calcule et affiche
+# - la moyenne de chaque élève
+# - la matière où la classe a la meilleure moyenne
+# - le nom de l'élève avec la plus haute moyenne`} rows={13} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Vers le parcours ML">
+    <p>
+      Félicitations : tu as terminé le parcours Python. Les douze modules que tu viens de voir
+      sont <em>exactement</em> ce qu'un étudiant de L1 informatique couvre en un semestre, avec
+      la différence qu'on l'a fait en 2-3 heures.
+    </p>
+    <p>
+      Prochaines étapes naturelles :
+    </p>
+    <ul>
+      <li><strong>Parcours ML</strong> — tous les modèles de la data science moderne, avec le même pipeline Python.</li>
+      <li><strong>Parcours Probas</strong> — la théorie derrière les calculs que tu viens de faire.</li>
+      <li><strong>Parcours TDA</strong> — appliquer Python à de vrais problèmes de recherche.</li>
+      <li><strong>Projets perso</strong> — maintenant que tu sais, construis quelque chose. Scraper un site, analyser tes résultats scolaires, suivre un marathon, créer un bot Telegram pour tes amis. Les idées viennent quand on commence.</li>
+    </ul>
+    <p>
+      À la fac, tu peux déjà t'inscrire à toute formation qui liste « notions de Python » en
+      prérequis : L1 info, L1 maths, M1 data science, écoles d'ingénieur. Ce que tu as ici
+      <strong>dépasse</strong> le prérequis standard.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

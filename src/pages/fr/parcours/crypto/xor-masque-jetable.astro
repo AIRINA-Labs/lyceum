@@ -1,0 +1,221 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'crypto';
+const moduleSlug = 'xor-masque-jetable';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Existe-t-il un chiffrement <em>mathématiquement incassable</em> ?
+    <br />
+    Oui. Et ce chiffrement est si simple qu'il tient en 4 lignes de Python. Alors pourquoi le
+    monde entier ne l'utilise pas ?
+  </BigQuestion>
+
+  <p>
+    Au module 3 (Vigenère), on a vu qu'un chiffrement peut passer pour incassable pendant 300
+    ans avant qu'on trouve la faille. Au module 1 (César), 26 clés étaient trop peu. Y a-t-il
+    un chiffre qui résiste à <em>toutes</em> les attaques, pour l'éternité ?
+  </p>
+
+  <p>
+    Oui : le <strong>masque jetable</strong> (one-time pad). Inventé en 1917 par Vernam, prouvé
+    mathématiquement incassable par Claude Shannon en 1949. Et il est <em>ridiculement</em> simple.
+  </p>
+
+  <BabyExample label="L'opération XOR">
+    <p>
+      XOR (ou exclusif) prend deux bits et renvoie 1 si exactement l'un des deux est 1 :
+    </p>
+    <table class="font-mono text-sm my-3">
+      <thead class="text-[color:var(--color-ash)]"><tr><th class="pr-6">a</th><th class="pr-6">b</th><th>a ⊕ b</th></tr></thead>
+      <tbody>
+        <tr><td class="pr-6">0</td><td class="pr-6">0</td><td>0</td></tr>
+        <tr><td class="pr-6">0</td><td class="pr-6">1</td><td>1</td></tr>
+        <tr><td class="pr-6">1</td><td class="pr-6">0</td><td>1</td></tr>
+        <tr><td class="pr-6">1</td><td class="pr-6">1</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Propriété magique : <Math tex={String.raw`(a \oplus b) \oplus b = a`} />. Chiffrer avec
+      <Math tex={String.raw`b`} /> et re-chiffrer avec le même <Math tex={String.raw`b`} />
+      redonne l'original. XOR est son propre inverse.
+    </p>
+  </BabyExample>
+
+  <PyCell code={`def xor_bytes(message, cle):
+    """Chiffre/déchiffre message avec cle (XOR octet par octet)."""
+    return bytes(m ^ k for m, k in zip(message, cle))
+
+import secrets
+
+# Message en octets
+message = "Rendez-vous a midi".encode("utf-8")
+n = len(message)
+
+# Clé aléatoire DE MÊME LONGUEUR que le message
+cle = secrets.token_bytes(n)
+
+# Chiffrer
+chiffre = xor_bytes(message, cle)
+print("Message :", message)
+print("Clé     :", cle.hex())
+print("Chiffré :", chiffre.hex())
+
+# Déchiffrer avec la même clé
+dechiffre = xor_bytes(chiffre, cle)
+print("Déchiffré :", dechiffre.decode("utf-8"))`} rows={18} caption="4 lignes pour chiffrer + 1 pour déchiffrer. Mathématiquement incassable — à CONDITION que la clé soit aléatoire et jamais réutilisée." />
+
+  <p>
+    Si tu ne connais pas la clé, le chiffré ne te donne <strong>aucune information</strong> sur
+    le message. Prouvé par Shannon. Ce n'est pas « difficile à casser » — c'est
+    <em>mathématiquement impossible</em>.
+  </p>
+
+  <QuickCheck prompt="Pourquoi la clé doit-elle être aussi longue que le message ?">
+    <p>
+      Si la clé est plus courte, on la répète (comme Vigenère) ou on la boucle. Les répétitions
+      créent des <strong>patterns statistiques</strong> dans le chiffré, qui révèlent
+      progressivement la clé — c'est exactement l'attaque de Kasiski contre Vigenère.
+    </p>
+    <p>
+      Avec une clé de même longueur que le message, utilisée <em>une seule fois</em>, aucun
+      pattern. Chaque bit du chiffré est totalement indépendant des autres, et aucune
+      statistique ne peut y extraire d'information. C'est ce que Shannon formalise avec
+      l'<em>entropie conditionnelle</em> :
+      <Math tex={String.raw`H(\text{message} \mid \text{chiffré}) = H(\text{message})`} />.
+    </p>
+    <p>
+      En clair : le chiffré ne réduit pas l'incertitude sur le message. <strong>Zéro
+      information</strong>.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Perfect secrecy et ses contraintes">
+    <p>
+      Shannon (1949) définit la <strong>sécurité parfaite</strong> comme :
+    </p>
+    <Math display tex={String.raw`P(\text{message} = m \mid \text{chiffré} = c) \;=\; P(\text{message} = m)`} />
+    <p>
+      Pour tout message <Math tex={String.raw`m`} /> et tout chiffré <Math tex={String.raw`c`} />.
+      Autrement dit, voir <Math tex={String.raw`c`} /> ne change rien à ta probabilité que le
+      vrai message soit <Math tex={String.raw`m`} />.
+    </p>
+    <p>
+      <strong>Théorème de Shannon.</strong> Pour qu'un chiffrement ait la sécurité parfaite, il
+      faut que la clé soit au moins aussi longue que le message, générée uniformément au
+      hasard, et utilisée une seule fois.
+    </p>
+    <p>
+      Le masque jetable satisfait ces conditions. En pratique, trois gros problèmes :
+    </p>
+    <ol>
+      <li>
+        <strong>Génération de vraie entropie</strong>. <code>random</code> de Python donne des
+        nombres pseudo-aléatoires — prévisibles. <code>secrets.token_bytes()</code> utilise
+        l'OS, qui lui-même tire d'une source physique (mouvements souris, timing du disque).
+        Génération rigoureuse d'entropie à grande échelle est un problème en soi.
+      </li>
+      <li>
+        <strong>Distribution de la clé</strong>. Si tu veux envoyer un gigaoctet secret à
+        quelqu'un, il faut d'abord lui envoyer <em>un gigaoctet de clé</em> en sécurité.
+        Comment, si vous ne vous êtes jamais rencontrés ? C'est le problème que RSA (module 2)
+        résout d'une autre manière.
+      </li>
+      <li>
+        <strong>« Jetable » veut vraiment dire jetable</strong>. Si tu réutilises la même clé
+        pour deux messages, l'attaquant obtient
+        <Math tex={String.raw`c_1 \oplus c_2 = m_1 \oplus m_2`} />, et avec un peu d'analyse de
+        langage, retrouve les deux messages. L'URSS a violé cette règle dans les années 40-60,
+        et le projet VENONA du renseignement américain a cassé des milliers de télégrammes.
+      </li>
+    </ol>
+    <p>
+      Utilisations réelles : ligne rouge Moscou-Washington pendant la Guerre froide, services
+      diplomatiques critiques, communications militaires très sensibles. Au-delà, trop
+      contraignant — on utilise AES et RSA qui offrent une sécurité <em>computationnelle</em>
+      (impossible à casser en temps raisonnable) plutôt que <em>parfaite</em>.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={7}>
+    <ol>
+      <li>
+        Utilise le code ci-dessus pour chiffrer <code>"BONJOUR"</code> avec une clé aléatoire.
+        Note le chiffré. Change <strong>un seul bit</strong> de la clé et re-déchiffre. Qu'obtient-on ?
+      </li>
+      <li>
+        <strong>Deux messages, une clé.</strong> Prends deux messages
+        <code>m1 = "ATTAQUE SUD"</code> et <code>m2 = "PAIX LUNDI "</code> (même longueur). Génère
+        une clé aléatoire, chiffre les deux avec la <em>même</em> clé. Puis calcule
+        <Math tex={String.raw`c_1 \oplus c_2`} />. Vérifie que ça vaut
+        <Math tex={String.raw`m_1 \oplus m_2`} />. Explique pourquoi un attaquant pourrait en
+        déduire beaucoup.
+      </li>
+      <li>
+        <strong>Bonus réflexion.</strong> Si tu avais 1 To de clé aléatoire parfaitement stockée
+        quelque part, pourrais-tu l'utiliser pour chiffrer toute ta vie de communications ? Quels
+        problèmes pratiques resteraient ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/crypto/`} linkLabel="Retour au parcours Crypto">
+    <p>
+      Le one-time pad est la limite théorique de la crypto — le mieux qu'on puisse faire
+      mathématiquement. Mais sa contrainte « clé aussi longue que le message » le rend
+      inutilisable au quotidien. D'où toute la crypto moderne, qui échange la
+      <strong>sécurité parfaite</strong> contre la <strong>sécurité computationnelle</strong> :
+    </p>
+    <ul>
+      <li>
+        <strong>AES</strong> (module 5 à venir) — clé de 128 ou 256 bits qui chiffre des gigaoctets. Techniquement cassable en force brute, mais prendrait l'âge de l'univers.
+      </li>
+      <li>
+        <strong>RSA</strong> (module 2 déjà vu) — repose sur la difficulté de factoriser des
+        grands nombres premiers.
+      </li>
+      <li>
+        <strong>ECDSA</strong> (courbes elliptiques, module 9) — même idée, maths différentes,
+        clés plus petites.
+      </li>
+    </ul>
+    <p>
+      À la fac, la théorie de l'information de Shannon est enseignée en L3-M1 info/maths. Le
+      masque jetable y apparaît comme <em>l'exemple fondateur</em> — le point de départ dont
+      toute la crypto moderne s'éloigne par pragmatisme.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

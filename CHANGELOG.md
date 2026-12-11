@@ -5,6 +5,32 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.27] — 2026-12-11
+
+### Added — Python FULLY DONE + Calcul 4 + Crypto 4 (42/120 live)
+Seventh batch. Python parcours reaches 12/12 live — first parcours complete.
+
+- **Python 11 — Classes : modéliser un petit monde** (~14 min):
+  Voiture example with marque/modele/kilometrage/rouler, self explained
+  as "which instance", three OOP pillars (encapsulation, inheritance,
+  polymorphism), dunder methods catalog, @dataclass shortcut.
+- **Python 12 — Projet : analyser des vraies données** (~15 min):
+  10-country African PIB/population dataset, 5-step data science pipeline
+  (load, clean, explore, model, communicate), three project challenges.
+  Closes the Python parcours.
+- **Calcul 4 — L'intégrale : une somme infinie** (~13 min):
+  rectangle approximation in Python (converges to 1/3 for ∫x² from 0 to 1),
+  fundamental theorem derivation, usual primitives, 4 physical
+  interpretations (distance, probability, revenue, volume).
+- **Crypto 4 — XOR et masque jetable** (~12 min):
+  XOR truth table, Vernam 1917 + Shannon 1949 perfect secrecy, 3 real
+  problems (entropy generation, key distribution, no-reuse), VENONA
+  cryptanalysis as historical lesson.
+
+Per-parcours: Python 10/12 → **12/12 (COMPLET)**, Calcul 3/12 → 4/12,
+Crypto 3/12 → 4/12.
+Site total: 42 modules live / 120.
+
 ## [v0.26] — 2026-12-11
 
 ### Added — Python 10, ML 6, Quantum 3, IA gen 2 promoted to live (38/120)

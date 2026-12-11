@@ -1,0 +1,217 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'python';
+const moduleSlug = 'classes-objets';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Tu veux modéliser 100 voitures dans un programme. Chacune a une marque, un modèle, un
+    kilométrage, et sait rouler.
+    <br />
+    Comment faire — sans créer 100 × 3 variables à la main ?
+  </BigQuestion>
+
+  <p>
+    Jusqu'ici, nos données sont des <em>types simples</em> (nombres, chaînes, listes) ou des
+    composites (dictionnaires). Mais quand une « chose » a à la fois des <strong>données</strong>
+    (marque, modèle) et des <strong>comportements</strong> (rouler, freiner), on utilise une
+    <strong>classe</strong>.
+  </p>
+
+  <PyCell code={`class Voiture:
+    def __init__(self, marque, modele):
+        self.marque = marque
+        self.modele = modele
+        self.kilometrage = 0  # neuve
+
+    def rouler(self, distance):
+        self.kilometrage += distance
+
+    def info(self):
+        return f"{self.marque} {self.modele} ({self.kilometrage} km)"
+
+# Créer des voitures ("instancier")
+v1 = Voiture("Toyota", "Corolla")
+v2 = Voiture("Renault", "Clio")
+
+# Les manipuler
+v1.rouler(150)
+v1.rouler(300)
+v2.rouler(50)
+
+print(v1.info())   # Toyota Corolla (450 km)
+print(v2.info())   # Renault Clio (50 km)`} rows={22} caption="class = le moule, chaque Voiture(...) = une voiture réelle créée à partir du moule." />
+
+  <BabyExample label="Les 3 choses essentielles à retenir">
+    <p>
+      <strong>1. <code>class</code> définit un modèle, pas une instance</strong>. Écrire
+      <code>class Voiture:</code> ne crée aucune voiture. On ne crée des voitures qu'avec
+      <code>Voiture("Toyota", "Corolla")</code>. Chaque appel crée une <em>nouvelle</em>
+      instance, indépendante des autres.
+    </p>
+    <p>
+      <strong>2. <code>__init__</code> est appelé automatiquement à la création</strong>. Il
+      reçoit <code>self</code> (la nouvelle instance en cours de construction) et les
+      paramètres que tu passes.
+    </p>
+    <p>
+      <strong>3. <code>self</code> fait référence à l'instance courante</strong>.
+      <code>self.marque = marque</code> dit « stocker le paramètre <code>marque</code> comme
+      attribut <code>marque</code> de cette instance ». Chaque voiture a <em>son</em>
+      <code>self.marque</code>.
+    </p>
+  </BabyExample>
+
+  <p>
+    Deux instances de la même classe peuvent avoir des valeurs différentes pour leurs attributs
+    — c'est exactement le but. Mais elles partagent les mêmes <em>méthodes</em>
+    (<code>rouler</code>, <code>info</code>).
+  </p>
+
+  <QuickCheck prompt="Que fait exactement v1.rouler(100) ? Pourquoi self est-il nécessaire ?">
+    <p>
+      Python traduit <code>v1.rouler(100)</code> en <code>Voiture.rouler(v1, 100)</code>. Il
+      appelle la méthode <code>rouler</code> définie dans la classe <code>Voiture</code>, en
+      passant <code>v1</code> comme premier argument (reçu sous le nom <code>self</code>) et
+      <code>100</code> comme second.
+    </p>
+    <p>
+      <code>self</code> est nécessaire parce que la méthode doit savoir <em>quelle instance</em>
+      modifier. <code>self.kilometrage += 100</code> ajoute 100 km à <code>v1</code>
+      spécifiquement, pas à <code>v2</code> ou à n'importe quelle autre voiture.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Classes, héritage, encapsulation">
+    <p>
+      <strong>Trois piliers</strong> de la programmation orientée objet (POO), chacun
+      utilisable sans les autres :
+    </p>
+    <ol>
+      <li>
+        <strong>Encapsulation</strong> — regrouper données et comportements dans un objet.
+        C'est ce qu'on a fait avec <code>Voiture</code>.
+      </li>
+      <li>
+        <strong>Héritage</strong> — une classe peut hériter d'une autre.
+        <code>class VoitureElectrique(Voiture):</code> hérite de tout ce que
+        <code>Voiture</code> sait faire, et peut ajouter de nouveaux comportements (recharger).
+      </li>
+      <li>
+        <strong>Polymorphisme</strong> — deux classes différentes peuvent avoir une méthode du
+        même nom, appelable de manière interchangeable. Base des interfaces et des design
+        patterns.
+      </li>
+    </ol>
+    <p>
+      <strong>Méthodes spéciales (dunder = double underscore)</strong>. Python en définit
+      beaucoup, pour que tes objets se comportent comme des objets natifs :
+    </p>
+    <ul>
+      <li><code>__init__</code> — constructeur</li>
+      <li><code>__str__</code> — ce que renvoie <code>print(v)</code></li>
+      <li><code>__repr__</code> — version debug, affichée quand l'objet est seul dans l'interpréteur</li>
+      <li><code>__eq__</code> — définir ce que signifie <code>v1 == v2</code></li>
+      <li><code>__len__</code> — permettre <code>len(mon_objet)</code></li>
+      <li><code>__add__</code> — permettre <code>v1 + v2</code></li>
+    </ul>
+    <p>
+      <strong>Dataclasses</strong> (Python 3.7+). Pour les classes simples qui ne font que
+      stocker des données, le décorateur <code>@dataclass</code> génère
+      <code>__init__</code>, <code>__repr__</code>, <code>__eq__</code> automatiquement.
+      Convention moderne.
+    </p>
+    <PyCell code={`from dataclasses import dataclass
+
+@dataclass
+class Voiture:
+    marque: str
+    modele: str
+    kilometrage: int = 0
+
+v = Voiture("Toyota", "Corolla")
+print(v)         # Voiture(marque='Toyota', modele='Corolla', kilometrage=0)
+print(v == Voiture("Toyota", "Corolla"))  # True, même valeurs`} rows={10} />
+    <p>
+      Trois lignes pour une classe que la version classique écrivait en huit. Les dataclasses
+      sont devenues la façon idiomatique moderne.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={9}>
+    <ol>
+      <li>
+        Écris une classe <code>Rectangle</code> avec attributs <code>largeur</code> et
+        <code>hauteur</code>, et méthodes <code>aire()</code> et <code>perimetre()</code>.
+        Teste-la sur un rectangle 4×5.
+      </li>
+      <li>
+        <strong>Héritage.</strong> Écris <code>Carre(Rectangle)</code> qui n'a besoin que d'un
+        côté. Le constructeur du carré doit appeler celui du rectangle.
+      </li>
+      <li>
+        <strong>Dunder.</strong> Ajoute <code>__str__</code> à <code>Rectangle</code> qui
+        renvoie <code>"Rectangle 4x5, aire 20"</code>. Teste avec <code>print(mon_rectangle)</code>.
+      </li>
+      <li>
+        <strong>Bonus.</strong> Implémente <code>__add__</code> de manière à ce que
+        <code>r1 + r2</code> renvoie un nouveau rectangle dont la largeur est la somme et la
+        hauteur est le max.
+      </li>
+    </ol>
+    <PyCell code={`# À toi
+class Rectangle:
+    pass`} rows={4} />
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/python/projet-final/`} linkLabel="Module suivant →">
+    <p>
+      Les classes sont la fondation de la programmation à grande échelle. Elles se généralisent
+      dans quatre directions essentielles :
+    </p>
+    <ul>
+      <li><strong>Design patterns</strong> — Singleton, Factory, Observer. Solutions nommées à des problèmes récurrents de conception.</li>
+      <li><strong>Interfaces et ABCs</strong> — définir ce qu'une classe <em>doit</em> savoir faire, sans dire comment.</li>
+      <li><strong>Mixin et composition</strong> — approche orthogonale à l'héritage, souvent plus flexible.</li>
+      <li><strong>Métaprogrammation</strong> — classes qui modifient d'autres classes à la création. Au cœur de Django, SQLAlchemy, pydantic.</li>
+    </ul>
+    <p>
+      À la fac, la POO fait l'objet de cours dédiés en L2-L3 d'informatique. Son histoire
+      intellectuelle (Simula 67, Smalltalk, C++, Java, Ruby) est aussi riche que celle de la
+      programmation fonctionnelle. Les deux paradigmes cohabitent en Python moderne —
+      utilise-les selon le contexte, pas religieusement.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
