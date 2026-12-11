@@ -1,0 +1,199 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'reseaux';
+const moduleSlug = 'petits-mondes';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    8 milliards de personnes. Tu en connais environ 200. Chacune de ces 200 en connaît 200 autres.
+    <br />
+    Et pourtant, tu es connecté·e à n'importe qui sur Terre en <em>6 poignées de main</em>.
+    <br />
+    Pourquoi ? Comment une si petite constante peut-elle couvrir un si grand monde ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1-3, on a compté des degrés, mesuré des centralités, trouvé des communautés
+    dans des petits réseaux. On passe maintenant à une propriété <em>globale</em> : la distance
+    typique entre deux nœuds pris au hasard.
+  </p>
+
+  <BabyExample label="L'expérience de Milgram (1967)">
+    <p>
+      Stanley Milgram envoie 160 lettres à des habitants du Nebraska et du Kansas, avec pour
+      consigne : « Faites parvenir cette enveloppe à ce courtier de Boston. Si vous ne le
+      connaissez pas directement, envoyez-la à une personne que vous connaissez et qui vous
+      semble plus proche de lui ».
+    </p>
+    <p>
+      Sur les 64 lettres arrivées à destination, le <strong>nombre médian d'intermédiaires</strong>
+      a été de <strong>5,5</strong>. D'où l'expression « six degrees of separation », reprise par
+      la pièce de John Guare en 1990, puis le film.
+    </p>
+    <p>
+      Expériences modernes : Dodds, Muhamad, Watts (<em>Science</em>, 2003) ont refait l'expérience
+      par email sur 24 163 participants, 18 pays : médiane ≈ 6 étapes. Backstrom et al. (2012) ont
+      mesuré sur Facebook entier : <strong>moyenne 4,7</strong> entre deux utilisateurs
+      quelconques.
+    </p>
+  </BabyExample>
+
+  <p>
+    Watts et Strogatz (<em>Nature</em>, 1998) ont donné le modèle qui explique ce phénomène.
+    L'idée : la plupart des contacts sont <em>locaux</em> (famille, voisins, collègues), mais
+    <strong>quelques contacts lointains</strong> (ami d'enfance qui a émigré, collègue à
+    l'étranger) suffisent à créer des raccourcis qui réduisent dramatiquement les distances.
+  </p>
+
+  <PyCell code={`import networkx as nx
+
+# Graphe en anneau régulier : chaque nœud relié à ses 4 voisins
+G_regulier = nx.watts_strogatz_graph(n=200, k=4, p=0.0, seed=42)
+
+# Graphe de Watts-Strogatz : on recâble 10% des arêtes au hasard
+G_petit_monde = nx.watts_strogatz_graph(n=200, k=4, p=0.1, seed=42)
+
+# Graphe entièrement aléatoire : chaque arête réassignée au hasard
+G_aleatoire = nx.watts_strogatz_graph(n=200, k=4, p=1.0, seed=42)
+
+for nom, G in [("régulier (p=0)", G_regulier),
+               ("petit monde (p=0.1)", G_petit_monde),
+               ("aléatoire (p=1)", G_aleatoire)]:
+    dist = nx.average_shortest_path_length(G)
+    coef = nx.average_clustering(G)
+    print(f"{nom:22s}  distance moyenne = {dist:5.2f}   clustering = {coef:.3f}")`} rows={14} caption="Observe : en passant de p=0 à p=0.1, la distance s'effondre sans que le clustering ne chute vraiment. C'est ça, l'effet petit monde." />
+
+  <p>
+    Résultat typique : la distance moyenne passe de ~25 (anneau régulier) à ~5 (petit monde) alors
+    qu'on n'a recâblé que 10 % des arêtes. Avec 100 % de recâblage, on tombe à ~4 — mais au prix
+    d'un clustering nul (plus aucun triangle, le réseau cesse de ressembler à un réseau social).
+  </p>
+
+  <QuickCheck prompt="Pourquoi les 10% d'arêtes recâblées réduisent-elles autant la distance ?">
+    <p>
+      Parce que chaque arête recâblée devient un <strong>raccourci</strong> entre deux zones
+      éloignées du réseau. Un seul raccourci entre les deux côtés d'un anneau réduit déjà la
+      distance maximum de <Math tex={String.raw`N/2`} /> à <Math tex={String.raw`N/4 + 1`} />.
+    </p>
+    <p>
+      Avec quelques dizaines de raccourcis distribués au hasard, toute paire de nœuds a
+      <em>probablement</em> un raccourci dans son voisinage. Rapidement, le graphe se comporte
+      comme un graphe aléatoire du point de vue des distances, tout en gardant la structure locale
+      (triangles, communautés) qui fait qu'il « ressemble à un vrai réseau ».
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Diamètre, longueur moyenne, clustering">
+    <p>
+      Soit <Math tex={String.raw`G = (V, E)`} /> un graphe connexe à <Math tex={String.raw`N`} />
+      nœuds. On définit :
+    </p>
+    <ul>
+      <li>
+        <strong>Longueur moyenne du plus court chemin</strong> :
+        <Math display tex={String.raw`\bar{\ell}(G) = \frac{1}{N(N-1)} \sum_{i \ne j} d(i, j)`} />
+      </li>
+      <li>
+        <strong>Coefficient de clustering local</strong> du nœud <Math tex={String.raw`i`} />
+        de degré <Math tex={String.raw`k_i`} /> avec <Math tex={String.raw`T_i`} /> triangles :
+        <Math display tex={String.raw`C_i = \frac{2 T_i}{k_i (k_i - 1)}`} />
+      </li>
+      <li>
+        <strong>Clustering moyen</strong> : <Math tex={String.raw`\bar{C}(G) = \tfrac{1}{N} \sum_i C_i`} />.
+      </li>
+    </ul>
+    <p>
+      Un <strong>réseau petit monde</strong> au sens de Watts–Strogatz vérifie
+      simultanément :
+    </p>
+    <Math display tex={String.raw`\bar{\ell}(G) \sim \log N, \qquad \bar{C}(G) \gg \bar{C}(G_{\text{aléatoire}})`} />
+    <p>
+      En clair : <strong>distances courtes</strong> (comme un graphe aléatoire) <strong>mais
+      clustering élevé</strong> (comme un réseau régulier). La combinaison des deux est ce qui
+      caractérise la plupart des vrais réseaux : réseaux sociaux, neuronaux, protéines, Internet,
+      Web.
+    </p>
+    <p>
+      Le modèle de Watts–Strogatz est cependant imparfait : il n'explique pas la distribution de
+      degrés fortement hétérogène qu'on observe dans les vrais réseaux (quelques nœuds très
+      connectés). Pour ça, il faut le modèle de Barabási–Albert — module 5.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Avec le code ci-dessus, fais varier <code>p</code> entre 0 et 1 (essaie 0, 0.01, 0.1, 0.5,
+        1.0). Trace mentalement la courbe : à partir de quelle valeur de <Math tex={String.raw`p`} />
+        la distance commence-t-elle vraiment à chuter ?
+      </li>
+      <li>
+        <strong>Ton réseau à toi.</strong> Estime ton nombre d'amis Facebook/WhatsApp (<Math tex={String.raw`k`} />).
+        Si chaque contact a aussi <Math tex={String.raw`k`} /> contacts, combien de personnes sont
+        à distance <Math tex={String.raw`\le 3`} /> ? À <Math tex={String.raw`\le 6`} /> ?
+        Compare à 8 milliards.
+      </li>
+      <li>
+        <strong>Bonus critique.</strong> Pourquoi la propriété « petit monde » est-elle
+        dangereuse en épidémiologie ? (Indice : COVID-19 et les voyages en avion.)
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/reseaux/`} linkLabel="Retour au parcours Réseaux">
+    <p>
+      La propriété « petit monde » explique pourquoi :
+    </p>
+    <ul>
+      <li>
+        Les rumeurs, modes, et épidémies se propagent si vite sur les réseaux sociaux (module 6).
+      </li>
+      <li>
+        Google peut indexer le Web complet (un graphe petit monde) en quelques jours.
+      </li>
+      <li>
+        Le cerveau humain, modélisé comme un graphe de neurones, est aussi un petit monde — ce qui
+        permet une transmission d'information très rapide.
+      </li>
+    </ul>
+    <p>
+      À la fac, Watts–Strogatz est enseigné en L3-M1 de physique statistique, informatique
+      théorique, ou sociologie quantitative. L'article original (<em>Nature</em>, 1998) est l'un
+      des plus cités en science des réseaux. Son auteur, Duncan Watts, a continué en analysant
+      Twitter, le mail, Facebook entier pour vérifier que l'effet est réel à l'échelle planétaire.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

@@ -1,0 +1,221 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'probas';
+const moduleSlug = 'esperance-variance';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Une variable aléatoire peut prendre des millions de valeurs avec des millions de probabilités.
+    <br />
+    Comment résumer tout ça avec juste <em>deux nombres</em> — et perdre très peu d'information ?
+  </BigQuestion>
+
+  <p>
+    Au module 4, on a défini les variables aléatoires. Une variable comme « nombre d'enfants dans
+    une famille au Sénégal » prend des valeurs 0, 1, 2, …, 15, chacune avec sa probabilité. Pour la
+    décrire <em>exactement</em>, il faudrait une liste de 16 probabilités. Trop long. On veut
+    résumer.
+  </p>
+
+  <p>
+    Deux nombres suffisent souvent : <strong>où ça tombe</strong> (espérance) et
+    <strong>à quel point c'est dispersé</strong> (variance). Ensemble, ces deux nombres couvrent
+    déjà 90 % des usages pratiques.
+  </p>
+
+  <BabyExample label="Un pari : le dé truqué">
+    <p>
+      On te propose le jeu suivant : tu lances un dé à 6 faces truqué. Tu gagnes ce que montre le
+      dé en euros. Mais la mise d'entrée est <strong>4 €</strong>. Est-ce rentable ?
+    </p>
+    <p>
+      Pour un dé équilibré : chaque face sort avec probabilité <Math tex={String.raw`1/6`} />, donc
+      le gain moyen est
+    </p>
+    <Math display tex={String.raw`E[X] = \frac{1 + 2 + 3 + 4 + 5 + 6}{6} = 3{,}5 \text{ €}`} />
+    <p>
+      Tu paies 4 €, tu récupères 3,50 € en moyenne. <strong>Perdant de 0,50 € par partie</strong>.
+      En 1 000 parties, tu perds en moyenne 500 €.
+    </p>
+    <p>
+      Mais l'espérance ne dit <em>pas tout</em>. Un autre jeu propose « tu gagnes 100 € avec
+      probabilité 0,04 et 0 € sinon ». Son espérance est aussi <Math tex={String.raw`0{,}04 \times 100 = 4`} /> €.
+      Tu paies toujours 4 € de mise. Même rentabilité moyenne.
+    </p>
+    <p>
+      Pourtant les deux jeux sont <strong>très différents</strong>. Le premier donne 3-4 € presque
+      à chaque partie. Le second donne zéro 96 fois sur 100 — et un gros gain rare. C'est la
+      <em>variance</em> qui capte cette différence.
+    </p>
+  </BabyExample>
+
+  <PyCell code={`import random
+
+# Jeu 1 : dé équilibré, mise de 4 €, gain = valeur du dé
+# Jeu 2 : loterie 4%, mise de 4 €, gain = 100 € ou 0 €
+
+def jeu1():
+    return random.randint(1, 6) - 4  # gain net
+
+def jeu2():
+    return (100 if random.random() < 0.04 else 0) - 4
+
+random.seed(42)
+N = 10000
+g1 = [jeu1() for _ in range(N)]
+g2 = [jeu2() for _ in range(N)]
+
+def moyenne(xs): return sum(xs) / len(xs)
+def variance(xs):
+    m = moyenne(xs)
+    return sum((x - m) ** 2 for x in xs) / len(xs)
+
+for nom, g in [("Dé équilibré", g1), ("Loterie 4%", g2)]:
+    print(f"{nom:15s}  moyenne gain = {moyenne(g):+6.2f}   "
+          f"variance = {variance(g):8.2f}   "
+          f"écart-type = {variance(g)**0.5:6.2f}")`} rows={16} caption="Les deux jeux ont la même espérance (-0,50 €), mais la loterie a un écart-type 10 fois plus grand — elle est beaucoup plus risquée." />
+
+  <p>
+    L'<strong>écart-type</strong> <Math tex={String.raw`\sigma = \sqrt{\text{Var}(X)}`} /> a la
+    même unité que <Math tex={String.raw`X`} />. C'est une mesure de dispersion directement
+    comparable à l'espérance.
+  </p>
+
+  <QuickCheck prompt="Deux investissements rapportent en moyenne 5 % par an. L'un a un écart-type de 2 %, l'autre de 20 %. Lequel choisir ?">
+    <p>
+      Ça dépend de qui tu es. Un retraité qui vit de son capital choisira le premier : ses gains
+      réels tomberont presque toujours entre 3 % et 7 %, prédictible. Un jeune trader avec un fonds
+      de secours choisira peut-être le second : certaines années il gagnera 45 %, d'autres il
+      perdra 15 %, mais sur 30 ans, l'espérance <em>composée</em> peut être supérieure.
+    </p>
+    <p>
+      C'est tout l'enjeu de la <strong>gestion de portefeuille</strong> en finance : Markowitz
+      (1952) a formalisé le choix comme une optimisation entre espérance (rendement) et variance
+      (risque). Prix Nobel d'économie 1990.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Définitions et propriétés fondamentales">
+    <p>
+      Pour une variable aléatoire discrète <Math tex={String.raw`X`} /> prenant les valeurs
+      <Math tex={String.raw`x_1, \ldots, x_n`} /> avec probabilités
+      <Math tex={String.raw`p_1, \ldots, p_n`} /> :
+    </p>
+    <Math display tex={String.raw`E[X] = \sum_{i=1}^n x_i \, p_i, \qquad \text{Var}(X) = \sum_{i=1}^n (x_i - E[X])^2 \, p_i = E[X^2] - E[X]^2`} />
+    <p>
+      Pour une variable continue de densité <Math tex={String.raw`f_X`} />, les sommes deviennent
+      des intégrales.
+    </p>
+    <p>
+      <strong>Propriétés clés.</strong>
+    </p>
+    <ul>
+      <li>
+        <strong>Linéarité de l'espérance.</strong>
+        <Math display tex={String.raw`E[aX + bY + c] = a E[X] + b E[Y] + c`} />
+        Valable <em>même si</em> <Math tex={String.raw`X`} /> et <Math tex={String.raw`Y`} /> ne
+        sont pas indépendantes. C'est le théorème le plus utile des probas.
+      </li>
+      <li>
+        <strong>Variance.</strong> <Math tex={String.raw`\text{Var}(aX + b) = a^2 \text{Var}(X)`} />.
+        Si <Math tex={String.raw`X`} /> et <Math tex={String.raw`Y`} /> sont
+        <em>indépendantes</em> : <Math tex={String.raw`\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y)`} />.
+      </li>
+      <li>
+        <strong>Inégalité de Markov.</strong> Pour <Math tex={String.raw`X \ge 0`} /> et
+        <Math tex={String.raw`a > 0`} /> :
+        <Math display tex={String.raw`P(X \ge a) \le \frac{E[X]}{a}`} />
+      </li>
+      <li>
+        <strong>Inégalité de Chebyshev.</strong>
+        <Math display tex={String.raw`P(|X - E[X]| \ge k\sigma) \le \frac{1}{k^2}`} />
+        Au moins 75 % de la masse est dans <Math tex={String.raw`[E[X] - 2\sigma, E[X] + 2\sigma]`} />,
+        89 % dans <Math tex={String.raw`\pm 3\sigma`} />, quelle que soit la loi de probabilité.
+      </li>
+    </ul>
+    <p>
+      Ces inégalités sont le <strong>socle théorique</strong> de tout le reste : la loi des grands
+      nombres (module 7), le théorème central limite (module 8), et les intervalles de confiance
+      (module 10) en découlent directement.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        <strong>Deux dés.</strong> Calcule <Math tex={String.raw`E[X]`} /> et
+        <Math tex={String.raw`\text{Var}(X)`} /> pour <Math tex={String.raw`X = D_1 + D_2`} />,
+        la somme de deux dés indépendants. Vérifie numériquement avec le code ci-dessus.
+      </li>
+      <li>
+        <strong>Assurance.</strong> Une assurance paie 100 000 € en cas d'accident, probabilité 0,2 %
+        par an. Prime annuelle : 300 €. Quelle est l'espérance de profit par contrat pour
+        l'assureur ? La variance ? Pourquoi est-ce une activité où la <em>mutualisation</em>
+        (vendre à 10 000 clients) est essentielle ?
+      </li>
+      <li>
+        <strong>Bonus Chebyshev.</strong> Dans quelle fourchette, autour de la moyenne, tombe
+        <em>au moins 95 %</em> d'une variable aléatoire quelconque ? Combien d'écarts-types ?
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/probas/`} linkLabel="Retour au parcours Probas">
+    <p>
+      Espérance et variance sont les deux premiers <strong>moments</strong> d'une loi de
+      probabilité. Deux prolongements majeurs :
+    </p>
+    <ul>
+      <li>
+        <strong>Moments supérieurs</strong> : <em>skewness</em> (asymétrie) et <em>kurtosis</em>
+        (épaisseur des queues). Essentiels en finance pour mesurer le risque extrême — les crises
+        2008 et 2020 ont montré qu'on sous-estimait massivement les kurtosis.
+      </li>
+      <li>
+        <strong>Fonctions génératrices</strong> : la <em>fonction caractéristique</em>
+        <Math tex={String.raw`\varphi_X(t) = E[e^{itX}]`} /> encode <em>tous</em> les moments. C'est
+        l'outil qui démontre le théorème central limite (module 8).
+      </li>
+    </ul>
+    <p>
+      À la fac, L2 math et L2 économie passent une bonne partie du semestre là-dessus. En
+      statistique bayésienne, on enrichit avec <em>densités a priori</em> et <em>a posteriori</em>
+      qui se résument elles aussi par leurs moments. En machine learning, l'espérance et la
+      variance apparaissent partout : loss function en espérance, régularisation par pénalité sur
+      la variance, bootstrap pour estimer l'écart-type d'un estimateur.
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

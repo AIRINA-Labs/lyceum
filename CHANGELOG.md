@@ -5,6 +5,32 @@ All notable changes to Lyceum, in reverse chronological order.
 Format loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions tag design iterations, not semver releases — all work is pre-1.0.
 
+## [v0.29] — 2026-12-11
+
+### Added — ML 7 + Réseaux 4 + Probas 5 + Calcul 5 (50/120 live)
+Ninth batch. No new widget — PyCell + Math only. Site crosses 50/120.
+
+- **ML 7 — Arbres de décision** (~12 min): interpretability-first framing,
+  medical-triage baby example, sklearn on Iris with `export_text` for
+  readable rules, formal box on Gini/entropy and CART (Breiman 1984),
+  bridge to random forests & gradient boosting.
+- **Réseaux 4 — 6 degrés de séparation** (~12 min): Milgram 1967 + Dodds
+  et al. 2003 + Backstrom 2012 (Facebook avg 4.7). `watts_strogatz_graph`
+  with p ∈ {0, 0.1, 1} showing distance collapse while clustering holds.
+  Formal box on Watts–Strogatz characterization ℓ ∼ log N + high C.
+- **Probas 5 — Espérance et variance** (~12 min): fair die vs 4% lottery
+  with same E[X] but 10× σ, numerical simulation of 10 000 trials.
+  Formal box covers linearity of E, variance algebra, Markov, Chebyshev.
+  Markowitz 1952 portfolio connection.
+- **Calcul 5 — Théorème fondamental de l'analyse** (~12 min): Newton–Leibniz
+  story, distance-velocity baby example, numeric verification on
+  ∫₁³ 2x dx = b² - a². Formal box with both parts + sketch proof +
+  bridge to Green/Stokes/Lebesgue.
+
+Per-parcours: ML 6/12 → 7/12, Réseaux 3/12 → 4/12, Probas 4/12 → 5/12,
+Calcul 4/12 → 5/12.
+Site total: 50 modules live / 120 (42 % of catalogue).
+
 ## [v0.28] — 2026-12-11
 
 ### Added — 4 modules across under-populated parcours (46/120 live)

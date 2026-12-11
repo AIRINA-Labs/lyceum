@@ -1,0 +1,188 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'ml';
+const moduleSlug = 'arbres-decision';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Un réseau de neurones à 1 milliard de paramètres : impossible à comprendre.
+    <br />
+    Un arbre de décision à 10 règles : lisible par un·e lycéen·ne en 5 minutes.
+    <br />
+    Comment un modèle peut-il prendre des décisions qu'un humain peut comprendre ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1-6, on a entraîné des droites et des courbes. Opaques : on sait que ça
+    prédit <Math tex={String.raw`\hat y = 2{,}3x + 1{,}7`} />, mais pourquoi ces nombres ? Mystère.
+  </p>
+
+  <p>
+    L'arbre de décision renverse ça : son modèle s'énonce en français.
+    <em>« Si l'âge &gt; 18 et le revenu &gt; 30 k et le pays ≠ A, alors Z »</em>. Plus besoin de
+    maîtriser la régression — il suffit de savoir lire un organigramme.
+  </p>
+
+  <BabyExample label="Un petit arbre médical">
+    <p>
+      Un médecin veut classer rapidement : « diabète probable ou non ? » à partir de 3 variables :
+      âge, IMC (indice de masse corporelle), glycémie à jeun.
+    </p>
+    <pre class="font-mono text-sm bg-[color:var(--color-cream)] p-4 rounded-lg my-3 overflow-x-auto">{`                Glycémie > 126 ?
+                /              \\
+              oui             non
+               |               |
+           DIABÈTE          IMC > 30 ?
+                            /       \\
+                          oui       non
+                           |         |
+                       Âge > 45 ?    OK
+                       /       \\
+                     oui       non
+                      |         |
+                   DIABÈTE     OK`}</pre>
+    <p>
+      5 règles, 3 variables, 4 feuilles. N'importe quel médecin peut lire cet arbre, l'auditer, le
+      contester. Essaie de faire ça avec un réseau de neurones à 50 couches.
+    </p>
+  </BabyExample>
+
+  <PyCell code={`from sklearn.tree import DecisionTreeClassifier, export_text
+from sklearn.datasets import load_iris
+
+# Iris : 150 fleurs, 4 mesures (longueur/largeur pétale/sépale), 3 espèces
+X, y = load_iris(return_X_y=True)
+
+# Un arbre peu profond pour qu'il reste lisible
+arbre = DecisionTreeClassifier(max_depth=3, random_state=0)
+arbre.fit(X, y)
+
+print(f"Précision entraînement : {arbre.score(X, y):.3f}")
+print()
+print("Règles apprises :")
+print(export_text(arbre, feature_names=["sep_l", "sep_w", "pet_l", "pet_w"]))`} rows={16} caption="L'arbre a trouvé tout seul que la longueur du pétale sépare les espèces. Chaque branche est une règle que tu peux relire." />
+
+  <p>
+    Tu peux donc expliquer la prédiction : <em>« Ce iris est classé en <code>virginica</code> parce
+    que son pétale fait 5,1 cm et sa largeur 1,8 cm »</em>. C'est un argument qu'un juge, un
+    médecin, un auditeur peut questionner. Pas une boîte noire.
+  </p>
+
+  <QuickCheck prompt="Comment l'arbre choisit-il la question à poser à chaque nœud ?">
+    <p>
+      Pour chaque variable et chaque seuil possible, il mesure combien la séparation « purifie » les
+      deux groupes résultants. Formellement : il minimise l'<strong>impureté de Gini</strong> ou
+      l'<strong>entropie</strong> des enfants.
+    </p>
+    <p>
+      Intuition : un bon split est celui qui met toutes les feuilles roses à gauche et toutes les
+      bleues à droite. Un mauvais split mélange les deux couleurs des deux côtés. L'algorithme
+      essaie tous les splits possibles et garde celui qui mélange le moins.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Impureté et construction récursive">
+    <p>
+      Pour un nœud contenant les étiquettes <Math tex={String.raw`(y_1, \ldots, y_n)`} /> réparties
+      sur <Math tex={String.raw`K`} /> classes, soit <Math tex={String.raw`p_k`} /> la proportion
+      de la classe <Math tex={String.raw`k`} />. Deux mesures d'impureté classiques :
+    </p>
+    <Math display tex={String.raw`\text{Gini}(S) = 1 - \sum_{k=1}^{K} p_k^2, \qquad \text{Entropie}(S) = -\sum_{k=1}^{K} p_k \log_2 p_k`} />
+    <p>
+      Les deux valent 0 quand le nœud est pur (tout le monde est de la même classe) et max quand
+      c'est équiréparti.
+    </p>
+    <p>
+      À chaque nœud, l'algorithme (CART, Breiman 1984) teste tous les couples (variable, seuil) et
+      choisit celui qui maximise la <strong>réduction d'impureté</strong> :
+    </p>
+    <Math display tex={String.raw`\Delta I = I(\text{parent}) - \frac{n_L}{n} I(\text{gauche}) - \frac{n_R}{n} I(\text{droite})`} />
+    <p>
+      On récurse jusqu'à ce qu'un critère d'arrêt soit atteint :
+      <code>max_depth</code>, <code>min_samples_leaf</code>, ou pureté totale.
+    </p>
+    <p>
+      <strong>Piège.</strong> Sans critère d'arrêt, l'arbre croît jusqu'à ce que chaque feuille ne
+      contienne qu'un seul exemple d'entraînement : précision 100 % train, catastrophe en test.
+      C'est du <strong>surapprentissage</strong> (module 5) sous sa forme la plus extrême.
+      D'où l'importance de limiter la profondeur ou d'<em>élaguer</em> l'arbre.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        Avec le code ci-dessus, fais varier <code>max_depth</code> de 1 à 10. À quelle profondeur
+        la précision train atteint-elle 100 % ? Est-ce un bon signe ?
+      </li>
+      <li>
+        <strong>Explique une décision.</strong> Prends une fleur Iris, passe-la dans l'arbre en
+        suivant les règles à la main. Compare avec <code>arbre.predict([X[0]])</code>.
+      </li>
+      <li>
+        <strong>Bonus réflexion.</strong> Un hôpital utilise un modèle pour décider qui reçoit un
+        traitement coûteux. Donne 2 raisons pour lesquelles un arbre de décision est préférable à
+        un réseau de neurones, même si le réseau est 2 % plus précis.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/ml/`} linkLabel="Retour au parcours ML">
+    <p>
+      Les arbres ont deux grandes limites : ils sont sensibles aux petites variations des données
+      (haute variance), et ils peinent sur les frontières de décision obliques. Deux remèdes
+      directs :
+    </p>
+    <ul>
+      <li>
+        <strong>Forêts aléatoires</strong> (module 8) : 100 arbres entraînés sur des sous-échantillons
+        aléatoires, qui votent. On réduit radicalement la variance.
+      </li>
+      <li>
+        <strong>Gradient boosting</strong> (XGBoost, LightGBM) : au lieu de faire voter des arbres
+        indépendants, chaque arbre corrige les erreurs du précédent. L'algorithme qui domine les
+        compétitions Kaggle sur données tabulaires depuis 2015.
+      </li>
+    </ul>
+    <p>
+      À la fac, les arbres sont enseignés en L3 statistique/ML. L'ouvrage de référence (Hastie,
+      Tibshirani, Friedman, <em>The Elements of Statistical Learning</em>, 2009) y consacre un
+      chapitre entier. L'interprétabilité des modèles — SHAP, LIME, counterfactuals — est un
+      champ de recherche actif depuis 2016, poussé par le RGPD européen et les besoins juridiques
+      de « droit à l'explication ».
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>

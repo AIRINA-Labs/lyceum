@@ -1,0 +1,231 @@
+---
+import MicroModuleLayout from '~/layouts/MicroModuleLayout.astro';
+import BigQuestion from '~/components/pedagogy/BigQuestion.astro';
+import BabyExample from '~/components/pedagogy/BabyExample.astro';
+import QuickCheck from '~/components/pedagogy/QuickCheck.astro';
+import FormalBox from '~/components/pedagogy/FormalBox.astro';
+import Challenge from '~/components/pedagogy/Challenge.astro';
+import UniBridge from '~/components/pedagogy/UniBridge.astro';
+import PyCell from '~/components/widgets/PyCell.astro';
+import Math from '~/components/Math.astro';
+import { parcours } from '~/data/parcours';
+import { modulesFor, neighboringModules } from '~/data/modules';
+
+const lang = 'fr' as const;
+const parcoursSlug = 'calcul';
+const moduleSlug = 'theoreme-fondamental';
+
+const p = parcours.find((x) => x.slug.fr === parcoursSlug)!;
+const mod = modulesFor(parcoursSlug).find((m) => m.slug === moduleSlug)!;
+const { prev, next } = neighboringModules(parcoursSlug, moduleSlug);
+const base = import.meta.env.BASE_URL;
+---
+
+<MicroModuleLayout
+  lang={lang}
+  parcoursTitle={p.title.fr}
+  parcoursSlug={p.slug.fr}
+  moduleSlug={moduleSlug}
+  moduleOrder={mod.order}
+  moduleTitle={mod.title.fr!}
+  moduleSummary={mod.summary.fr!}
+  durationMin={mod.durationMin}
+  prevHref={prev ? `${base}${lang}/parcours/${parcoursSlug}/${prev.slug}/` : undefined}
+  prevTitle={prev?.title.fr}
+  nextHref={next ? `${base}${lang}/parcours/${parcoursSlug}/${next.slug}/` : undefined}
+  nextTitle={next?.title.fr}
+>
+
+  <BigQuestion>
+    Dériver, c'est mesurer une pente.
+    <br />
+    Intégrer, c'est calculer une aire.
+    <br />
+    Deux opérations qui semblent avoir <em>rien à voir</em>. Et pourtant, ce sont les deux faces
+    exactes d'une seule médaille. Pourquoi ?
+  </BigQuestion>
+
+  <p>
+    Dans les modules 1-4, on a vu séparément la dérivée (<Math tex={String.raw`f'`} />, la pente)
+    et l'intégrale (<Math tex={String.raw`\int f`} />, l'aire). Ils sont apparus pour des problèmes
+    différents : l'un pour connaître la vitesse à partir de la position, l'autre pour connaître
+    l'aire sous une courbe.
+  </p>
+
+  <p>
+    Et pourtant, quand Newton et Leibniz (indépendamment, fin du 17ᵉ) ont découvert le
+    <strong>théorème fondamental de l'analyse</strong>, c'est devenu <em>un seul sujet</em>.
+    Ce théorème dit, en substance : si tu intègres une dérivée, tu récupères la fonction de
+    départ. Et inversement, si tu dérives une intégrale, tu retombes sur la fonction.
+  </p>
+
+  <BabyExample label="Distance et vitesse">
+    <p>
+      Une voiture roule à vitesse variable <Math tex={String.raw`v(t)`} /> pendant 2 heures.
+      Comment calcule-t-on la distance totale parcourue ?
+    </p>
+    <ul>
+      <li>
+        <strong>Si la vitesse est constante à 60 km/h</strong> : distance = 60 × 2 = 120 km. Trivial.
+      </li>
+      <li>
+        <strong>Si la vitesse varie</strong> : il faut découper le temps en petits intervalles
+        <Math tex={String.raw`\Delta t`} /> où la vitesse est quasi-constante, calculer
+        <Math tex={String.raw`v(t) \Delta t`} /> pour chaque intervalle, puis sommer. À la limite,
+        cette somme devient une intégrale :
+      </li>
+    </ul>
+    <Math display tex={String.raw`\text{distance} = \int_0^2 v(t) \, dt`} />
+    <p>
+      Maintenant la formule à l'envers. Si <Math tex={String.raw`d(t)`} /> est la position et
+      <Math tex={String.raw`v(t)`} /> la vitesse, alors <Math tex={String.raw`v(t) = d'(t)`} /> —
+      la vitesse <em>est</em> la dérivée de la position. Le théorème fondamental dit donc :
+    </p>
+    <Math display tex={String.raw`\int_0^2 d'(t) \, dt = d(2) - d(0)`} />
+    <p>
+      Lu en français : « l'aire sous la courbe de la dérivée, entre 0 et 2, c'est la variation de
+      la fonction entre 0 et 2 ». Évident en termes de distance — on <em>sait</em> que
+      distance = position(fin) − position(début). Mais le fait que ça marche pour <em>n'importe
+      quelle fonction</em>, pas juste la position, c'est le résultat spectaculaire.
+    </p>
+  </BabyExample>
+
+  <PyCell code={`import numpy as np
+
+# Fonction f(x) = x^2, dérivée f'(x) = 2x
+# On vérifie que l'intégrale de 2x entre a et b vaut b^2 - a^2
+
+a, b = 1.0, 3.0
+N = 10000  # tranches
+
+# Intégrale numérique (méthode des rectangles)
+x = np.linspace(a, b, N)
+dx = (b - a) / N
+integrale = np.sum(2 * x * dx)
+
+# Formule fermée : F(b) - F(a) = b^2 - a^2
+formule = b**2 - a**2
+
+print(f"Intégrale numérique de 2x entre {a} et {b} : {integrale:.4f}")
+print(f"Formule fermée  b^2 - a^2          : {formule:.4f}")
+print(f"Écart : {abs(integrale - formule):.2e}")`} rows={14} caption="À 0,0002 près, l'intégrale numérique de la dérivée rend la variation de la primitive. C'est le théorème fondamental, vérifié à la machine." />
+
+  <p>
+    Cette équivalence change tout en pratique. Plutôt que de calculer une intégrale par
+    découpage en tranches (long, numérique), on cherche une <strong>primitive</strong> — une
+    fonction dont la dérivée est <Math tex={String.raw`f`} /> — et on fait la soustraction. C'est
+    la méthode enseignée au lycée.
+  </p>
+
+  <QuickCheck prompt="Si une primitive de 3x² est x³, combien vaut ∫ de 1 à 4 de 3x² dx ?">
+    <p>
+      Par le théorème fondamental : <Math tex={String.raw`[x^3]_1^4 = 4^3 - 1^3 = 64 - 1 = 63`} />.
+    </p>
+    <p>
+      Sans ce théorème, il faudrait découper <Math tex={String.raw`[1, 4]`} /> en dizaines de
+      milliers de tranches et sommer. Avec le théorème, trois opérations : trouver la primitive,
+      évaluer en 4, évaluer en 1, soustraire. Révolution pratique.
+    </p>
+  </QuickCheck>
+
+  <FormalBox label="Concept formel — Les deux parties du théorème">
+    <p>
+      Soit <Math tex={String.raw`f : [a, b] \to \mathbb{R}`} /> continue.
+    </p>
+    <p>
+      <strong>Partie 1 (dériver une intégrale).</strong> Définissons
+    </p>
+    <Math display tex={String.raw`F(x) = \int_a^x f(t) \, dt`} />
+    <p>
+      Alors <Math tex={String.raw`F`} /> est dérivable sur <Math tex={String.raw`(a, b)`} />,
+      et <Math tex={String.raw`F'(x) = f(x)`} />.
+    </p>
+    <p>
+      <em>Lu en français</em> : l'intégrale de <Math tex={String.raw`f`} /> est une
+      <strong>primitive</strong> de <Math tex={String.raw`f`} />. Dériver cette primitive te rend
+      la fonction de départ.
+    </p>
+    <p>
+      <strong>Partie 2 (intégrer une dérivée).</strong> Si <Math tex={String.raw`G`} /> est
+      <em>une</em> primitive de <Math tex={String.raw`f`} /> sur <Math tex={String.raw`[a, b]`} />,
+      alors :
+    </p>
+    <Math display tex={String.raw`\int_a^b f(t) \, dt = G(b) - G(a)`} />
+    <p>
+      <em>Lu en français</em> : l'aire sous la courbe de <Math tex={String.raw`f`} /> entre
+      <Math tex={String.raw`a`} /> et <Math tex={String.raw`b`} />, c'est la variation de
+      <em>n'importe quelle</em> primitive entre <Math tex={String.raw`a`} /> et
+      <Math tex={String.raw`b`} />.
+    </p>
+    <p>
+      <strong>Preuve de la partie 1 (esquisse).</strong> Par définition de la dérivée :
+    </p>
+    <Math display tex={String.raw`F'(x) = \lim_{h \to 0} \frac{F(x + h) - F(x)}{h} = \lim_{h \to 0} \frac{1}{h} \int_x^{x+h} f(t) \, dt`} />
+    <p>
+      Comme <Math tex={String.raw`f`} /> est continue, pour <Math tex={String.raw`h`} /> petit elle
+      est quasi-constante sur <Math tex={String.raw`[x, x+h]`} />, et
+      <Math tex={String.raw`\int_x^{x+h} f(t)\,dt \approx h \cdot f(x)`} />. Donc
+      <Math tex={String.raw`F'(x) = f(x)`} />. (Le vrai argument utilise le théorème de la moyenne
+      pour les intégrales.)
+    </p>
+    <p>
+      <strong>Deux primitives diffèrent d'une constante.</strong> Si <Math tex={String.raw`G_1`} />
+      et <Math tex={String.raw`G_2`} /> sont deux primitives de <Math tex={String.raw`f`} />,
+      alors <Math tex={String.raw`(G_1 - G_2)' = 0`} />, donc <Math tex={String.raw`G_1 - G_2`} />
+      est constante. Dans le calcul <Math tex={String.raw`G(b) - G(a)`} />, la constante disparaît
+      — d'où « <em>une</em> primitive » suffit.
+    </p>
+  </FormalBox>
+
+  <Challenge title="À toi" minutes={6}>
+    <ol>
+      <li>
+        <strong>Calcul direct.</strong> Utilise le théorème pour calculer
+        <Math tex={String.raw`\int_0^1 x^3 \, dx`} />,
+        <Math tex={String.raw`\int_0^\pi \sin x \, dx`} />, et
+        <Math tex={String.raw`\int_1^e \frac{1}{x} \, dx`} />.
+      </li>
+      <li>
+        <strong>Vérifie numériquement.</strong> Reprends le code ci-dessus et vérifie une de ces
+        intégrales par la méthode des rectangles. L'écart devrait être <em>très petit</em>.
+      </li>
+      <li>
+        <strong>Bonus géométrique.</strong> Pourquoi, intuitivement, l'aire sous la courbe de la
+        vitesse rend-elle exactement la distance parcourue ? Dessine, raconte en 3 phrases.
+      </li>
+    </ol>
+  </Challenge>
+
+  <UniBridge href={`${base}${lang}/parcours/calcul/`} linkLabel="Retour au parcours Calcul">
+    <p>
+      Le théorème fondamental est le résultat <em>central</em> du calcul. Trois extensions à
+      connaître :
+    </p>
+    <ul>
+      <li>
+        <strong>Dérivée d'une fonction composée à borne variable.</strong>
+        <Math display tex={String.raw`\frac{d}{dx} \int_{a(x)}^{b(x)} f(t) \, dt = f(b(x)) b'(x) - f(a(x)) a'(x)`} />
+        Règle de Leibniz, utile en probabilités et en physique.
+      </li>
+      <li>
+        <strong>Théorème fondamental multivarié.</strong> La version en dimension 2 est le
+        théorème de Green ; en dimension 3, Stokes. Tous généralisent l'idée « l'intégrale d'une
+        dérivée sur un domaine = la fonction évaluée au bord ». C'est la base de l'électromagnétisme
+        (équations de Maxwell en forme intégrale).
+      </li>
+      <li>
+        <strong>Intégrale de Lebesgue.</strong> La définition classique de l'intégrale (Riemann)
+        a des limites. Lebesgue (1902) a redéfini l'intégrale d'une manière qui généralise à
+        beaucoup plus de fonctions et qui est la base des probabilités modernes.
+      </li>
+    </ul>
+    <p>
+      À la fac, le théorème fondamental est au cœur du cours L1-L2 d'analyse. En physique
+      mathématique, on le généralise massivement (Stokes, Green, Gauss, formes différentielles)
+      — c'est tout l'édifice de la géométrie différentielle moderne. En probabilités, c'est ce qui
+      relie <em>densité</em> (dérivée de la fonction de répartition) et <em>fonction de
+      répartition</em> elle-même (intégrale de la densité).
+    </p>
+  </UniBridge>
+
+</MicroModuleLayout>
